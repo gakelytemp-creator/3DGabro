@@ -10,6 +10,8 @@ The main idea is simple:
 
 This project explores how natural language, mouse interaction, assistant guidance, parametric CAD, 3D model libraries, engineering metadata, and local manufacturing services can work together in one system.
 
+**Central research objective — conceptual geometry before exact dimensions:** recover a reusable, part-specific *conceptual/topological template* from observations, infer plausible construction primitives and Boolean operations, then fit dimensions and orientations. A correct structure is more valuable than prematurely precise but disconnected surfaces. A known template also guides **what, when, and how to measure**—from symmetry and cross-section consensus to model editing and reuse. See [General 3D Conceptual Geometry Template](GENERAL_3D_CONCEPTUAL_TEMPLATE.md) (architecture concept; not yet a universal implementation).
+
 ---
 
 ## Vision
@@ -539,6 +541,8 @@ Manufacturing-Aware 3D Design Testbed for Noepedia.**
 ---
 
 ## Scan to Engineering Drawing
+
+> **Primary objective:** reconstruct the part's conceptual structure and possible construction recipe **before treating precise dimensions as the goal**. When a template is known it can guide measurements, pool evidence over repeated sections, reveal missing geometry, and parameterize a different-sized realization. See [GENERAL_3D_CONCEPTUAL_TEMPLATE.md](GENERAL_3D_CONCEPTUAL_TEMPLATE.md). This is an architectural goal, not a claim that universal recognition is already implemented.
 
 Concept for turning a 3D scan into an editable CSG model and engineering drawing (voxel hierarchy, neural labelling, exact fitting, standards, questions where uncertain): [SCAN_TO_DRAWING.md](SCAN_TO_DRAWING.md). Concept only.
 
