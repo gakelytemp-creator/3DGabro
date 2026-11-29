@@ -2,6 +2,8 @@
 
 **Status:** concept only. Nothing here is implemented or tested. Every size and number below is an estimate to be replaced by measurement.
 
+> **Current overarching objective (29 Nov 2026):** [General 3D Conceptual Geometry Template](GENERAL_3D_CONCEPTUAL_TEMPLATE.md). This file retains an earlier *possible implementation pipeline*, not a mandatory ordering of recognition. The priority is to recover a part-specific conceptual/topological template, infer its construction recipe (primitives, relations and Boolean operations), and use that template to guide any necessary measurement, symmetry alignment, cross-section pooling, parameter fitting, editing and reuse. Exact dimensions without the right structure are not the project's target.
+
 The working principles found since (symmetry, participation, algorithm and LLM), with first results on a real scan, are in [SCAN_PRINCIPLES.md](SCAN_PRINCIPLES.md).
 
 Goal: turn a 3D scan of a real part into what an engineer would have drawn — a list of standard primitives, their sizes and positions, and the Boolean operations between them (a CSG tree) — so the part can be edited, redrawn and manufactured again.
