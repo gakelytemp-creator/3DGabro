@@ -4,6 +4,8 @@
 
 Draft 0.1 · 20 November 2026 · ideas by Gakely, written down by Claude.
 
+> **Place in the general architecture (30 November 2026):** these are the *measurement rules after or during discovery of a conceptual structure*. The central map is [GENERAL_3D_CONCEPTUAL_TEMPLATE.md](GENERAL_3D_CONCEPTUAL_TEMPLATE.md). Before reducing noise, vision first has to identify what belongs together (which observation addresses which object or parameter). The template can be built from qualitative comparisons — longer/shorter, between, parallel, symmetric — before exact numbers are known. Once a relation is established, repeated measurements can estimate a **shared nominal parameter**; measuring differences from that common parameter is a separate **deviation/uncertainty** task. The validity of the grouping must remain testable; a convenient common value cannot prove equality by itself.
+
 ## 1. Symmetry
 
 A drawing has far fewer numbers than a scan has points, because a part is full of symmetry. Every symmetry that is found lets more points speak for one number, and noise averages out.
