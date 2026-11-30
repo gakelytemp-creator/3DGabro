@@ -1,5 +1,7 @@
 # 3DGabro Manifesto: The Future of Sovereign Engineering
 
+> **Foundational conceptual map:** [General 3D Conceptual Geometry Template](GENERAL_3D_CONCEPTUAL_TEMPLATE.md). Before a machine can use engineering numbers, it must determine what those numbers belong to: the addressable parts, relations and construction dependencies — like establishing the spreadsheet before filling its cells. Observation builds that structure; once established, the structure directs what needs measuring and how the model can be rebuilt and edited. This principle connects the manifesto's relationship-driven geometry, the earlier questionnaire experiments, scan research, and the Snark construction recipe; it is a research objective, not a claim of completed universal recognition.
+
 ## 1. The "Alphabet" Paradox
 In the modern industrial world, engineers are often forced to pay for the very "letters" they use to write their designs. Proprietary CAD software treats geometric primitives and engineering validation as luxury goods. **3DGabro** stands on a different principle: Engineering language must be a universal right. Design, simulation, and validation tools should be as free and accessible as the alphabet.
 
