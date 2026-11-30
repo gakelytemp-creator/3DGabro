@@ -36,6 +36,8 @@ The goal is not only to draw geometry, but to help the user think, compare, modi
 
 ## Core Concept
 
+**Architectural map — how seeing becomes knowing:** [GENERAL_3D_CONCEPTUAL_TEMPLATE.md](GENERAL_3D_CONCEPTUAL_TEMPLATE.md) is the central statement of the project's conceptual geometry. Incoming coordinates are not yet a part description: observation first builds addressable objects and qualitative relations (the *table*), questionnaires reconcile what is still missing, and a sufficiently connected structure becomes a reusable part template. That template then directs **which dimensions need measuring, which observations share a parameter, which discrepancies matter**, and how construction primitives and Boolean operations should be recovered. **Recognition is not measurement followed by meaning; conceptual structure also directs measurement and subsequent views.** See the source map in §8A of that document for the earlier roots of this idea across the repository.
+
 3DGabro is based on several connected ideas:
 
 ### 1. Conversational CAD Operator
