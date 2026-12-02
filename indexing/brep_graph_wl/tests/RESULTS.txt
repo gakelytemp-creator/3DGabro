@@ -1,0 +1,27 @@
+tests/test_index.py::test_same_body_same_key_and_iso[other recipe (halves unioned, cylinders cut, sketch pocket)] PASSED [  7%]
+tests/test_index.py::test_same_body_same_key_and_iso[rotated 37 deg about skew axis] PASSED [ 15%]
+tests/test_index.py::test_same_body_same_key_and_iso[mirrored] PASSED    [ 23%]
+tests/test_index.py::test_same_body_same_key_and_iso[scaled x1.5] PASSED [ 30%]
+tests/test_index.py::test_same_body_same_key_and_iso[holes moved 4 mm] PASSED [ 38%]
+tests/test_index.py::test_same_body_same_key_and_iso[STEP export + import] PASSED [ 46%]
+tests/test_index.py::test_different_body_different_key[blind hole made through] PASSED [ 53%]
+tests/test_index.py::test_different_body_different_key[pocket without fillets] PASSED [ 61%]
+tests/test_index.py::test_different_body_different_key[pocket shifted 6 mm out through side wall] PASSED [ 69%]
+tests/test_index.py::test_different_body_different_key[no chamfers] PASSED [ 76%]
+tests/test_index.py::test_split_brep_differs_without_normalization PASSED [ 84%]
+tests/test_index.py::test_split_brep_recovered_by_normalization PASSED   [ 92%]
+tests/test_index.py::test_index_add_query_update_rebuild PASSED          [100%]
+
+base 22 faces v1-5ad22a4478d39e6fe55b7a0075c96771
+-- same body
+other recipe (halves unioned, cylinders cut, sketch pocket) faces 22 key-eq True  iso True
+rotated 37 deg about skew axis                             faces 22 key-eq True  iso True
+mirrored                                                   faces 22 key-eq True  iso True
+scaled x1.5                                                faces 22 key-eq True  iso True
+holes moved 4 mm                                           faces 22 key-eq True  iso True
+STEP export + import                                       faces 22 key-eq True  iso True
+-- different body
+blind hole made through                                    faces 21 key-eq False iso False
+pocket without fillets                                     faces 18 key-eq False iso False
+pocket shifted 6 mm out through side wall                  faces 20 key-eq False iso False
+no chamfers                                                faces 18 key-eq False iso False
