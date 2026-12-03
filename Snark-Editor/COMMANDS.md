@@ -1,86 +1,119 @@
-# SNARK Editor — terminal commands
+# SNARK Editor — ბრძანებების წიგნი (Command book)
 
-One executor runs every command, whether it is typed alone or comes as one line of a macro.
-Command names are full words, and letter case does not matter: `clear scene`, `Clear Scene` and `CLEAR SCENE` are the same command.
-A name may have two words. The second word says what the command acts on.
-A line that starts with `#` or `//` is a comment.
+ეს ფაილი რედაქტორის **ბირთვის ბრძანებების სიაა**. ყოველი ახალი ბრძანება თავის ჯგუფში აქ ემატება, იმავე ფორმით: რას აკეთებს, რას იღებს, რას აბრუნებს, რა ცდომილებები აქვს და მაგალითი.
 
-Each command gives one line in the log: the command, a gap, and its answer — `OK` for an action (green), the text for
-HELP / STATUS / ECHO, a short red note for a mistake (since 06).
+რედაქტორის ვერსია, რომელსაც ეს წიგნი აღწერს: **Snark_editor_06**.
 
-**Hot keys** (since 06) put a command into the terminal; `Enter` runs it. Typing anything after that makes `Enter` a newline again.
-A hot key never overwrites text the user is typing. On the scene, `Esc` first does its old jobs (closes a menu, stops the animation,
-cancels placing); only then it deselects and puts the command.
+---
 
-| Key | Command |
+## 0. საერთო წესები
+
+| წესი | როგორ მუშაობს |
+|---|---|
+| სახელი | ბრძანებას სრული სიტყვები ჰქვია. თუ სახელი ორსიტყვიანია, მეორე სიტყვა ამბობს, რაზე მოქმედებს ბრძანება: `CLEAR SCENE`, `INTERFACE DAY`. |
+| ასოები | დიდ და პატარა ასოებს მნიშვნელობა არ აქვს: `clear scene` = `Clear Scene` = `CLEAR SCENE`. |
+| მაკროსი | რამდენიმე სტრიქონი ერთად სრულდება, ზემოდან ქვემოთ. სტრიქონი, რომელიც `#`-ით ან `//`-ით იწყება, კომენტარია. |
+| შესრულება | `Numpad Enter`, `Ctrl+Enter` ან ღილაკი `➜`. ჩვეულებრივი `Enter` ახალ სტრიქონზე გადადის. |
+| პასუხი | ყოველ ბრძანებას ჟურნალში ერთი სტრიქონი შეესაბამება: ბრძანება, შუალედი, პასუხი. მოქმედებაზე პასუხია მწვანე `OK`. `HELP`, `STATUS` და `ECHO` თავის ტექსტს წერენ. შეცდომაზე მოკლე წითელი შენიშვნა იწერება. |
+| ტერმინალის ზომა | გაშვება ზომას არ ცვლის. ბოლო პასუხი ცარიელ ველში მკრთალად ჩანს. სრული ჟურნალი `⤢` ღილაკით იხსნება. |
+| ჩამოსაშლელი სია | აკრეფისას ჩნდება ის სახელები, რომლებიც აკრეფილით იწყება. პირველი სახელი მკრთალად ჩანს კურსორის შემდეგ. `↑` `↓` ირჩევს, `Enter` ან `Tab` იღებს, `Esc` ხურავს. |
+| ერთი შემსრულებელი | სცენის ბრძანებები ერთ ადგილას წერია (`window.SNARK.commands`). ტერმინალი, მაკროსი, ღილაკი და მომავალში ავტომატური სისტემა ერთსა და იმავე ფუნქციას იძახებენ. ფუნქციამ არ იცის, ვინ გამოიძახა. |
+
+---
+
+## 1. სცენა — Scene
+
+### `CLEAR SCENE`
+
+- **რას აკეთებს:** Bench-იდან შლის ყველა სხეულს: Snark-ის პრიმიტივებს და შენახულ სხეულებს, მათი წიბოებითა და ნაკერებით. ამასთან, მონიშვნას ხსნის.
+- **რას არ ეხება:**
+  - სიზუსტეს (Precision), დოკუმენტის სათაურს და სხვა პარამეტრებს. ამით განსხვავდება File → New-ისგან.
+  - Scan-ის ოთახის სკანს.
+- **ისტორია:** ერთ ნაბიჯად იწერება. `UNDO` სცენას აბრუნებს, `REDO` ისევ შლის.
+- **არგუმენტები:** არ აქვს.
+- **პასუხი:** `OK`. თუ სცენა უკვე ცარიელი იყო, `OK · already empty`, და ამ შემთხვევაში ისტორიაში არაფერი იწერება.
+- **ცხელი კლავიში:** `Esc`.
+- **ფუნქცია:** `window.SNARK.commands['CLEAR SCENE']()`, აბრუნებს `{ changed, primitives, stored }`.
+
+```text
+CLEAR SCENE
+UNDO          # სცენა ბრუნდება
+```
+
+---
+
+## 2. ინტერფეისი — Interface
+
+### `INTERFACE DAY` · `INTERFACE NIGHT`
+
+- **რას აკეთებს:** რთავს ღია (დღის) ან მუქ (ღამის) ინტერფეისს. იგივე გადამრთველია, რაც ☾ / ☀ ღილაკი. არჩევანი შემდეგ გახსნამდე ინახება.
+- **პასუხი:** `OK`.
+- **ცხელი კლავიში:** `F8` = დღე, `F9` = ღამე.
+
+`INTERFACE` მეორე სიტყვის გარეშე კითხულობს: `which? INTERFACE DAY · INTERFACE NIGHT`.
+
+---
+
+## 3. ისტორია — History
+
+| ბრძანება | რას აკეთებს | პასუხი |
+|---|---|---|
+| `UNDO` | ერთი ნაბიჯით უკან | `OK` ან `nothing to undo` |
+| `REDO` | ერთი ნაბიჯით წინ | `OK` ან `nothing to redo` |
+
+---
+
+## 4. ფაილები — Files
+
+| ბრძანება | რას აკეთებს | პასუხი |
+|---|---|---|
+| `OPEN` | ხსნის ფაილის არჩევის ფანჯარას მიმდინარე ოთახისთვის: Bench-ში `.snark`, Scan-ში `.obj` | `OK · choose … file` |
+| `OPEN SNARK` | ხსნის `.snark` ფაილს | `OK · choose SNARK file` |
+| `OPEN SCAN` | ხსნის სკანს (`.obj`) | `OK · choose scan OBJ file` |
+| `IMPORT` | იმპორტი: STEP, OBJ, STL, LWO; სხეული სცენას ემატება | `OK · choose file` |
+
+---
+
+## 5. ტერმინალი — Terminal
+
+| ბრძანება | რას აკეთებს |
+|---|---|
+| `CLEAR LOG` | ასუფთავებს ჟურნალს; მკრთალი მინიშნება ისევ `HELP` ხდება |
+| `ECHO text` | წერს `text`-ს |
+
+`CLEAR` მეორე სიტყვის გარეშე კითხულობს: `which? CLEAR LOG · CLEAR SCENE`.
+
+---
+
+## 6. ინფორმაცია — Info
+
+| ბრძანება | რას აკეთებს |
+|---|---|
+| `HELP` | ბრძანებებისა და კლავიშების მოკლე სია |
+| `STATUS` | ტერმინალის ვერსია და მიმდინარე ოთახი (Bench / Scan) |
+
+---
+
+## 7. ცხელი კლავიშები — Hot keys
+
+ცხელი კლავიში ბრძანებას ტერმინალში წერს, ხოლო `Enter` მას ასრულებს. თუ ჩაწერის შემდეგ რაიმეს დაამატებ, `Enter` ისევ ახალ სტრიქონზე გადასვლა ხდება.
+
+ცხელი კლავიში ტერმინალში უკვე ნაკრეფ ტექსტს არასოდეს წაშლის. სცენაზე `Esc` ჯერ თავის ძველ საქმეს ასრულებს: ხურავს მენიუს, აჩერებს ანიმაციას ან აუქმებს განთავსებას. მხოლოდ ამის შემდეგ ხსნის მონიშვნას და წერს ბრძანებას.
+
+| კლავიში | ბრძანება |
 |---|---|
 | `Esc` | `CLEAR SCENE` |
 | `F8` | `INTERFACE DAY` |
 | `F9` | `INTERFACE NIGHT` |
 
-Running a command never changes the size of the terminal (since 05). The last answer is shown faintly in the empty input;
-the full log with every command and answer is seen by opening the terminal with `⤢`.
-
-While a command is being typed, a list of the names that begin with what has been typed appears above the input. The first name is shown faintly after the caret:
-`↑` `↓` choose a name, `Enter` or `Tab` take it, and `Esc` closes the list until the next keystroke.
-When no list is open, `Enter` adds a new line.
-`Numpad Enter`, `Ctrl+Enter` and `➜` run the text exactly as typed; an open list is ignored.
-
-Scene commands are registered in `window.SNARK.commands` inside the editor.
-The terminal, buttons and macros all call the same function, and later an automatic caller will too. The function does not know who called it.
-
 ---
 
-## CLEAR SCENE  (since 04)
+## 8. ისტორია ვერსიების მიხედვით
 
-**Purpose.** Removes every body from the Bench, so that work can start on an empty scene.
-
-**Input.** None. Arguments are ignored.
-
-**What it changes.**
-- It removes the Snark primitives (`S.objects`).
-- It removes the stored bodies, together with their edges and seams (`S.foreign`).
-- It clears the selection.
-- It adds **one step** to the history, so `UNDO` restores the scene and `REDO` clears it again.
-
-**What it keeps.**
-- Precision, the document title, the preamble and the other document settings.
-  This is what makes it different from File → New, which resets them as well.
-- The scan in the Scan room. A loaded scan is not part of the history, so removing it could not be undone.
-  Removing a scan will be a separate command (`CLEAR SCAN`) if we need one.
-
-**Result** (returned by `window.SNARK.commands['CLEAR SCENE']()`): `{ changed, primitives, stored }`.
-The terminal prints `CLEAR SCENE   OK` (since 06), or `OK · already empty` when there was nothing to remove (then no history step is added).
-
-**Errors.** `ERROR not available yet` if the editor module has not loaded.
-
-**Examples.**
-```text
-CLEAR SCENE
-clear scene
-UNDO          # the scene comes back
-```
-
-## CLEAR LOG  (since 04)
-
-Empties the terminal output. Before 04 this was bare `CLEAR`.
-The faint answer in the input goes back to `HELP`.
-
-## CLEAR  (since 04)
-
-Bare `CLEAR` does nothing. It answers `which? CLEAR LOG · CLEAR SCENE`.
-
-## INTERFACE DAY / INTERFACE NIGHT  (since 06)
-
-Light or dark interface: the same switch as the ☾ / ☀ button, remembered for the next visit. Answer `OK`. Bare `INTERFACE` asks which.
-
-## Other commands
-
-| Command | What it does |
+| ვერსია | რა დაემატა |
 |---|---|
-| `HELP` | Lists the commands. |
-| `ECHO text` | Prints `text`. |
-| `STATUS` | Shows the terminal version and the room (Bench or Scan). |
-| `OPEN [SCAN\|SNARK]` | Opens the editor's own file chooser. Bare `OPEN` uses the current room. |
-| `IMPORT` | Opens the import chooser. |
-| `UNDO`, `REDO` | Act on the editor history. |
+| 01–02 | ტერმინალი; `HELP`, `ECHO`, `CLEAR`, `STATUS`, `OPEN`, `IMPORT`, `UNDO`, `REDO` |
+| 03 | ტერმინალი ერთი რიგია: შეყვანა · `➜` · `⤢` |
+| 04 | `CLEAR SCENE`; ორსიტყვიანი სახელები; ასოების ზომას მნიშვნელობა აღარ აქვს; ჩამოსაშლელი სია; ძველი `CLEAR` გახდა `CLEAR LOG` |
+| 05 | გაშვება ტერმინალის ზომას აღარ ცვლის |
+| 06 | პასუხი ერთ სტრიქონზე (`OK`); `INTERFACE DAY` / `INTERFACE NIGHT`; ცხელი კლავიშები `Esc`, `F8`, `F9` |
