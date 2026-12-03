@@ -5,6 +5,9 @@ Command names are full words, and letter case does not matter: `clear scene`, `C
 A name may have two words. The second word says what the command acts on.
 A line that starts with `#` or `//` is a comment.
 
+Running a command never changes the size of the terminal (since 05). The last answer is shown faintly in the empty input;
+the full log with every command and answer is seen by opening the terminal with `⤢`.
+
 While a command is being typed, a list of the names that begin with what has been typed appears above the input. The first name is shown faintly after the caret:
 `↑` `↓` choose a name, `Enter` or `Tab` take it, and `Esc` closes the list until the next keystroke.
 When no list is open, `Enter` adds a new line.
@@ -51,7 +54,7 @@ UNDO          # the scene comes back
 ## CLEAR LOG  (since 04)
 
 Empties the terminal output. Before 04 this was bare `CLEAR`.
-A collapsed terminal stays collapsed; there is nothing to show.
+The faint answer in the input goes back to `HELP`.
 
 ## CLEAR  (since 04)
 
