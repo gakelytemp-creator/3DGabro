@@ -205,7 +205,9 @@ body{grid-template-rows:29px minmax(0,1fr) auto}
 #snarkTerminal .termExpand{height:42px;min-width:30px;font-size:15px;flex:0 0 auto}
 #snarkTerminal .termBody{display:flex;gap:5px;align-items:flex-end;min-height:0;flex:1;padding:3px 6px}
 #snarkTerminal .termEditor{align-self:stretch}
-#snarkTerminal:not(.open) #termColor,#snarkTerminal:not(.open) #termInput{padding-top:11px;padding-bottom:11px}
+#snarkTerminal:not(.open) #termColor,#snarkTerminal:not(.open) #termInput{padding-top:10px;padding-bottom:10px}
+/* one line needs no scroll bars (Windows shows them for a 1-px overflow); the caret still scrolls the text */
+#snarkTerminal:not(.open) #termInput{overflow:hidden}
 #snarkTerminal .termEditor{flex:1;position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:4px;min-width:0}
 #snarkTerminal .termEditor:focus-within{border-color:var(--accent)}
 #snarkTerminal #termColor,#snarkTerminal #termInput{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:4px 8px;border:0;font:12px/19px var(--mono);letter-spacing:0;tab-size:2;white-space:pre;overflow:auto}
@@ -6769,6 +6771,7 @@ async function Module(moduleArg={}){var moduleRtn;var Module=moduleArg;var ENVIR
     const code=input.value.trim();
     if(!code) return;
     const commands=code.split(/\r?\n/).map(x=>x.trim()).filter(x=>x && !x.startsWith('#') && !x.startsWith('//'));
+    const wasOpen=panel.classList.contains('open');
     panel.classList.add('open');
     el('termExpand').textContent='⤡';
     write('> '+code,'dim');
@@ -6817,6 +6820,7 @@ async function Module(moduleArg={}){var moduleRtn;var Module=moduleArg;var ENVIR
         }
       } catch(e) {write('ERROR '+(e&&e.message?e.message:String(e)),'err');}
     }
+    if(!log.childElementCount && !wasOpen){panel.classList.remove('open');el('termExpand').textContent='⤢';}   // nothing to show: stay as it was
     input.value='';sug.closed=false;suggest();
     input.focus();
   };

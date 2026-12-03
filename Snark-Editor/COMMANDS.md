@@ -51,6 +51,7 @@ UNDO          # the scene comes back
 ## CLEAR LOG  (since 04)
 
 Empties the terminal output. Before 04 this was bare `CLEAR`.
+A collapsed terminal stays collapsed; there is nothing to show.
 
 ## CLEAR  (since 04)
 
