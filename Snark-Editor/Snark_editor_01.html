@@ -230,6 +230,11 @@ body.scan footer{display:none}
 body.scan #viewWrap{grid-row:2}
 @media(max-width:650px){#snarkTerminal .termHint{display:none}#snarkTerminal.open{height:55vh}}
 
+
+/* v01 compact-row geometry and placeholder contrast */
+#snarkTerminal:not(.open){height:68px}
+#snarkTerminal:not(.open) .termBody{min-height:40px}
+#snarkTerminal #termInput::placeholder{color:var(--muted);opacity:1}
 </style>
 <script type="importmap">
 {"imports":{
