@@ -5,6 +5,19 @@ Command names are full words, and letter case does not matter: `clear scene`, `C
 A name may have two words. The second word says what the command acts on.
 A line that starts with `#` or `//` is a comment.
 
+Each command gives one line in the log: the command, a gap, and its answer — `OK` for an action (green), the text for
+HELP / STATUS / ECHO, a short red note for a mistake (since 06).
+
+**Hot keys** (since 06) put a command into the terminal; `Enter` runs it. Typing anything after that makes `Enter` a newline again.
+A hot key never overwrites text the user is typing. On the scene, `Esc` first does its old jobs (closes a menu, stops the animation,
+cancels placing); only then it deselects and puts the command.
+
+| Key | Command |
+|---|---|
+| `Esc` | `CLEAR SCENE` |
+| `F8` | `INTERFACE DAY` |
+| `F9` | `INTERFACE NIGHT` |
+
 Running a command never changes the size of the terminal (since 05). The last answer is shown faintly in the empty input;
 the full log with every command and answer is seen by opening the terminal with `⤢`.
 
@@ -37,12 +50,9 @@ The terminal, buttons and macros all call the same function, and later an automa
   Removing a scan will be a separate command (`CLEAR SCAN`) if we need one.
 
 **Result** (returned by `window.SNARK.commands['CLEAR SCENE']()`): `{ changed, primitives, stored }`.
-The terminal prints:
-- `Scene cleared: 3 Snark bodies, 0 stored bodies removed. UNDO restores.`
-- In the Scan room, the line ends with ` The scan is not touched.`
-- `Scene already empty.` when there was nothing to remove. In that case no history step is added.
+The terminal prints `CLEAR SCENE   OK` (since 06), or `OK · already empty` when there was nothing to remove (then no history step is added).
 
-**Errors.** `ERROR scene command unavailable` if the editor module has not loaded.
+**Errors.** `ERROR not available yet` if the editor module has not loaded.
 
 **Examples.**
 ```text
@@ -58,9 +68,13 @@ The faint answer in the input goes back to `HELP`.
 
 ## CLEAR  (since 04)
 
-Bare `CLEAR` does nothing. It answers `CLEAR needs what to clear: CLEAR LOG · CLEAR SCENE`.
+Bare `CLEAR` does nothing. It answers `which? CLEAR LOG · CLEAR SCENE`.
 
-## Other commands (unchanged)
+## INTERFACE DAY / INTERFACE NIGHT  (since 06)
+
+Light or dark interface: the same switch as the ☾ / ☀ button, remembered for the next visit. Answer `OK`. Bare `INTERFACE` asks which.
+
+## Other commands
 
 | Command | What it does |
 |---|---|
