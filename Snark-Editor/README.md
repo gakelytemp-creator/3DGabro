@@ -4,6 +4,15 @@
 
 Test bench for Snark bodies and the first reference reader and writer of the [Snark standard](../standards/snark/SNARK.md) (draft 0.1). One HTML file: open it in a browser with an internet connection (three.js loads from a CDN; the Boolean engine is inside the file).
 
+## SNARK Editor — ტერმინალი და ბრძანებები
+
+**ბირთვის ბრძანებების სია [COMMANDS.md](COMMANDS.md)-შია.** იქ ყველა ბრძანება ჯგუფებადაა დალაგებული: სცენა, ინტერფეისი, ისტორია, ფაილები, ტერმინალი, ინფორმაცია და ცხელი კლავიშები. თითოეულს ახლავს მისი კონტრაქტი. ყოველი ახალი ბრძანება ამ ფაილს ემატება.
+
+The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped and with each command's contract.
+
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_06.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
+
 ## Current standalone scanner — SnarkScan_09 (latest)
 
 - **Latest scanner:** [SnarkScan_09.html](SnarkScan_09.html) — standalone scan-only application, uploaded 2026-11-25. This is separate from the integrated Snark_31 editor; historical versions remain untouched.
