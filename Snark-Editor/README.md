@@ -12,7 +12,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ჩაწერის ფორმა (16-დან) C++-ის მსგავსია: `INTERFACE.COLOR.CUBE(16, 32, 48);`, `CLEAR.SCENE;`. `Enter` = ახალი სტრიქონი, `Numpad Enter` / `Ctrl+Enter` / `➜` = შესრულება, `→` წინა ბრძანებას აბრუნებს, `↑` `↓` ჟურნალში დადის. Command form since 16: dotted names, parameters in parentheses, `;` at the end.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_31.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_32.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
