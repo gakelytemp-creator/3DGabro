@@ -10,7 +10,7 @@ Test bench for Snark bodies and the first reference reader and writer of the [Sn
 
 The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped and with each command's contract.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_12.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_13.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
