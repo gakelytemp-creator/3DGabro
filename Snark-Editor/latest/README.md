@@ -6,7 +6,7 @@ GitHub Pages path (when Pages is enabled for this repository):
 
 https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/
 
-Current target: `../Snark_editor_41.html`.
+Current target: `../Snark_editor_42.html`.
 
 ## Release rule
 
