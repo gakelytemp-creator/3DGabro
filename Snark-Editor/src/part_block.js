@@ -1,4 +1,4 @@
-/* ═══════════ v65: PART — standard fasteners ═══════════
+/* ═══════════ v66: PART — standard fasteners ═══════════
    STD (the numbers of the standards) and GEN (geometry from plain numbers) are two separate things; PART glues them:
    PART.BOLT(ISO4017, M8, 40) asks the standard for the numbers and hands them to the generator, which returns a closed
    mesh. Every part carries a #@fastener line (kind, standard, size, length, hand) in the file: that is what lets

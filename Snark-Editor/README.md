@@ -12,7 +12,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ჩაწერის ფორმა (16-დან) C++-ის მსგავსია: `INTERFACE.COLOR.CUBE(16, 32, 48);`, `CLEAR.SCENE;`. `Enter` = ახალი სტრიქონი, `Numpad Enter` / `Ctrl+Enter` / `➜` = შესრულება, `→` წინა ბრძანებას აბრუნებს, `↑` `↓` ჟურნალში დადის. Command form since 16: dotted names, parameters in parentheses, `;` at the end.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_65.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_66.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
@@ -38,7 +38,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_18.html`](Snark_18.html) | 2026-11-20 | the steps 09–18 below: STEP files from Rhino, LightWave import, the interface in English by default, the manipulator, objects and tools, Boolean operations with their history in the file, the slicer ([src/v18/](src/v18/README.md)) |
 | [`Snark_31.html`](Snark_31.html) | 2026-11-21 | everything below under *The Scan room: from Snark_19 to Snark_31*: a second room for scans of real parts — orientation, sections, planes, edges, cylinders, symmetries tried side by side, and a body rebuilt as a profile pushed along an axis; sources in [`src/v31`](src/v31/README.md) |
 
-### The Snark_editor line: 00 … 65 (the integrated editor, one file per version)
+### The Snark_editor line: 00 … 66 (the integrated editor, one file per version)
 
 `Snark_editor_00` is a copy of Snark_31; from 01 on every version adds the terminal, voice, commands and drawing features below. Commands are in [COMMANDS.md](COMMANDS.md). `latest/` always points at the newest file.
 
@@ -77,7 +77,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_editor_62.html`](Snark_editor_62.html) | 2026-12-07 | the section contour as thin as a line can be |
 | [`Snark_editor_63.html`](Snark_editor_63.html) | 2026-12-07 | features on curved hosts raised along their own axis, not fanned out along the host's normals |
 | [`Snark_editor_64.html`](Snark_editor_64.html) | 2026-12-07 | polar patches — each standalone feature gets its own ring mesh |
-| [`Snark_editor_65.html`](Snark_editor_65.html) | 2026-12-08 | `PART.*` — standard fasteners (bolt, nut, washers, rod) from a standards table; metadata `#@fastener`; `PART.REPLACE`, `PART.FIT` |
+| [`Snark_editor_66.html`](Snark_editor_66.html) | 2026-12-08 | `PART.*` standard fasteners from a standards table (metadata `#@fastener`, `PART.REPLACE`, `PART.FIT`) + `DEMO.*` self-playing how-to (`DEMO.RUN(bolt)`, pause / next / play) |
 
 ### From Snark_06 to Snark_18
 
