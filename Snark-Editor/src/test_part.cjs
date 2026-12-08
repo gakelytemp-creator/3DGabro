@@ -1,7 +1,7 @@
-// node Snark-Editor/src/test_part.cjs [Snark_editor_66.html] — the PART commands in a headless browser.
+// node Snark-Editor/src/test_part.cjs [Snark_editor_73.html] — the PART commands in a headless browser.
 // Needs Playwright with Chromium; three@0.180.0 from SNARK_NODE_MODULES (or installed next to the repo), as in test_page.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_66.html');
+const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_73.html');
 const NM = process.env.SNARK_NODE_MODULES || (() => { try { return path.resolve(path.dirname(require.resolve('three/package.json', { paths: [__dirname, process.cwd()] })), '..'); } catch { return null; } })();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {

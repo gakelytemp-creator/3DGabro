@@ -1,4 +1,4 @@
-/* ═══════════ v66: PART — standard fasteners ═══════════
+/* ═══════════ v73: PART — standard fasteners ═══════════
    STD (the numbers of the standards) and GEN (geometry from plain numbers) are two separate things; PART glues them:
    PART.BOLT(ISO4017, M8, 40) asks the standard for the numbers and hands them to the generator, which returns a closed
    mesh. Every part carries a #@fastener line (kind, standard, size, length, hand) in the file: that is what lets
@@ -12,6 +12,8 @@ function partArgs(toks) {
     if (t === 'AT') { o.at = toks.slice(i + 1, i + 4).map(Number); i += 3; if (o.at.length !== 3 || o.at.some(x => !Number.isFinite(x))) throw Error('AT x y z (mm)'); }
     else if (/^(ISO|DIN)\w+$/.test(t)) o.std = t;
     else if (/^M\d+(\.\d+)?$/.test(t)) o.size = t;
+    else if (t === 'SPIN') { o.spin = Number(toks[i + 1]); i++; if (!Number.isFinite(o.spin)) throw Error('SPIN degrees'); }
+    else if (t === 'FLY') { o.fly = Number(toks[i + 1]); i++; if (!Number.isFinite(o.fly)) throw Error('FLY dz (mm, + from above, − from below)'); }
     else if (t === 'L' || t === 'R') o.hand = t;
     else if (Number.isFinite(+t)) o.nums.push(+t);
     else o.flags.push(t);
@@ -48,10 +50,37 @@ function partAdd(kind, a, at) {
   const P = FAST.part(kind, a.std, a.size, l, a.hand);
   const empty = !S.objects.length && !(S.foreign.bodies || []).length;
   const [x, y, z] = at || a.at || [partSpot(P.expect[0], P.expect[1]), 0, 0];
+  const had = new Set(partList().map(p => p.meta.patch));      // addToScene reloads the text: the body objects are all new afterwards, the patch names are not
   addToScene(onePatchOneBody(FAST.toObj(P.name, P.mesh, x, y, z)), empty, nm => FAST.metaText(nm.get(P.name) || P.name, P.meta));
-  const made = partList().find(p => p.meta.patch === P.name || p.meta.patch.startsWith(P.name + '_'));
+  const made = partList().find(p => !had.has(p.meta.patch));      // the NEW body (by name the first of the same size was found: it fell again)
   renderChips(); evaluateAndDraw();
+  if (a.fly && made) partFly(made.meta.patch, { dz: a.fly, x, y, fall: a.flags.includes('FALL'), spin: (a.spin || 0) * Math.PI / 180 });
   return { P, patch: made ? made.meta.patch : P.name };
+}
+/* FLY dz [FALL] [SPIN deg]: a look only (the part is already where it belongs in the data).
+   It comes in from dz mm away in 0.6 s: slowing down (rising), or FALL = speeding up like something dropped;
+   then SPIN turns it about its own axis (x, y) for 0.8 s, slowing down: a nut being tightened.
+   Every frame the meshes of the body are looked up again, so a rebuild (the next part being added) does not stop it. */
+const FLYING = [];
+function flyTick(now = performance.now()) {
+  for (let i = FLYING.length - 1; i >= 0; i--) {
+    const f = FLYING[i], t = now - f.t0, ms = f.fall ? 600 : 600, sp = f.spin ? 800 : 0, done = t >= ms + sp;
+    let dz = 0, ang = 0;
+    if (!done) {
+      if (t < ms) { const u = t / ms; dz = f.dz * (f.fall ? 1 - u * u : Math.pow(1 - u, 3)); }
+      else { const w = (t - ms) / sp; ang = f.spin * (1 - Math.pow(1 - w, 2)); }
+    }
+    const c = Math.cos(ang), n = Math.sin(ang);
+    const fbNow = (S.foreign.bodies || []).find(b => b.patches.some(pt => pt.name === f.patch)), bi = fbNow ? PIPE.rec.bodies.findIndex(b => ownerOf(b) === fbNow) : -1;      // by the patch name: the body objects are renewed when the next part is added      // userData.body is the index in PIPE.rec.bodies (not in S.foreign.bodies): found again each frame
+    for (const m of bodyGroup.children) if (bi >= 0 && m.isMesh && m.userData.body === bi) {
+      m.rotation.set(0, 0, ang); m.position.set(f.x - (f.x * c - f.y * n), f.y - (f.x * n + f.y * c), dz); m.updateMatrix();
+    }
+    if (done) FLYING.splice(i, 1);
+  }
+}
+function partFly(patch, f) {
+  FLYING.push({ patch, t0: performance.now(), ...f }); flyTick();
+  if (FLYING.length === 1) { const loop = () => { flyTick(); if (FLYING.length) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
 }
 function partRemove(p) {
   const gone = new Set(p.fb.patches.map(pt => pt.name)), i = S.foreign.bodies.indexOf(p.fb); if (i >= 0) S.foreign.bodies.splice(i, 1);
@@ -110,4 +139,8 @@ Object.assign(window.SNARK.commands, {
   'PART REPLACE': partReplace, 'PART FIT': partFit,
   'PART LIST': () => { const L = partList(); return { changed: false, info: L.length ? L.map(p => `${p.meta.patch}: ${p.meta.kind} ${p.meta.std} ${p.meta.size}${p.meta.l ? ' × ' + p.meta.l : ''} ${p.meta.hand}${p.meta.verified ? '' : ' (table not verified)'}`).join('\n') : 'no standard parts in the scene — PART.BOLT(ISO4017, M8, 40)' }; },
 });
+/* the editor's own animation of changes (TW) tweens every changed body and resets what FLY does: a demo switches it off while it runs */
+window.SNARK.tween = { get: () => TW.frames, set: n => { TW.frames = n; },
+  flying: () => FLYING.map(f => partList().findIndex(p => p.meta.patch === f.patch) + ':' + f.t0),      // one entry per flight
+  moving: () => bodyGroup.children.filter(m => m.isMesh && (m.position.z !== 0 || m.rotation.z !== 0)).map(m => { const b = PIPE.rec.bodies[m.userData.body]; return b ? (b.obj >= 0 ? 'primitive' : 'part') : '?'; }) };      // moving(): what is displaced right now (a test looks that only parts are)
 window.SNARK.part = { list: () => partList().map(p => ({ ...p.meta })), std: FAST.STD, gen: FAST.GEN };
