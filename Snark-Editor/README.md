@@ -1,6 +1,6 @@
 # Snark Editor
 
-**მოკლედ.** Snark-ის სხეულების გამოსაცდელი რედაქტორი ერთ HTML ფაილში (რედაქტორის ბოლო ინტეგრირებული ვერსია Snark_31; **ცალკე სკანერის ბოლო ვერსია SnarkScan_09** — ქვემოთ). სხეულები: კუბი, ცილინდრი და სფერო; წიბოები სპლაინით, რკალით ან ფასკით; ფიჩერები — გუმბათი, ორმო, ბოსი, კრატერი — ზედაპირებზე, მომრგვალებულ წიბოებზე და სფეროზე, გამეორებით (ბადე, ფიჭა, წრე) და შერწყმის წესებით. ანიმაციაში წიბოები ბოლომდე რბილდება, ფიჩერები ზომას ინარჩუნებს და ზედაპირზე ქაოტურად დახეტიალობენ; ჭრილში სხეულებს სიბრტყე კვეთს და ნაჭრილი დაშტრიხულად ჩანს. იმპორტი: STEP (Rhino-ს ჩათვლით), LightWave `.lwo`, STL, OBJ; ექსპორტი: STEP ზუსტი ზედაპირებით, OBJ, STL. მანიპულატორი, როგორც Rhino-ს gumball: გადაადგილება, ზომა, მობრუნება. ობიექტები ერთმანეთში არ შედიან; ინსტრუმენტად ქცეული სხეული შედის და მისით სრულდება ბულის სამი ოპერაცია (ამოჭრა, გაერთიანება, საერთო ნაწილი). ოპერაციის შედეგის მეში მხოლოდ სურათია: ორი მონაწილე თავისი ზომებით და ადგილით შედეგთან ერთად ინახება, და სლაისერი კონტურს სწორედ მათგან ითვლის, ჩარხის ბიჯებით X-ზე და Y-ზე ცალ-ცალკე. Snark_31-ს მეორე ოთახიც აქვს, Scan: ნამდვილი დეტალის ხმაურიან სკანს საკუთარ ღერძებზე აყენებს, ჭრის, პოულობს მის წახნაგებს, წიბოებსა და ცილინდრებს და დეტალს თავიდან აგებს — ჯერჯერობით პროფილად, რომელიც ერთი ღერძის გასწვრივაა გაწეული.
+**მოკლედ.** Snark-ის სხეულების გამოსაცდელი რედაქტორი ერთ HTML ფაილში (რედაქტორის ბოლო ინტეგრირებული ვერსია Snark_editor_64; **ცალკე სკანერის ბოლო ვერსია SnarkScan_09** — ქვემოთ). სხეულები: კუბი, ცილინდრი და სფერო; წიბოები სპლაინით, რკალით ან ფასკით; ფიჩერები — გუმბათი, ორმო, ბოსი, კრატერი — ზედაპირებზე, მომრგვალებულ წიბოებზე და სფეროზე, გამეორებით (ბადე, ფიჭა, წრე) და შერწყმის წესებით. ანიმაციაში წიბოები ბოლომდე რბილდება, ფიჩერები ზომას ინარჩუნებს და ზედაპირზე ქაოტურად დახეტიალობენ; ჭრილში სხეულებს სიბრტყე კვეთს და ნაჭრილი დაშტრიხულად ჩანს. იმპორტი: STEP (Rhino-ს ჩათვლით), LightWave `.lwo`, STL, OBJ; ექსპორტი: STEP ზუსტი ზედაპირებით, OBJ, STL. მანიპულატორი, როგორც Rhino-ს gumball: გადაადგილება, ზომა, მობრუნება. ობიექტები ერთმანეთში არ შედიან; ინსტრუმენტად ქცეული სხეული შედის და მისით სრულდება ბულის სამი ოპერაცია (ამოჭრა, გაერთიანება, საერთო ნაწილი). ოპერაციის შედეგის მეში მხოლოდ სურათია: ორი მონაწილე თავისი ზომებით და ადგილით შედეგთან ერთად ინახება, და სლაისერი კონტურს სწორედ მათგან ითვლის, ჩარხის ბიჯებით X-ზე და Y-ზე ცალ-ცალკე. Snark_31-ს მეორე ოთახიც აქვს, Scan: ნამდვილი დეტალის ხმაურიან სკანს საკუთარ ღერძებზე აყენებს, ჭრის, პოულობს მის წახნაგებს, წიბოებსა და ცილინდრებს და დეტალს თავიდან აგებს — ჯერჯერობით პროფილად, რომელიც ერთი ღერძის გასწვრივაა გაწეული.
 
 Test bench for Snark bodies and the first reference reader and writer of the [Snark standard](../standards/snark/SNARK.md) (draft 0.1). One HTML file: open it in a browser with an internet connection (three.js loads from a CDN; the Boolean engine is inside the file).
 
@@ -12,7 +12,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ჩაწერის ფორმა (16-დან) C++-ის მსგავსია: `INTERFACE.COLOR.CUBE(16, 32, 48);`, `CLEAR.SCENE;`. `Enter` = ახალი სტრიქონი, `Numpad Enter` / `Ctrl+Enter` / `➜` = შესრულება, `→` წინა ბრძანებას აბრუნებს, `↑` `↓` ჟურნალში დადის. Command form since 16: dotted names, parameters in parentheses, `;` at the end.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_64.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_65.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
@@ -37,6 +37,47 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_08.html`](Snark_08.html) | 2026-11-19 | File menu: New, Open and Save (`.snark`); Import STEP, OBJ or STL, added to the scene; Export STEP, OBJ, STL. View: bodies coloured by how they are built (Snark box, cylinder, sphere; CAD surfaces; plain mesh), with a palette. The Demo item is gone; the page still starts with the demo scene |
 | [`Snark_18.html`](Snark_18.html) | 2026-11-20 | the steps 09–18 below: STEP files from Rhino, LightWave import, the interface in English by default, the manipulator, objects and tools, Boolean operations with their history in the file, the slicer ([src/v18/](src/v18/README.md)) |
 | [`Snark_31.html`](Snark_31.html) | 2026-11-21 | everything below under *The Scan room: from Snark_19 to Snark_31*: a second room for scans of real parts — orientation, sections, planes, edges, cylinders, symmetries tried side by side, and a body rebuilt as a profile pushed along an axis; sources in [`src/v31`](src/v31/README.md) |
+
+### The Snark_editor line: 00 … 65 (the integrated editor, one file per version)
+
+`Snark_editor_00` is a copy of Snark_31; from 01 on every version adds the terminal, voice, commands and drawing features below. Commands are in [COMMANDS.md](COMMANDS.md). `latest/` always points at the newest file.
+
+| file | date | what is new |
+|---|---|---|
+| [`Snark_editor_32.html`](Snark_editor_32.html) | 2026-12-04 | OBJECT.DELETE / PLACE / BESIDE / COLOR; better voice |
+| [`Snark_editor_33.html`](Snark_editor_33.html) | 2026-12-04 | Georgian words typed in the terminal go to Gemini as text |
+| [`Snark_editor_34.html`](Snark_editor_34.html) | 2026-12-04 | the scene sent to Gemini carries each object's colour |
+| [`Snark_editor_35.html`](Snark_editor_35.html) | 2026-12-04 | changes made by commands are animated; the camera does not jump |
+| [`Snark_editor_36.html`](Snark_editor_36.html) | 2026-12-04 | history depth 10, UNDO(n) / REDO(n), HISTORY; shared big bodies; memory watch |
+| [`Snark_editor_37.html`](Snark_editor_37.html) | 2026-12-04 | voice directions follow the screen view (right/left/towards me/away), VIEW; command |
+| [`Snark_editor_38.html`](Snark_editor_38.html) | 2026-12-04 | OBJECT.EDGE — ask and change the softening of the edges; typing during an animation is kept |
+| [`Snark_editor_39.html`](Snark_editor_39.html) | 2026-12-05 | voice follow-ups — recent commands and conversation go to Gemini |
+| [`Snark_editor_40.html`](Snark_editor_40.html) | 2026-12-05 | OBJECT.JOIN and seams — the contour where two joined objects meet, with a transition (SPLINE/ROUND/CHAMFER/SHARP/LIKE) |
+| [`Snark_editor_41.html`](Snark_editor_41.html) | 2026-12-05 | board join of primitives = live join; stored bodies visible (BODY.LIST/APART); seams with flush faces (open contours), tangent touch, tapering at corners and own rounded edges |
+| [`Snark_editor_42.html`](Snark_editor_42.html) | 2026-12-05 | seams on the real surfaces (objects' own rounded edges included) — smooth contour over a rounded edge, full transition along it |
+| [`Snark_editor_43.html`](Snark_editor_43.html) | 2026-12-05 | live cut (OBJECT.CUT/UNCUT, board Cut on primitives) — the tool stays, hidden; the rim of the hole is a seam; seam contours one by one (SEAM_1_1 …) |
+| [`Snark_editor_44.html`](Snark_editor_44.html) | 2026-12-05 | copies — OBJECT.COPY/ARRAY/GRID/RING; a hole multiplied by its tool or seam, an object copied with its holes |
+| [`Snark_editor_45.html`](Snark_editor_45.html) | 2026-12-05 | HOLE.SIZE/DEPTH/THREAD — ISO metric threads kept as intent (tap drill, entrance chamfer, cosmetic helix) |
+| [`Snark_editor_46.html`](Snark_editor_46.html) | 2026-12-05 | threads with level of detail — orange helix far away, the real ISO profile cut close up |
+| [`Snark_editor_47.html`](Snark_editor_47.html) | 2026-12-06 | pictograms — microphone in the left bar (mic/earth/speaker), the assistant's face, three minds (VOICE.MODE/TIER), longer history with undone readings, the working-time watch (BREAK) with alarm and coffee |
+| [`Snark_editor_48.html`](Snark_editor_48.html) | 2026-12-06 | bigger pictograms in the style of the tool buttons; the face at the bottom of the tool column, the microphone big at the terminal |
+| [`Snark_editor_49.html`](Snark_editor_49.html) | 2026-12-06 | the tool column runs down to the bottom; the microphone is its last button, like the others; the terminal starts after it |
+| [`Snark_editor_50.html`](Snark_editor_50.html) | 2026-12-06 | the edges mode — sharp view, edges and corners taken by the mouse; edge → spline (pinned to a face or free 3D), corners moved, linked edges with one shape; faces as Coons patches; #@morph in the file |
+| [`Snark_editor_51.html`](Snark_editor_51.html) | 2026-12-06 | wide edge lines in the edges mode, stray punctuation forgiven in EDGE commands, the voice knows the edges mode |
+| [`Snark_editor_52.html`](Snark_editor_52.html) | 2026-12-06 | Shift takes several edges (no link by itself), the bar links them; the voice sees which edges are taken and linked |
+| [`Snark_editor_53.html`](Snark_editor_53.html) | 2026-12-06 | the log is the history — mouse steps said as commands, ● to go back or forward to any line, 🔊 how to say it; history depth 50 |
+| [`Snark_editor_54.html`](Snark_editor_54.html) | 2026-12-06 | faces said as seen on the screen, NOTE.DEV for the programmer, Georgian error speech, lessons to the medium mind, honest EDGES(OFF) |
+| [`Snark_editor_55.html`](Snark_editor_55.html) | 2026-12-06 | a reshaped cube keeps its roundings — carried by the volume Coons map of its edges; 'join these two edges' is EDGE.LINK |
+| [`Snark_editor_56.html`](Snark_editor_56.html) | 2026-12-06 | a copy with no place goes beside the object; a copy's linked edges are its own |
+| [`Snark_editor_57.html`](Snark_editor_57.html) | 2026-12-06 | the stage (room grid, millimetre paper, floor with shadow) and the material (diffuse, specular), kept in the browser |
+| [`Snark_editor_58.html`](Snark_editor_58.html) | 2026-12-06 | part materials (plastic, matt, rubber, ceramic, aluminium, steel, brass, copper, glass) kept in the file with the colour; MENU like a waiter; GLOSS |
+| [`Snark_editor_59.html`](Snark_editor_59.html) | 2026-12-06 | the loupe — the view drawn finer, one level per press (0-10), soft shadows, PNG; adaptive live sharpness |
+| [`Snark_editor_60.html`](Snark_editor_60.html) | 2026-12-06 | the loupe makes the mesh finer too (1.5x-4x, triangles x d^2), the usual mesh back on touch |
+| [`Snark_editor_61.html`](Snark_editor_61.html) | 2026-12-07 | the section — only bodies in the stencil (the shadow floor no longer cut), the contour drawn, SECTION commands incl. VIEW |
+| [`Snark_editor_62.html`](Snark_editor_62.html) | 2026-12-07 | the section contour as thin as a line can be |
+| [`Snark_editor_63.html`](Snark_editor_63.html) | 2026-12-07 | features on curved hosts raised along their own axis, not fanned out along the host's normals |
+| [`Snark_editor_64.html`](Snark_editor_64.html) | 2026-12-07 | polar patches — each standalone feature gets its own ring mesh |
+| [`Snark_editor_65.html`](Snark_editor_65.html) | 2026-12-08 | `PART.*` — standard fasteners (bolt, nut, washers, rod) from a standards table; metadata `#@fastener`; `PART.REPLACE`, `PART.FIT` |
 
 ### From Snark_06 to Snark_18
 
