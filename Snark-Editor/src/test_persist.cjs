@@ -1,0 +1,35 @@
+// node Snark-Editor/src/test_persist.cjs [Snark_editor_81.html] — the N of a polygon prism lives in the file: after save → load the prism is an object again, the join and the cut stay.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
+const NM = process.env.SNARK_NODE_MODULES || null;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 860 } })).newPage(), errs = [];
+  page.on('pageerror', e => errs.push('PAGEERROR ' + e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
+  if (NM) await page.route('https://cdn.jsdelivr.net/npm/**', route => { const p = new URL(route.request().url()).pathname.replace('/npm/', '').replace(/^((?:@[^/]+\/)?[^/@]+)@[^/]+/, '$1'), f = path.join(NM, p);
+    if (!fs.existsSync(f)) { errs.push('MISSING ' + p); return route.abort(); } route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }); });
+  await page.goto('file://' + PAGE); await page.waitForFunction(() => window.__snark && window.__snark.PIPE, null, { timeout: 60000 }); await page.waitForTimeout(500);
+  const exec = async c => { const r = await page.evaluate(c => { try { return window.SNARK.commands[c.name](c.args); } catch (e) { return { err: e.message }; } }, c); await page.waitForTimeout(500); return r; };
+  const run = async cmd => { await page.evaluate(c => window.SNARK.exec(c), cmd); await page.waitForTimeout(400); };
+  const objs = () => page.evaluate(() => window.SNARK.objects.list().map(o => ({ n: o.n, size: o.size, p: o.p })));
+  const seams = () => page.evaluate(() => window.SNARK.objects.seams().map(s => s.text));
+  await run('CLEAR.SCENE;');
+  let r = await exec({ name: 'PART BOLT', args: 'ISO4017 M8 40 SNARK' }); ok(!r.err, 'bolt made ' + (r.err || ''));
+  r = await exec({ name: 'PART NUT', args: 'M8 SNARK AT 40 0 0' }); ok(!r.err, 'nut made ' + (r.err || ''));
+  const O0 = await objs(), S0 = await seams(); console.log(JSON.stringify(O0), JSON.stringify(S0));
+  const saved = await page.evaluate(() => window.__snark.PIPE.text);
+  ok(/#@recipe \S+ solid cyl .* n=6 .*top=\S+ bottom=\S+ side=\S+/.test(saved), 'recipe line carries n=6 and the patch names');
+  await page.evaluate(t => window.__snark.loadText(t), saved); await page.waitForTimeout(800);
+  const O1 = await objs(), S1 = await seams(); console.log(JSON.stringify(O1), JSON.stringify(S1));
+  ok(O1.length === O0.length, 'objects after load: ' + O1.length + ' = ' + O0.length);
+  ok(O1.filter(o => o.n === 6).length === O0.filter(o => o.n === 6).length, 'the hexagonal prisms are objects again');
+  ok(S1.length === S0.length && S1.length >= 1, 'seams (join, cut, thread) after load: ' + S1.length + ' = ' + S0.length);
+  const text2 = await page.evaluate(() => window.__snark.PIPE.text);
+  await page.evaluate(t => window.__snark.loadText(t), text2); await page.waitForTimeout(800);
+  const text3 = await page.evaluate(() => window.__snark.PIPE.text);
+  ok(text3 === text2, 'second round: save → load → save gives identical text (the first round only renumbers)');
+  ok(await page.evaluate(() => window.__snark.PIPE.objectsSame), 'objectsSame');
+  console.log(errs.length ? errs.join('\n') : 'no errors'); ok(!errs.length, 'no page errors');
+  await browser.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
+})();

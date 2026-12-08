@@ -1,0 +1,37 @@
+// node Snark-Editor/src/test_xthread.cjs [Snark_editor_81.html] — OBJECT.THREAD (external thread), default PART.BOLT/NUT (threaded, chamfered), save → load.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
+const NM = process.env.SNARK_NODE_MODULES || null;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 860 } })).newPage(), errs = [];
+  page.on('pageerror', e => errs.push('PAGEERROR ' + e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
+  if (NM) await page.route('https://cdn.jsdelivr.net/npm/**', route => { const p = new URL(route.request().url()).pathname.replace('/npm/', '').replace(/^((?:@[^/]+\/)?[^/@]+)@[^/]+/, '$1'), f = path.join(NM, p);
+    if (!fs.existsSync(f)) { errs.push('MISSING ' + p); return route.abort(); } route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }); });
+  await page.goto('file://' + PAGE); await page.waitForFunction(() => window.__snark && window.__snark.PIPE, null, { timeout: 60000 }); await page.waitForTimeout(500);
+  const cmd = async (name, args) => { const r = await page.evaluate(c => { try { return window.SNARK.commands[c.name](c.args); } catch (e) { return { err: e.message }; } }, { name, args }); await page.waitForTimeout(600); return r; };
+  const run = async c => { await page.evaluate(x => window.SNARK.exec(x), c); await page.waitForTimeout(600); };
+  const bodyVol = async b => { await page.waitForTimeout(3500); return page.evaluate(b => { const sc = window.__snark.scene; let v = 0, tris = 0; sc.traverse(o => { if (o.isMesh && o.userData && o.userData.body === b && o.geometry) { const g = o.geometry, a = g.getAttribute('position'), ix = g.index, n = ix ? ix.count : a.count, P = i => [a.getX(i), a.getY(i), a.getZ(i)]; tris += n / 3; for (let i = 0; i < n; i += 3) { const A = P(ix ? ix.getX(i) : i), B = P(ix ? ix.getX(i + 1) : i + 1), C = P(ix ? ix.getX(i + 2) : i + 2); v += (A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0])) / 6; } } }); return { v, tris }; }, b); };
+  await run('CLEAR.SCENE;'); await run('OBJECT.ADD.CYLINDER(8, 30);');
+  const K = await page.evaluate(() => window.SNARK.objects.list().map(o => o.key));
+  await run('OBJECT.EDGE.' + K[0] + '(SHARP);');
+  const whole = await bodyVol(0); ok(Math.abs(whole.v - Math.PI * 16 * 30) / (Math.PI * 16 * 30) < 0.03, 'plain cylinder Ø8 × 30: ' + whole.v.toFixed(1));
+  let r = await cmd('OBJECT THREAD', K[0] + ' M8 20 BOTTOM'); ok(!r.err && r.changed && /external thread M8/.test(r.info), 'OBJECT.THREAD: ' + (r.info || r.err));
+  const th = await bodyVol(0); const cut = whole.v - th.v;
+  ok(th.tris > 5000 && cut > 60 && cut < 200, 'threaded: ' + th.tris + ' triangles, ' + cut.toFixed(0) + ' mm³ taken away over 20 mm');
+  r = await cmd('OBJECT THREAD', K[0] + ' M10'); ok(!!r.err, 'M10 on a Ø8 cylinder refused: ' + r.err);
+  const text = await page.evaluate(() => window.__snark.PIPE.text); ok(/#@xthread \S+ M8x1\.25:20:bottom/.test(text), 'the file says #@xthread … M8x1.25:20:bottom');
+  await page.evaluate(t => window.__snark.loadText(t), text); await page.waitForTimeout(800);
+  const th2 = await bodyVol(0); ok(Math.abs(th2.v - th.v) < 1, 'after save → load the same thread: ' + th2.v.toFixed(1));
+  ok(!(await page.evaluate(() => window.__snark.PIPE.issues.some(i => /xthread/.test(i.msg)))), 'no "unknown" note for #@xthread');
+  const K2 = await page.evaluate(() => window.SNARK.objects.list().map(o => o.key)); r = await cmd('OBJECT THREAD', K2[0] + ' NONE'); const bare = await bodyVol(0);
+  ok(r.changed && Math.abs(bare.v - whole.v) < 1, 'THREAD NONE: smooth again ' + bare.v.toFixed(1));
+  await run('CLEAR.SCENE;'); r = await cmd('PART BOLT', 'ISO4017 M8 30'); ok(!r.err && /external thread/.test(r.info), 'PART.BOLT(ISO4017, M8, 30) without a flag is now the threaded Snark bolt: ' + (r.info || r.err));
+  r = await cmd('PART NUT', 'M8'); ok(!r.err && /thread M8/.test(r.info), 'PART.NUT(M8) without a flag: the Snark nut with thread');
+  const sm = await page.evaluate(() => window.SNARK.objects.seams().map(s => s.text)); console.log(JSON.stringify(sm));
+  ok(sm.some(x => /SEAM_\d_1 chamfer/.test(x) && /SEAM_\d_2 chamfer/.test(x)), 'the threaded hole is countersunk on both faces');
+  r = await cmd('PART BOLT', 'ISO4017 M8 30 MESH'); ok(!r.err && !/external/.test(r.info), 'MESH flag: the old mesh bolt: ' + (r.info || r.err).slice(0, 60));
+  console.log(errs.length ? errs.join('\n') : 'no page errors'); ok(!errs.length, 'no page errors');
+  await browser.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
+})();

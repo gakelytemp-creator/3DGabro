@@ -1,7 +1,7 @@
-// node Snark-Editor/src/test_part.cjs [Snark_editor_73.html] — the PART commands in a headless browser.
+// node Snark-Editor/src/test_part.cjs [Snark_editor_81.html] — the PART commands in a headless browser.
 // Needs Playwright with Chromium; three@0.180.0 from SNARK_NODE_MODULES (or installed next to the repo), as in test_page.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_73.html');
+const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
 const NM = process.env.SNARK_NODE_MODULES || (() => { try { return path.resolve(path.dirname(require.resolve('three/package.json', { paths: [__dirname, process.cwd()] })), '..'); } catch { return null; } })();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
@@ -17,18 +17,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const bodies = () => page.evaluate(() => window.__snark.S.foreign.bodies.length);
   const boxOf = n => page.evaluate(n => { const b = window.__snark.S.foreign.bodies.find(b => b.patches.some(p => p.name.startsWith(n))); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < b.pos.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], b.pos[i + a]); hi[a] = Math.max(hi[a], b.pos[i + a]); } return { lo, hi }; }, n);
   await run('CLEAR.SCENE;');
-  await run('PART.BOLT(ISO4017, M8, 40);'); let L = await parts();
+  await run('PART.BOLT(ISO4017, M8, 40, MESH);'); let L = await parts();
   ok(L.length === 1 && L[0].std === 'ISO4017' && L[0].size === 'M8' && L[0].l === 40, 'PART.BOLT put a bolt in the scene with its metadata: ' + JSON.stringify(L[0]));
   ok(/#@fastener ISO4017_M8x40 /.test(await text()), 'the #@fastener line is in the Snark text (so in the saved file)');
   let b = await boxOf('ISO4017_M8x40'); ok(Math.abs(b.hi[2] - b.lo[2] - 45.3) < 0.01, 'height = 40 + head 5.3: ' + (b.hi[2] - b.lo[2]).toFixed(3));
-  await run('PART.NUT(M8);'); await run('PART.WASHER(M8);'); await run('PART.WASHER(DIN127B, M8);'); await run('PART.ROD(M8, 1000);'); await run('PART.BOLT(ISO4762, M10, 30, L);');
+  await run('PART.NUT(M8, MESH);'); await run('PART.WASHER(M8);'); await run('PART.WASHER(DIN127B, M8);'); await run('PART.ROD(M8, 1000);'); await run('PART.BOLT(ISO4762, M10, 30, L);');
   L = await parts(); ok(L.length === 6 && L.some(p => p.hand === 'L' && p.std === 'ISO4762'), '6 parts: ' + L.map(p => p.std + ' ' + p.size + (p.l ? '×' + p.l : '')).join(', '));
   ok(await bodies() === 6, 'six separate bodies, no overlap by construction (each stepped past the last)');
   // save → clear → load: the metadata comes back
   const saved = await text(); await run('CLEAR.SCENE;'); ok((await parts()).length === 0, 'cleared');
   await page.evaluate(t => window.__snark.loadText(t), saved); await page.waitForTimeout(400); L = await parts(); ok(L.length === 6, 'after saving and loading again the 6 parts still know what they are');
   // replace: the head stays, the tip moves
-  await run('CLEAR.SCENE;'); await run('PART.BOLT(ISO4017, M8, 40);'); b = await boxOf('ISO4017_M8x40'); const under = b.lo[2] + 40;
+  await run('CLEAR.SCENE;'); await run('PART.BOLT(ISO4017, M8, 40, MESH);'); b = await boxOf('ISO4017_M8x40'); const under = b.lo[2] + 40;
   await run('PART.REPLACE(ISO4017_M8x40, 50);'); L = await parts(); ok(L.length === 1 && L[0].l === 50, 'PART.REPLACE → length 50 in the metadata');
   b = await boxOf('ISO4017_M8x50'); ok(Math.abs(b.lo[2] + 50 - under) < 1e-6, 'the head underside stayed at z=' + under + ' (tip moved down)');
   await run('PART.REPLACE(ISO4017_M8x50, M10, 60);'); L = await parts(); ok(L[0].size === 'M10' && L[0].l === 60, 'size and length changed together');
@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   await run('CLEAR.SCENE;'); await run('OBJECT.ADD.CUBE(60, 60, 10);'); await run('OBJECT.ADD.CUBE(60, 60, 8);');
   const keys = await page.evaluate(() => window.SNARK.objects.list().map(o => o.key)); ok(keys.length === 2, 'two plates: ' + keys.join(', '));
   await run(`OBJECT.PLACE.${keys[0]}(0, 0, 5);`); await run(`OBJECT.PLACE.${keys[1]}(0, 0, 14);`);
-  await run('PART.BOLT(ISO4017, M8, 40, AT, 0, 0, -22);');            // underside at z = 18, the top of the stack
+  await run('PART.BOLT(ISO4017, M8, 40, AT, 0, 0, -22, MESH);');            // underside at z = 18, the top of the stack
   L = await parts(); const nm = L[0].patch; const info = await page.evaluate(n => window.SNARK.commands['PART FIT'](n).info, nm); console.log('     ' + info);
   ok(/grip 18\.0/.test(info), 'PART.FIT measured the grip: 10 + 8 = 18 mm');
   ok(/standard length 30/.test(info), 'grip 18 + nut 6.8 + 2×1.25 = 27.3 → standard length 30');

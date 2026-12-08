@@ -12,7 +12,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ჩაწერის ფორმა (16-დან) C++-ის მსგავსია: `INTERFACE.COLOR.CUBE(16, 32, 48);`, `CLEAR.SCENE;`. `Enter` = ახალი სტრიქონი, `Numpad Enter` / `Ctrl+Enter` / `➜` = შესრულება, `→` წინა ბრძანებას აბრუნებს, `↑` `↓` ჟურნალში დადის. Command form since 16: dotted names, parameters in parentheses, `;` at the end.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_73.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_81.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
@@ -38,7 +38,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_18.html`](Snark_18.html) | 2026-11-20 | the steps 09–18 below: STEP files from Rhino, LightWave import, the interface in English by default, the manipulator, objects and tools, Boolean operations with their history in the file, the slicer ([src/v18/](src/v18/README.md)) |
 | [`Snark_31.html`](Snark_31.html) | 2026-11-21 | everything below under *The Scan room: from Snark_19 to Snark_31*: a second room for scans of real parts — orientation, sections, planes, edges, cylinders, symmetries tried side by side, and a body rebuilt as a profile pushed along an axis; sources in [`src/v31`](src/v31/README.md) |
 
-### The Snark_editor line: 00 … 73 (the integrated editor, one file per version)
+### The Snark_editor line: 00 … 81 (the integrated editor, one file per version)
 
 `Snark_editor_00` is a copy of Snark_31; from 01 on every version adds the terminal, voice, commands and drawing features below. Commands are in [COMMANDS.md](COMMANDS.md). `latest/` always points at the newest file.
 
@@ -78,6 +78,14 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_editor_63.html`](Snark_editor_63.html) | 2026-12-07 | features on curved hosts raised along their own axis, not fanned out along the host's normals |
 | [`Snark_editor_64.html`](Snark_editor_64.html) | 2026-12-07 | polar patches — each standalone feature gets its own ring mesh |
 | [`Snark_editor_73.html`](Snark_editor_73.html) | 2026-12-08 | `PART.*` standard fasteners from a standards table (metadata `#@fastener`, `PART.REPLACE`, `PART.FIT`) + `DEMO.*` self-playing how-to (`DEMO.RUN(bolt)`, `DEMO.RUN(bolt4)`: bolt falls in, washers and nut rise and spin tight, then the next bolt; narration during the work; Enter runs a line ending with `;`, pause / next / play) |
+| [`Snark_editor_74.html`](Snark_editor_74.html) | 2026-12-08 | `OBJECT.ADD.CYLINDER(⌀, H, N)`: the cylinder gets a 3rd number N — 0 = cylinder, N ≥ 3 = regular N-gon prism (⌀ = corner circle, corner on +X; patches `top`, `bottom`, `side1…sideN`; sharp edges; works as a cut tool; saved as a mesh body). Test `src/test_polygon.cjs`. |
+| [`Snark_editor_75.html`](Snark_editor_75.html) | 2026-12-08 | Fasteners: hex head and nut share the orientation of the hexagon primitive (corner on +X); the bolt head gets a 2 mm 45° top chamfer (it bites into the flats like a real head), the nut one on both faces. |
+| [`Snark_editor_76.html`](Snark_editor_76.html) | 2026-12-08 | Chamfer with two setbacks on a cylinder: `OBJECT.EDGE.<c>(CHAMFER, t, t2)` or `(CHAMFER, t, ANGLE, deg)` (the file form `chamfer:a,b` already existed; the cylinder now draws it). Test `src/test_chamfer2.cjs`. |
+| [`Snark_editor_77.html`](Snark_editor_77.html) | 2026-12-08 | `PART.BOLT(ISO4017, M8, 40, SNARK)` and `PART.NUT(M8, SNARK)`: fasteners made of Snark objects (bolt = hex prism ∪ cylinder joined; nut = hex prism − drill with the editor's real helical `HOLE.THREAD`). Test `src/test_snarkpart.cjs`. |
+| [`Snark_editor_78.html`](Snark_editor_78.html) | 2026-12-08 | **ექვსკუთხა პრიზმის N ინახება ფაილში** (`#@recipe … n=6 top= bottom= side=`): save→load-ის შემდეგ ისევ ობიექტია, გაერთიანება/ამოჭრა/რეზბა რჩება. **`OBJECT.COMMON.<TOOL>(<OBJECT>)`** (+ `OBJECT.UNCOMMON`) — ცოცხალი გადაკვეთა (`kind=common`). `PART.BOLT/NUT … SNARK`: თავი და ქანჩი = ექვსკუთხედი ∩ ფაზკიანი ცილინდრი (30° კონუსი, ბოლტზე ზემოდან, ქანჩზე ორივე მხრიდან). ტესტები `test_persist.cjs`, `test_common.cjs`. |
+| [`Snark_editor_79.html`](Snark_editor_79.html) | 2026-12-08 | ბოლტისა და ქანჩის ფაზკა უფრო დიდია: კონუსი იწყება სიბრტყეებს შორის მანძილის 95%-ზე (30°), ამიტომ წახნაგებშიც ჭრის. |
+| [`Snark_editor_80.html`](Snark_editor_80.html) | 2026-12-08 | `OBJECT.COMMON`-ის ნაკერის კონტურები აღარ იხატება (ჭრელი ხაზები ფაზკაზე). |
+| [`Snark_editor_81.html`](Snark_editor_81.html) | 2026-12-08 | **`OBJECT.THREAD.<ცილინდრი>(M8 [სიგრძე] [TOP\|BOTTOM])`** — გარე რეზბა (ISO პროფილი, მარჯვენა; ცოცხლად იჭრება, ფაილში `#@xthread`); `…(NONE)` ხსნის. **`PART.BOLT(ISO4017, M8, 40)` და `PART.NUT(M8)` ახლა ნაგულისხმევად სნარკია**: ბოლტი = ფაზკიანი თავი + ღერო გარე რეზბით, ქანჩი = ფაზკა ორივე მხრიდან + ხრახნი, ხვრელის ფაზკა (შიგნით) ორივე მხრიდან; ძველი მეში: `…, MESH` (და `FLY` ყოველთვის მეშია). ფაზკის რიცხვები (`angle_deg`, `dw_factor`, `hole_countersink_factor`) `fasteners_std_v2.json`-ში, `verified:false`. ტესტი `test_xthread.cjs`. |
 
 ### From Snark_06 to Snark_18
 

@@ -1,4 +1,4 @@
-/* ═══════════ v73: DEMO — "show me how": the editor does it, says what it does, and can be paused ═══════════
+/* ═══════════ v81: DEMO — "show me how": the editor does it, says what it does, and can be paused ═══════════
    A demo is a list of steps {say, cmd, how}. say = what is spoken/written, cmd = the command that is run (the very
    same line you could type), how = how you would say it by voice (if absent, templates(cmd) is asked).
    DEMO.RUN(bolt) · DEMO.RUN(bolt4) · DEMO.PAUSE · DEMO.NEXT (one step) · DEMO.PLAY · DEMO.STOP · DEMO.LIST · DEMO.STEPS(bolt) */

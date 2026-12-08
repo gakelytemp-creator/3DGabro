@@ -17,11 +17,12 @@ function makeFasteners(DATA) {
       const th = DATA.thread[size.toUpperCase()];
       return { std, size: size.toUpperCase(), name: S.name, head: S.head || null, verified: !!S.verified, d: th.d, P: th.P, ...row };
     },
+    chamfer: () => ({ angle_deg: 30, dw_factor: 0.95, hole_countersink_factor: 1.05, ...(DATA.chamfer || {}) }),      // v81: the chamfer numbers (not from a standard table)
     lengths: () => DATA.lengths.series.slice(),
     nearestLength(l, series = DATA.lengths.series) { for (const x of series) if (x >= l - 1e-9) return x; return series[series.length - 1]; },
   };
   /* ── GEN: rings → closed mesh ── */
-  const hexR = (s, th) => { const a = ((th % FLAT) + FLAT) % FLAT, dl = a <= D30 ? a : FLAT - a; return (s / 2) / Math.cos(dl); };
+  const hexR = (s, th) => { const a = (((th + D30) % FLAT) + FLAT) % FLAT, dl = a <= D30 ? a : FLAT - a; return (s / 2) / Math.cos(dl); };
   const ringR = (r, th) => typeof r === 'function' ? r(th) : r;
   function revolve(rings, closed) {
     const pos = [], ids = [];
@@ -46,12 +47,14 @@ function makeFasteners(DATA) {
     v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return v / 6; }
   function orient(m) { if (volume(m) < 0) m.faces = m.faces.map(f => f.slice().reverse()); return m; }
   const cap = (r, rc) => th => Math.min(r(th), rc);
+  /* 45° chamfer of c mm on a hexagonal edge: a cone from the corner circle R (c below the face) to R − c at the face; it also bites into the flats, as on a real head */
+  const cone = (h, R, c, zFace, up) => Array.from({ length: 5 }, (_, i) => { const t = i / 4; return { z: up ? zFace - c + c * t : zFace + c - c * t, r: cap(h, R - c * t) }; });
   /* each builder takes plain numbers only */
   const GEN = {
     /* hex head screw: d thread ⌀, P pitch, s across flats, k head height, l length under the head */
     boltHex({ d, P, s, k, l }) {
-      const h = th => hexR(s, th), rc = s / 2 * 0.98, ch = (s / Math.sqrt(3) - rc) * Math.tan(D30) * 1.2, rt = d / 2 - Math.min(P * 0.75, d * 0.2);
-      return revolve([{ z: 0, r: 0 }, { z: 0, r: rt }, { z: P, r: d / 2 }, { z: l, r: d / 2 }, { z: l, r: h }, { z: l + k - ch, r: h }, { z: l + k, r: cap(h, rc) }, { z: l + k, r: 0 }]);
+      const h = th => hexR(s, th), R = s / Math.sqrt(3), c = Math.min(2, 0.4 * k), rt = d / 2 - Math.min(P * 0.75, d * 0.2);   // c: the 2 mm chamfer on top (less on a small head)
+      return revolve([{ z: 0, r: 0 }, { z: 0, r: rt }, { z: P, r: d / 2 }, { z: l, r: d / 2 }, { z: l, r: h }, ...cone(h, R, c, l + k, true), { z: l + k, r: 0 }]);
     },
     /* socket head cap screw: dk head ⌀, k head height, sk socket across flats */
     boltSocket({ d, P, dk, k, sk, l }) {
@@ -61,8 +64,8 @@ function makeFasteners(DATA) {
     },
     /* hex nut: d thread ⌀, P pitch, m thickness, s across flats; the hole is drawn at the minor diameter */
     nutHex({ d, P, m, s }) {
-      const h = th => hexR(s, th), rc = s / 2 * 0.98, ch = (s / Math.sqrt(3) - rc) * Math.tan(D30) * 1.2, rh = (d - 1.0825 * P) / 2;
-      return revolve([{ z: 0, r: rh }, { z: 0, r: cap(h, rc) }, { z: ch, r: h }, { z: m - ch, r: h }, { z: m, r: cap(h, rc) }, { z: m, r: rh }], true);
+      const h = th => hexR(s, th), R = s / Math.sqrt(3), c = Math.min(2, 0.25 * m), rh = (d - 1.0825 * P) / 2;   // both faces chamfered
+      return revolve([{ z: 0, r: rh }, ...cone(h, R, c, 0, false).reverse(), ...cone(h, R, c, m, true), { z: m, r: rh }], true);
     },
     /* plain washer: d1 hole ⌀, d2 outer ⌀, h thickness */
     washer({ d1, d2, h }) { return revolve([{ z: 0, r: d1 / 2 }, { z: 0, r: d2 / 2 }, { z: h, r: d2 / 2 }, { z: h, r: d1 / 2 }], true); },

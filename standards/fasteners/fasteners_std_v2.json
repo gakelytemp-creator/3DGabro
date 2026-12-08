@@ -422,5 +422,13 @@
   ],
   "verified": false,
   "src": "ISO 888 preferred length series, from memory - to verify"
+ },
+ "chamfer": {
+  "angle_deg": 30,
+  "dw_factor": 0.95,
+  "both_sides_nut": true,
+  "hole_countersink_factor": 1.05,
+  "verified": false,
+  "note": "generator defaults for the SNARK form of hex bolt and nut (cone from 0.95*s/2, 30 degrees; nut chamfered on both faces; threaded hole countersunk to 1.05*d on both faces); NOT taken from a standard table"
  }
 }

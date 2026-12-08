@@ -1,4 +1,4 @@
-/* ═══════════ v73: PART — standard fasteners ═══════════
+/* ═══════════ v81: PART — standard fasteners ═══════════
    STD (the numbers of the standards) and GEN (geometry from plain numbers) are two separate things; PART glues them:
    PART.BOLT(ISO4017, M8, 40) asks the standard for the numbers and hands them to the generator, which returns a closed
    mesh. Every part carries a #@fastener line (kind, standard, size, length, hand) in the file: that is what lets
@@ -132,7 +132,50 @@ function partFit(args) {
   if (!a.flags.includes('APPLY')) return { changed: false, info: info + ' · PART.FIT(' + m.patch + ', APPLY) puts it in' };
   const rr = partReplace(m.patch + ' ' + std); return { changed: true, info: info + ' · ' + rr.info };
 }
-const partOne = kind => args => { const a = partArgs(partTokens(args)); const r = partAdd(kind, a); const m = r.P.meta;
+/* v81: the same parts made of Snark objects (SNARK flag): a bolt = a hexagonal prism (the head) joined with a cylinder (the shank, its tip chamfered);
+   a nut = a hexagonal prism with a cylinder (the tap drill) cut out of it and a real helical thread (HOLE.THREAD). They are bodies of the editor
+   itself: movable, cut-able, saved as objects. (The head has no 30° chamfer yet, the bolt no external thread.) */
+function partSnark(kind, a) {
+  if (!a.size) throw Error('size? M3 … M24');
+  const C = (cmd, args) => window.SNARK.commands[cmd](args), ok = (r, what) => { if (r && r.collision) throw Error(what + ': it would cross another object'); return r; };
+  const std = (a.std || (kind === 'bolt' ? 'ISO4017' : 'ISO4032')).toUpperCase(), r = FAST.STD.get(std, a.size), e = r.s / Math.cos(Math.PI / 6), CH = FAST.STD.chamfer(), tanA = Math.tan(CH.angle_deg * Math.PI / 180);
+  const nm = (k, name) => C('OBJECT RENAME', k + ' ' + name);
+  const keyOf = o => objKey(o);
+  if (kind === 'bolt') {
+    if (std === 'ISO4762') throw Error('the Snark form of the socket head screw is not made yet: ISO4017 (hexagonal head)');
+    const l = a.nums[0]; if (!(l > 0)) throw Error('length? e.g. PART.BOLT(ISO4017, ' + a.size + ', 40, SNARK)');
+    const head = C('OBJECT ADD', `CYLINDER ${e} ${r.k} 6`).key, shank = C('OBJECT ADD', `CYLINDER ${r.d} ${l + r.k / 2}`).key;
+    const x = a.at ? a.at[0] : objFind(head).p[0], y = a.at ? a.at[1] : 0, z0 = a.at ? a.at[2] : 0, c = Math.min(r.P * 0.75, r.d * 0.2);
+    C('OBJECT EDGE', `${shank} CHAMFER ${c} ${c} BOTTOM`);
+    C('OBJECT JOIN', `${head} ${shank}`);           // joined first: only then may the two stand across each other
+    // the chamfer of the head: the hexagonal prism ∩ a round tool whose top edge is a 30° cone, from the flats (s/2) outwards
+    const Rt = e / 2 + 0.2, ca = Rt - CH.dw_factor * r.s / 2, cb = ca * tanA, tool = C('OBJECT ADD', `CYLINDER ${2 * Rt} ${r.k + 2}`).key;
+    C('OBJECT EDGE', `${tool} CHAMFER ${ca} ${cb} TOP`); C('OBJECT CONDITION', `TOOL ${tool}`);
+    ok(C('OBJECT PLACE', `${shank} ${x} ${y} ${z0 + (l + r.k / 2) / 2}`), 'the shank'); ok(C('OBJECT PLACE', `${head} ${x} ${y} ${z0 + l + r.k / 2}`), 'the head');
+    ok(C('OBJECT PLACE', `${tool} ${x} ${y} ${z0 + l + r.k / 2 - 1}`), 'the chamfer tool'); C('OBJECT COMMON', `${tool} ${head}`);
+    C('OBJECT THREAD', `${shank} ${r.size} ${l} BOTTOM`);      // v81: the external thread, over the whole length under the head
+    const name = `${std}_${r.size}x${l}`; nm(tool, name + '_chamfer'); nm(shank, name + '_shank'); nm(head, name + '_head');
+    return { changed: true, key: name, info: `${name}: head ${objKey(objFind(head))} (30° chamfer) + shank ${objKey(objFind(shank))} (joined, external thread ${r.size}, right-hand) · ${r.size} × ${l}` + (r.verified ? '' : ' · its table is not verified') };
+  }
+  if (kind === 'nut') {
+    const nut = C('OBJECT ADD', `CYLINDER ${e} ${r.m} 6`).key, drill = C('OBJECT ADD', `CYLINDER ${r.d - r.P} ${r.m + 4}`).key;
+    const x = a.at ? a.at[0] : objFind(nut).p[0], y = a.at ? a.at[1] : 0, z0 = a.at ? a.at[2] : 0;
+    C('OBJECT EDGE', `${drill} SHARP`); C('OBJECT CONDITION', `TOOL ${drill}`);
+    ok(C('OBJECT PLACE', `${nut} ${x} ${y} ${z0 + r.m / 2}`), 'the nut'); ok(C('OBJECT PLACE', `${drill} ${x} ${y} ${z0 + r.m / 2}`), 'the drill');
+    C('OBJECT CUT', `${drill} ${nut}`);
+    const seam = window.SNARK.objects.seams().map(s => s.key).filter(k => /^SEAM_\d+$/.test(k)).pop(); C('HOLE THREAD', `${seam} ${r.size}`);
+    const cs = +((r.d * CH.hole_countersink_factor - (r.d - r.P)) / 2).toFixed(3); for (const k of [1, 2]) C('SEAM EDGE', `${seam}_${k} CHAMFER ${cs}`);      // v81: a countersink down to the thread on both faces
+    const Rt = e / 2 + 0.2, ca = Rt - CH.dw_factor * r.s / 2, cb = ca * tanA, tool = C('OBJECT ADD', `CYLINDER ${2 * Rt} ${r.m}`).key;   // both faces: a 30° cone
+    C('OBJECT EDGE', `${tool} CHAMFER ${ca} ${cb} TOP BOTTOM`); C('OBJECT CONDITION', `TOOL ${tool}`);
+    ok(C('OBJECT PLACE', `${tool} ${x} ${y} ${z0 + r.m / 2}`), 'the chamfer tool'); C('OBJECT COMMON', `${tool} ${nut}`);
+    const name = `${std}_${r.size}`; nm(tool, name + '_chamfer'); nm(nut, name);
+    return { changed: true, key: name, info: `${name}: hexagonal prism ∩ 30° chamfer cone (${tool}) − Ø${+(r.d - r.P).toFixed(3)} drill (${drill}) · thread ${r.size} (${seam})` + (r.verified ? '' : ' · its table is not verified') };
+  }
+  throw Error('SNARK form: PART.BOLT and PART.NUT (washers and rods are meshes for now)');
+}
+const partOne = kind => args => { const a = partArgs(partTokens(args)); const std0 = (a.std || (kind === 'bolt' ? 'ISO4017' : kind === 'nut' ? 'ISO4032' : '')).toUpperCase();
+  if (a.flags.includes('SNARK') || (!a.flags.includes('MESH') && !a.fly && (kind === 'bolt' && std0 === 'ISO4017' || kind === 'nut' && std0 === 'ISO4032'))) return partSnark(kind, a);      // v81: the hex bolt and the nut are Snark objects by default (MESH = the old mesh form)
+   const r = partAdd(kind, a); const m = r.P.meta;
   return { changed: true, key: r.patch, info: `${r.patch} · ${m.std} ${m.size}${m.l ? ' × ' + m.l : ''} · thread ${m.hand === 'L' ? 'left' : 'right'}, P ${m.P}` + partNote(r.P) }; };
 Object.assign(window.SNARK.commands, {
   'PART BOLT': partOne('bolt'), 'PART NUT': partOne('nut'), 'PART WASHER': partOne('washer'), 'PART ROD': partOne('rod'),
