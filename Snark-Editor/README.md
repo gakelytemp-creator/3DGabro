@@ -1,6 +1,6 @@
 # Snark Editor
 
-**მოკლედ.** Snark-ის სხეულების გამოსაცდელი რედაქტორი ერთ HTML ფაილში (რედაქტორის ბოლო ინტეგრირებული ვერსია Snark_editor_64; **ცალკე სკანერის ბოლო ვერსია SnarkScan_09** — ქვემოთ). სხეულები: კუბი, ცილინდრი და სფერო; წიბოები სპლაინით, რკალით ან ფასკით; ფიჩერები — გუმბათი, ორმო, ბოსი, კრატერი — ზედაპირებზე, მომრგვალებულ წიბოებზე და სფეროზე, გამეორებით (ბადე, ფიჭა, წრე) და შერწყმის წესებით. ანიმაციაში წიბოები ბოლომდე რბილდება, ფიჩერები ზომას ინარჩუნებს და ზედაპირზე ქაოტურად დახეტიალობენ; ჭრილში სხეულებს სიბრტყე კვეთს და ნაჭრილი დაშტრიხულად ჩანს. იმპორტი: STEP (Rhino-ს ჩათვლით), LightWave `.lwo`, STL, OBJ; ექსპორტი: STEP ზუსტი ზედაპირებით, OBJ, STL. მანიპულატორი, როგორც Rhino-ს gumball: გადაადგილება, ზომა, მობრუნება. ობიექტები ერთმანეთში არ შედიან; ინსტრუმენტად ქცეული სხეული შედის და მისით სრულდება ბულის სამი ოპერაცია (ამოჭრა, გაერთიანება, საერთო ნაწილი). ოპერაციის შედეგის მეში მხოლოდ სურათია: ორი მონაწილე თავისი ზომებით და ადგილით შედეგთან ერთად ინახება, და სლაისერი კონტურს სწორედ მათგან ითვლის, ჩარხის ბიჯებით X-ზე და Y-ზე ცალ-ცალკე. Snark_31-ს მეორე ოთახიც აქვს, Scan: ნამდვილი დეტალის ხმაურიან სკანს საკუთარ ღერძებზე აყენებს, ჭრის, პოულობს მის წახნაგებს, წიბოებსა და ცილინდრებს და დეტალს თავიდან აგებს — ჯერჯერობით პროფილად, რომელიც ერთი ღერძის გასწვრივაა გაწეული.
+**მოკლედ.** Snark-ის სხეულების გამოსაცდელი რედაქტორი ერთ HTML ფაილში (რედაქტორის ბოლო ინტეგრირებული ვერსია Snark_editor_82; **ცალკე სკანერის ბოლო ვერსია SnarkScan_09** — ქვემოთ). სხეულები: კუბი, ცილინდრი და სფერო; წიბოები სპლაინით, რკალით ან ფასკით; ფიჩერები — გუმბათი, ორმო, ბოსი, კრატერი — ზედაპირებზე, მომრგვალებულ წიბოებზე და სფეროზე, გამეორებით (ბადე, ფიჭა, წრე) და შერწყმის წესებით. ანიმაციაში წიბოები ბოლომდე რბილდება, ფიჩერები ზომას ინარჩუნებს და ზედაპირზე ქაოტურად დახეტიალობენ; ჭრილში სხეულებს სიბრტყე კვეთს და ნაჭრილი დაშტრიხულად ჩანს. იმპორტი: STEP (Rhino-ს ჩათვლით), LightWave `.lwo`, STL, OBJ; ექსპორტი: STEP ზუსტი ზედაპირებით, OBJ, STL. მანიპულატორი, როგორც Rhino-ს gumball: გადაადგილება, ზომა, მობრუნება. ობიექტები ერთმანეთში არ შედიან; ინსტრუმენტად ქცეული სხეული შედის და მისით სრულდება ბულის სამი ოპერაცია (ამოჭრა, გაერთიანება, საერთო ნაწილი). ოპერაციის შედეგის მეში მხოლოდ სურათია: ორი მონაწილე თავისი ზომებით და ადგილით შედეგთან ერთად ინახება, და სლაისერი კონტურს სწორედ მათგან ითვლის, ჩარხის ბიჯებით X-ზე და Y-ზე ცალ-ცალკე. Snark_31-ს მეორე ოთახიც აქვს, Scan: ნამდვილი დეტალის ხმაურიან სკანს საკუთარ ღერძებზე აყენებს, ჭრის, პოულობს მის წახნაგებს, წიბოებსა და ცილინდრებს და დეტალს თავიდან აგებს — ჯერჯერობით პროფილად, რომელიც ერთი ღერძის გასწვრივაა გაწეული.
 
 Test bench for Snark bodies and the first reference reader and writer of the [Snark standard](../standards/snark/SNARK.md) (draft 0.1). One HTML file: open it in a browser with an internet connection (three.js loads from a CDN; the Boolean engine is inside the file).
 
@@ -12,7 +12,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ჩაწერის ფორმა (16-დან) C++-ის მსგავსია: `INTERFACE.COLOR.CUBE(16, 32, 48);`, `CLEAR.SCENE;`. `Enter` = ახალი სტრიქონი, `Numpad Enter` / `Ctrl+Enter` / `➜` = შესრულება, `→` წინა ბრძანებას აბრუნებს, `↑` `↓` ჟურნალში დადის. Command form since 16: dotted names, parameters in parentheses, `;` at the end.
 
-- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_81.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
+- სამუშაო ხაზი: `Snark_editor_00.html` … `Snark_editor_82.html`; ყოველ ვერსიას ცალკე ფაილი აქვს.
 - მუდმივი მისამართი: https://gakelytemp-creator.github.io/3DGabro/Snark-Editor/latest/ ([latest/](latest/README.md)).
 
 ## Current standalone scanner — SnarkScan_09 (latest)
@@ -38,7 +38,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_18.html`](Snark_18.html) | 2026-11-20 | the steps 09–18 below: STEP files from Rhino, LightWave import, the interface in English by default, the manipulator, objects and tools, Boolean operations with their history in the file, the slicer ([src/v18/](src/v18/README.md)) |
 | [`Snark_31.html`](Snark_31.html) | 2026-11-21 | everything below under *The Scan room: from Snark_19 to Snark_31*: a second room for scans of real parts — orientation, sections, planes, edges, cylinders, symmetries tried side by side, and a body rebuilt as a profile pushed along an axis; sources in [`src/v31`](src/v31/README.md) |
 
-### The Snark_editor line: 00 … 81 (the integrated editor, one file per version)
+### The Snark_editor line: 00 … 82 (the integrated editor, one file per version)
 
 `Snark_editor_00` is a copy of Snark_31; from 01 on every version adds the terminal, voice, commands and drawing features below. Commands are in [COMMANDS.md](COMMANDS.md). `latest/` always points at the newest file.
 
@@ -86,6 +86,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 | [`Snark_editor_79.html`](Snark_editor_79.html) | 2026-12-08 | ბოლტისა და ქანჩის ფაზკა უფრო დიდია: კონუსი იწყება სიბრტყეებს შორის მანძილის 95%-ზე (30°), ამიტომ წახნაგებშიც ჭრის. |
 | [`Snark_editor_80.html`](Snark_editor_80.html) | 2026-12-08 | `OBJECT.COMMON`-ის ნაკერის კონტურები აღარ იხატება (ჭრელი ხაზები ფაზკაზე). |
 | [`Snark_editor_81.html`](Snark_editor_81.html) | 2026-12-08 | **`OBJECT.THREAD.<ცილინდრი>(M8 [სიგრძე] [TOP\|BOTTOM])`** — გარე რეზბა (ISO პროფილი, მარჯვენა; ცოცხლად იჭრება, ფაილში `#@xthread`); `…(NONE)` ხსნის. **`PART.BOLT(ISO4017, M8, 40)` და `PART.NUT(M8)` ახლა ნაგულისხმევად სნარკია**: ბოლტი = ფაზკიანი თავი + ღერო გარე რეზბით, ქანჩი = ფაზკა ორივე მხრიდან + ხრახნი, ხვრელის ფაზკა (შიგნით) ორივე მხრიდან; ძველი მეში: `…, MESH` (და `FLY` ყოველთვის მეშია). ფაზკის რიცხვები (`angle_deg`, `dw_factor`, `hole_countersink_factor`) `fasteners_std_v2.json`-ში, `verified:false`. ტესტი `test_xthread.cjs`. |
+| [`Snark_editor_82.html`](Snark_editor_82.html) | 2026-12-09 | the quiet loupe `RENDER.IDLE` (after 1 s of stillness the view refines itself, the old picture stays, a finished level fades in, the bar is cut into the levels; any press: the live view at once); the knock `SOUND` (bodies that meet: small high, big low, pentatonic notes); Shift takes several bodies, the handle moves them together; a quick drag no longer jumps over a body. Built by `src/build82.py` from 81 + `src/idle_block.js`; test `src/test_idle.cjs` |
 
 ### From Snark_06 to Snark_18
 
