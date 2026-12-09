@@ -1,4 +1,4 @@
-// node Snark-Editor/src/test_demo.cjs [Snark_editor_81.html] — the PART commands in a headless browser.
+// node Snark-Editor/src/test_demo4.cjs [Snark_editor_81.html] — DEMO.RUN(bolt4): four bolts, the pause card, 16 parts at the end.
 // Needs Playwright with Chromium; three@0.180.0 from SNARK_NODE_MODULES (or installed next to the repo), as in test_page.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
