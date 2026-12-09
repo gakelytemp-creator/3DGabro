@@ -36,8 +36,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     console.log(JSON.stringify(prof)); ok(Math.abs(prof[0].zt - 44.53) < 0.02 && Math.abs(prof[0].zc - 44.53) < 0.02, 'head: the corners are cut — the top of the corner at z ≈ 44.53 while the flats stay at 45.3 (30° cone)'); }
   r = await exec({ name: 'PART BOLT', args: 'ISO4017 M10 30 AT 60 0 0 SNARK' }); ok(!r.err, 'a second bolt AT 60 0 0 : ' + (r.info || r.err));
   O = await objs(); const bolt2 = O.filter(o => Math.abs(o[1][0] - 60) < 1e-6); ok(bolt2.length === 3 && bolt2.some(o => Math.abs(o[1][2] - (30 + 6.4 / 2 + 3.2 * 0.5 + 0.0)) < 3.3), 'standing at x = 60: ' + JSON.stringify(bolt2.map(o => o[1])));
-  r = await exec({ name: 'PART BOLT', args: 'ISO4762 M8 30 SNARK' }); ok(r.err && /socket/.test(r.err), 'ISO4762 refused for now: ' + r.err);
-  r = await exec({ name: 'PART WASHER', args: 'M8 SNARK' }); ok(r.err, 'washer: ' + r.err);
+  r = await exec({ name: 'PART BOLT', args: 'ISO4762 M8 30 SNARK' }); ok(!r.err && /socket/.test(r.info || ''), 'v84: ISO4762 is made in Snark too: ' + (r.info || r.err));
+  r = await exec({ name: 'PART WASHER', args: 'M8 SNARK' }); ok(!r.err && /ring/.test(r.info || ''), 'v84: the washer is made in Snark too: ' + (r.info || r.err));
   const st = await page.evaluate(() => ({ same: window.__snark.PIPE.objectsSame, issues: window.__snark.PIPE.issues.filter(i => i.level === 'error').map(i => i.msg) })); ok(st.same === true && !st.issues.length, 'write ⇄ read agrees, no errors: ' + JSON.stringify(st));
   console.log(errs.join('\n') || 'no page errors');
   await browser.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
