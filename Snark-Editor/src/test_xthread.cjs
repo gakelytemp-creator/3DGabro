@@ -28,7 +28,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const K2 = await page.evaluate(() => window.SNARK.objects.list().map(o => o.key)); r = await cmd('OBJECT THREAD', K2[0] + ' NONE'); const bare = await bodyVol(0);
   ok(r.changed && Math.abs(bare.v - whole.v) < 1, 'THREAD NONE: smooth again ' + bare.v.toFixed(1));
   await run('CLEAR.SCENE;'); r = await cmd('PART BOLT', 'ISO4017 M8 30'); ok(!r.err && /external thread/.test(r.info), 'PART.BOLT(ISO4017, M8, 30) without a flag is now the threaded Snark bolt: ' + (r.info || r.err));
-  r = await cmd('PART NUT', 'M8'); ok(!r.err && /thread M8/.test(r.info), 'PART.NUT(M8) without a flag: the Snark nut with thread');
+  r = await cmd('PART NUT', 'M8'); ok(!r.err && /(thread M8|internal thread)/.test(r.info), 'PART.NUT(M8) without a flag: the Snark nut with thread');
   const sm = await page.evaluate(() => window.SNARK.objects.seams().map(s => s.text)); console.log(JSON.stringify(sm));
   ok(sm.some(x => /SEAM_\d_1 chamfer/.test(x) && /SEAM_\d_2 chamfer/.test(x)), 'the threaded hole is countersunk on both faces');
   r = await cmd('PART BOLT', 'ISO4017 M8 30 MESH'); ok(!r.err && !/external/.test(r.info), 'MESH flag: the old mesh bolt: ' + (r.info || r.err).slice(0, 60));

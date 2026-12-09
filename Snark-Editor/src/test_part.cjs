@@ -1,4 +1,4 @@
-// node Snark-Editor/src/test_part.cjs [Snark_editor_81.html] — the PART commands in a headless browser.
+// node Snark-Editor/src/test_part.cjs (v84: the MESH form — the Snark form is test_snarkparts.cjs) [Snark_editor_81.html] — the PART commands in a headless browser.
 // Needs Playwright with Chromium; three@0.180.0 from SNARK_NODE_MODULES (or installed next to the repo), as in test_page.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
@@ -21,7 +21,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(L.length === 1 && L[0].std === 'ISO4017' && L[0].size === 'M8' && L[0].l === 40, 'PART.BOLT put a bolt in the scene with its metadata: ' + JSON.stringify(L[0]));
   ok(/#@fastener ISO4017_M8x40 /.test(await text()), 'the #@fastener line is in the Snark text (so in the saved file)');
   let b = await boxOf('ISO4017_M8x40'); ok(Math.abs(b.hi[2] - b.lo[2] - 45.3) < 0.01, 'height = 40 + head 5.3: ' + (b.hi[2] - b.lo[2]).toFixed(3));
-  await run('PART.NUT(M8, MESH);'); await run('PART.WASHER(M8);'); await run('PART.WASHER(DIN127B, M8);'); await run('PART.ROD(M8, 1000);'); await run('PART.BOLT(ISO4762, M10, 30, L);');
+  await run('PART.NUT(M8, MESH);'); await run('PART.WASHER(M8, MESH);'); await run('PART.WASHER(DIN127B, M8, MESH);'); await run('PART.ROD(M8, 1000, MESH);'); await run('PART.BOLT(ISO4762, M10, 30, L, MESH);');
   L = await parts(); ok(L.length === 6 && L.some(p => p.hand === 'L' && p.std === 'ISO4762'), '6 parts: ' + L.map(p => p.std + ' ' + p.size + (p.l ? '×' + p.l : '')).join(', '));
   ok(await bodies() === 6, 'six separate bodies, no overlap by construction (each stepped past the last)');
   // save → clear → load: the metadata comes back
