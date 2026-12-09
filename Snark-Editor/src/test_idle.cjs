@@ -45,7 +45,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   await page.waitForFunction(() => window.SNARK.idle.busy, null, { timeout: 8000 }).catch(() => {}); s = await st(); ok(s.idle.busy, 'still again: it starts again');
   await page.keyboard.press('Shift'); s = await st(); ok(!s.busy && !s.shown && s.bar === 'none', 'a key in the middle: stopped, the live view');
   await run('RENDER.IDLE.WAIT(3);'); r = await page.evaluate(() => window.SNARK.commands['RENDER IDLE']('').info); ok(/after 3 s/.test(r), 'RENDER.IDLE.WAIT(3): ' + r);
-  await page.waitForTimeout(1800); s = await st(); ok(!s.busy && !s.shown, 'with WAIT 3, nothing yet after 1.8 s: ' + JSON.stringify(s));
+  await page.keyboard.press('Shift'); await page.waitForTimeout(1800); s = await st(); ok(!s.busy && !s.shown, 'with WAIT 3, nothing yet 1.8 s after a key: ' + JSON.stringify(s));
   r = await page.evaluate(() => { try { window.SNARK.commands['RENDER IDLE']('11'); return 'accepted'; } catch (e) { return e.message; } }); ok(/1 … 10/.test(r), 'RENDER.IDLE(11) refused: ' + r);
   await run('RENDER.IDLE(OFF);');
 
