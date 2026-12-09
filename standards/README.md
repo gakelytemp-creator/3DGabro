@@ -1,5 +1,7 @@
 # Internal standards
 
+> **Phase-2 format decision remains open.** Current `.snark` draft 0.1 below is OBJ-compatible text; a possible self-describing packaged format is an unimplemented proposal. See [Q01 in Phase 2](../phase2/DECISIONS.md).\n\n
+
 **შიდა სტანდარტები** — file formats and conventions shared by the Gabro projects: 3DGabro, the Cripp editor, the scan-to-drawing tools and the Gabro-CNC-Controller.
 
 ## Standards
