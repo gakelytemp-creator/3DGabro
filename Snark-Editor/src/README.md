@@ -14,11 +14,12 @@ string replacements; every replacement must match exactly once, or the script st
 | `build82.py` | `../Snark_editor_81.html` + `idle_block.js` | `../Snark_editor_82.html` | quiet loupe, knock, Shift multi-select |
 | `build83.py` | `../Snark_editor_82.html` | `../Snark_editor_83.html` | Shift takes stored bodies too |
 | `build84.py` | `../Snark_editor_83.html` + `part_snark.js`, `part_fly.js` | `../Snark_editor_84.html` | the fastener generator makes Snark |
+| `build85.py` | `../Snark_editor_84.html` | `../Snark_editor_85.html` | the loupe on demand (double press pins); a move carries joined objects and own tools |
 
 Run a script from this folder: `python3 build82.py`.
 
 **Only the newest scripts give their file back byte for byte** (checked on 2026-12-09: `build81.py` → `Snark_editor_81.html`
-`build82.py` → `Snark_editor_82.html` and `build83.py` → `Snark_editor_83.html` and `build84.py` → `Snark_editor_84.html` are identical to the files in the repository). `build65/66/73.py` read the
+`build82.py` → `Snark_editor_82.html` and `build83.py` → `Snark_editor_83.html` and `build84.py` → `Snark_editor_84.html`, `build85.py` → `Snark_editor_85.html` are identical to the files in the repository). `build65/66/73.py` read the
 blocks as they are *now* (`part_block.js`, `demo_block.js` kept changing), so they no longer make their own old files:
 the numbered HTML files are the record of those versions, not the scripts.
 
@@ -48,6 +49,7 @@ node Snark-Editor/src/test_idle.cjs Snark_editor_82.html
 | `test_page.cjs` | the first editor page: every control, write ⇄ read, examples, exports |
 | `test_fasteners.cjs` | the fastener generator without a browser: closed meshes, volumes, sizes |
 | `test_part.cjs` | `PART.*` commands in the old `MESH` form |
+| `test_carry.cjs` | v85: the loupe button (one press, double press pins / unpins), a move carries what belongs to the object |
 | `test_snarkparts.cjs` | v84: every part as Snark objects, speed, names, save/load, REPLACE, FIT, a bolt through a hole but not through a plate |
 | `test_demo.cjs` · `test_demo4.cjs` · `test_fly.cjs` | `DEMO.RUN(bolt)`, `DEMO.RUN(bolt4)`, the flying parts |
 | `test_enter.cjs` | Enter runs a line ending with `;` |
@@ -61,3 +63,5 @@ node Snark-Editor/src/test_idle.cjs Snark_editor_82.html
 On 2026-12-09 every test above from `test_part.cjs` down passed on `Snark_editor_82.html`; on `Snark_editor_83.html` `test_idle`, `test_select`, `test_part`, `test_demo`, `test_fly`, `test_snarkpart`, `test_persist` and `test_common` passed.
 
 On `Snark_editor_84.html` (2026-12-09): `test_snarkparts`, `test_part`, `test_demo`, `test_demo4`, `test_fly`, `test_snarkpart`, `test_xthread`, `test_select`, `test_idle`, `test_persist`, `test_common`, `test_chamfer2`, `test_polygon`, `test_enter` and `test_fasteners` passed. `test_snarkpart` and `test_xthread` were changed for 84: ISO4762 and washers are now made in Snark (they were refused in 81).
+
+On `Snark_editor_85.html` (2026-12-09): `test_carry`, `test_idle`, `test_select`, `test_snarkparts`, `test_demo`, `test_demo4`, `test_fly`, `test_common` and `test_part` passed.
