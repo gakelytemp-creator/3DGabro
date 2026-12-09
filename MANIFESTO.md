@@ -1,5 +1,7 @@
 # 3DGabro Manifesto: The Future of Sovereign Engineering
 
+> **Historical vision document.** For the current Phase-2 social, engineering and interaction principles (public engineering commons, non-coercive task-relevant offers, evidence requirements and private deployment), see [Phase-2 Constitution](phase2/CONSTITUTION.md). The manifesto's aspirations are not claims of existing product functionality.\n\n
+
 > **Foundational conceptual map:** [General 3D Conceptual Geometry Template](GENERAL_3D_CONCEPTUAL_TEMPLATE.md). Before a machine can use engineering numbers, it must determine what those numbers belong to: the addressable parts, relations and construction dependencies — like establishing the spreadsheet before filling its cells. Observation builds that structure; once established, the structure directs what needs measuring and how the model can be rebuilt and edited. This principle connects the manifesto's relationship-driven geometry, the earlier questionnaire experiments, scan research, and the Snark construction recipe; it is a research objective, not a claim of completed universal recognition.
 
 ## 1. The "Alphabet" Paradox
