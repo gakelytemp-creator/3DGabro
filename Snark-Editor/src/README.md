@@ -12,11 +12,12 @@ string replacements; every replacement must match exactly once, or the script st
 | `build73.py` | the same | `../Snark_editor_73.html` | … |
 | `build81.py` | the same | `../Snark_editor_81.html` | … up to 81 (see COMMANDS.md, rows 68–81) |
 | `build82.py` | `../Snark_editor_81.html` + `idle_block.js` | `../Snark_editor_82.html` | quiet loupe, knock, Shift multi-select |
+| `build83.py` | `../Snark_editor_82.html` | `../Snark_editor_83.html` | Shift takes stored bodies too |
 
 Run a script from this folder: `python3 build82.py`.
 
 **Only the newest scripts give their file back byte for byte** (checked on 2026-12-09: `build81.py` → `Snark_editor_81.html`
-and `build82.py` → `Snark_editor_82.html` are identical to the files in the repository). `build65/66/73.py` read the
+`build82.py` → `Snark_editor_82.html` and `build83.py` → `Snark_editor_83.html` are identical to the files in the repository). `build65/66/73.py` read the
 blocks as they are *now* (`part_block.js`, `demo_block.js` kept changing), so they no longer make their own old files:
 the numbered HTML files are the record of those versions, not the scripts.
 
@@ -53,5 +54,6 @@ node Snark-Editor/src/test_idle.cjs Snark_editor_82.html
 | `test_common.cjs` | `OBJECT.COMMON` (live intersection) |
 | `test_snarkpart.cjs` · `test_xthread.cjs` | bolts and nuts made of Snark objects; external threads |
 | `test_idle.cjs` | v82: the quiet loupe, the knock, Shift multi-select, a drag that cannot jump over a body |
+| `test_select.cjs` | v83: Shift takes stored parts and objects together, the handle moves them all, Delete takes them all |
 
-On 2026-12-09 every test above from `test_part.cjs` down passed on `Snark_editor_82.html`.
+On 2026-12-09 every test above from `test_part.cjs` down passed on `Snark_editor_82.html`; on `Snark_editor_83.html` `test_idle`, `test_select`, `test_part`, `test_demo`, `test_fly`, `test_snarkpart`, `test_persist` and `test_common` passed.
