@@ -1,4 +1,4 @@
-// node Snark-Editor/src/test_polygon.cjs [Snark_editor_81.html] — PART.BOLT(…, SNARK) and PART.NUT(…, SNARK): fasteners made of Snark objects.
+// node Snark-Editor/src/test_snarkpart.cjs [Snark_editor_81.html] — PART.BOLT(…, SNARK) and PART.NUT(…, SNARK): fasteners made of Snark objects.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const PAGE = path.resolve(__dirname, '..', process.argv[2] || 'Snark_editor_81.html');
 const NM = process.env.SNARK_NODE_MODULES || null;
