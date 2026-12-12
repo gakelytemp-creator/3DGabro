@@ -14,6 +14,22 @@ This project explores how natural language, mouse interaction, assistant guidanc
 
 ---
 
+## Hosted Googuly 3D demonstration (December 2026)
+
+The Googuly 3D web demonstration has been deployed to a separate Plesk-hosted site:
+
+- **Landing page:** https://googuly.online/3D/
+- **SNARK interactive demo:** https://googuly.online/3D/demo/demo.html
+- **Development repository:** https://github.com/gakelytemp-creator/3DGabro
+
+The hosted demonstration includes a browser-based SNARK editing workspace and a voice assistant for Georgian interaction. To speak to the assistant, enable the microphone and grant browser permission, **hold Space while speaking**, and release Space when finished. The assistant can understand spoken requests, execute supported editor actions, and respond by synthesized speech when the voice service is available.
+
+**Deployment distinction:** the Plesk site and GitHub repository are separate deployment targets and may not contain the same version at any moment. The root `index.html` in this repository currently represents the research editor, not the Plesk landing page. GitHub Pages, if enabled for this repository, can serve static HTML/JS/CSS but cannot run the PHP-based Gemini API proxy (`/3D/api/gem.php`) used by the hosted voice demo. No Gemini API keys or server-side credentials should be committed to GitHub.
+
+A small optional link to the GitHub-hosted testing version is planned for the landing page, **without replacing** the existing Quick Start link to the hosted demo. Its target should be verified after confirming the GitHub Pages publishing configuration.
+
+---
+
 ## Vision
 
 Today, many people have practical engineering ideas but cannot express them as CAD drawings.
