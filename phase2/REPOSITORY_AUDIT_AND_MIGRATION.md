@@ -75,3 +75,15 @@
 ## Why this structure
 
 The first phase answers **“What did we try and what happened?”** The second answers **“What system do people actually need, which rules must it obey, and what would constitute evidence that it works?”** The third will answer **“Which tested implementation delivers it?”**
+
+## 2026-12-12 addendum — Concept Lab and updated baseline
+
+This is **a dated supplement, not a replacement** for the 2026-12-09 audit. Subsequent GitHub review showed `main` contains `Snark_editor_86.html`, `src/build86.py` and newer tests. Re-audit latest code and run tests before structural changes. The Phase-2 branch is intentionally documentation-only and does not change the live GitHub Pages editor.
+
+A newly identified product direction is **Concept Lab**. The current repository's conceptual-geometry and questionnaire research does **not** imply an implemented general conceptual assistant. First meaningful vertical slice: visible Concept Lab entry → locally editable starter prompt → copy to any external AI by user choice → optional import of a conceptual result with uncertain/provenance status. No hosted LLM, public upload, Noepedia integration, major database design or UI rewrite is required for this seed.
+
+**Pass C addition:** evaluate a user journey in which an experienced engineer rejects basic advice; check whether conceptual assistance finds overlooked functional goals, contradictions, alternative solution principles or useful experiments. Link this journey to 2D, 3D, simulation and manufacturing without prescribing a forced pipeline.
+
+**Pass D addition:** a low-cost prompt-handoff prototype may be tested independently in a staging workspace. Keep all imported reasoning unverified, with explicit external-provider handoff and user-controlled retention.
+
+See [Concept Lab](CONCEPT_LAB.md) and [direction inventory](DIRECTIONS.md).
