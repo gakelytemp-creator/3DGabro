@@ -2,6 +2,9 @@
 
 > **CURRENT WORK: PHASE 2 — requirements and constitution, not a finished engineering platform.** Start with [Phase 2](phase2/README.md), the [working constitution](phase2/CONSTITUTION.md), [requirements atlas](phase2/REQUIREMENTS.md), and [repository audit / migration plan](phase2/REPOSITORY_AUDIT_AND_MIGRATION.md). Existing prototypes and historical experiments remain available; the current browser demo is not a cloud account, billing, LLM recommendation or validated industrial service. The sections below preserve the earlier research vision and may refer to historical prototypes.\n\n
 
+
+> **Concept Lab (proposed):** [Idea exploration and external-AI prompt handoff](phase2/CONCEPT_LAB.md) · [complete direction inventory](phase2/DIRECTIONS.md). These are Phase-2 requirements, not implemented native AI capabilities.
+
 **3DGabro** is an open-source experimental platform for conversational 3D design, engineering metadata, and manufacturing-aware CAD workflows.
 
 The main idea is simple:
