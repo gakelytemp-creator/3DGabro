@@ -48,3 +48,10 @@ The **inventory remains open**. Do not use the numbered organ names as final mod
 - [Live demo entrypoint](../index.html)
 
 These are evidence and historical context, **not** implementation mandates.
+
+## Complete direction inventory (working)
+
+- [All product/research directions](DIRECTIONS.md) — workspaces, 2D/3D, scanning, simulation, sheet metal, shop, manufacture, commons, site, assistant and Concept Lab.
+- [Concept Lab — იდეების ლაბორატორია](CONCEPT_LAB.md) — deliberately small first seed: an editable/copyable conceptual research prompt for the user's own AI; optional return of results. No native reasoning engine or Noepedia dependency is claimed.
+
+**Current baseline reminder (2026-12-12):** `main` has advanced to `Snark_editor_86.html`; the existing historical audit below is dated 2026-12-09 and references v81. Refresh its full implementation/test inventory before treating it as current.
