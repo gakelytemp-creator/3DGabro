@@ -18,3 +18,14 @@
 | Q12 | What is a minimal viable monthly cost envelope? | Measured storage/compute/egress under realistic user workloads, caps and private-service pricing |
 
 **For every decision:** record a tested failure mode, not merely preferred architecture.
+
+## Concept Lab / idea-development decisions (2026-12-12)
+
+| ID | Open decision | What must be checked first |
+|---|---|---|
+| Q13 | What distinguishes useful conceptual assistance from elementary advice? | Experienced-user trials measuring newly identified assumptions, alternative principles and discriminating tests, not prose length |
+| Q14 | How does the first Concept Lab hand off to a user's chosen AI? | Browser-only prompt editing/copying, localization, accessibility, explicit external navigation and privacy |
+| Q15 | How may external AI conclusions return to projects? | User-controlled paste/import, provenance, uncertainty, third-party content policies and isolation from engineering certification |
+| Q16 | If/when should Noepedia connect? | Independent evidence of useful Noepedia capability, well-defined interfaces and failure safeguards; not a blocker for v1 |
+
+See [Concept Lab](CONCEPT_LAB.md) and [all directions](DIRECTIONS.md).
