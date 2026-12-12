@@ -60,3 +60,7 @@ No premature monolith, fashionable stack selection or universal claim. Identify 
 2. **What evidence says this suggestion helps the human *now*?**
 
 If either is missing, the assistant should often ask a modest clarifying question or stay silent.
+
+## 12. Conceptual exploration without imposed cognition
+
+An engineer may use a **Concept Lab** to examine assumptions, objectives, contradictions and alternative principles, or skip it entirely. The system should not confuse elaborate methodology or fluent AI text with useful new engineering insight. It must permit using **another AI of the user's choice**, disclose handoffs, let the user keep results locally and mark unverified reasoning as such. The first implementation is a **prompt handoff**, not an artificial claim that Noepedia or a native universal reasoning engine exists. See [Concept Lab](CONCEPT_LAB.md).
