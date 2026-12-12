@@ -92,3 +92,21 @@ Promotion between levels requires evidence, never merely a view count or LLM con
 ## H. Open inventory
 
 Hardware, standards licensing, collaboration/versioning, access control, cloud security, payments, supplier accuracy, community governance, legal jurisdiction, auditability, moderation for hazardous designs, abuse resistance, storage economics, user deletion, backup and disaster recovery still require explicit discovery and staged decisions. Do not treat this list as complete.
+
+## I. Concept Lab — optional conceptual reasoning seed
+
+**Reference:** [CONCEPT_LAB.md](CONCEPT_LAB.md); [DIRECTIONS.md](DIRECTIONS.md). These requirements are proposed, **not** working product features.
+
+| ID | Desired behavior | State |
+|---|---|---|
+| C01 | Concept Lab is available as an optional workspace direction, never a compulsory pre-CAD step | R |
+| C02 | Offer an editable, copyable, translated engineering-concept exploration prompt, usable with *any* user-selected AI | R |
+| C03 | User can add a problem statement and optional project context; handoff needs no hosted AI, forced account or server-side storage | R |
+| C04 | External-AI opening or data transfer happens only by explicit user action; distinguish third-party privacy and policy | R |
+| C05 | Optional paste/import of results into a personal project as a conceptual note with known provenance and unverified status | R |
+| C06 | Prompt encourages function-first reframing, unknowns, contradictions, non-obvious alternatives and testable discriminating experiments, not beginner-level filler | R |
+| C07 | Use TRIZ, functional analysis, morphological analysis, C–K or systems modelling only if useful; no compulsory questionnaire | R |
+| C08 | Results can later link to geometry, scan, 2D, simulation, shop and manufacturing evidence without claiming conceptual guesses are verified | R |
+| C09 | Potential Noepedia integration remains independent future research, never a v1 dependency or claim of existing intelligence | O |
+
+**Acceptance thought experiment:** The user wants to iterate a website directly on hosting without setting up a local server. A useful Concept Lab does more than list local/remote deployment: it identifies the real design problem (fast, safe idea-to-visible-result cycle), a hidden risk (visual correction and rollback), actionable competing hypotheses, and uncertainty to test. It also admits when it produced no new insight.
