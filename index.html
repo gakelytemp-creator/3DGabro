@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SNARK Release 21</title>
+<title>SNARK Release 23</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -294,12 +294,15 @@ const views=[
   {name:'Left',L:['+Y','-Y','-Z','+Z'],layer:3,cam:new THREE.OrthographicCamera(),pos:[1000,0,0],up:[0,1,0]}];
 views[1].cam.position.set(400,300,-500);views[1].cam.lookAt(0,0,0);
 function grid(v){ /* dotted lines every grid step, solid axes, in the plane the view looks at */
-  const step=GS.grid,N=Math.ceil(Math.max(innerWidth,innerHeight)/(CELL*0.5)+2)*step,g=new THREE.Group(),P=[],A=[];
+  const step=GS.grid,N=Math.ceil((Math.max(innerWidth,innerHeight)/(CELL*0.5)+2)*step+Math.max(...CEN.map(Math.abs))),g=new THREE.Group(),P=[],A=[];
   const pt=(a,b)=>v.name==='Top'?new THREE.Vector3(a,0,-b):v.name==='Face'?new THREE.Vector3(a,b,0):new THREE.Vector3(0,b,-a);
   for(let i=-Math.round(N/step);i<=Math.round(N/step);i++){const k=i*step;(i===0?A:P).push(pt(k,-N),pt(k,N),pt(-N,k),pt(N,k))}
   const dl=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineDashedMaterial({color:0x5c5c5c,dashSize:2/PXMM,gapSize:2/PXMM}));dl.computeLineDistances();
   const al=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(A),new THREE.LineBasicMaterial({color:0x555555}));
   g.add(dl,al);g.traverse(o=>o.layers.set(v.layer));return g}
+const CEN=[0,0,0];   /* the point the three flat views look at (LightWave mm); the arrow keys move it */
+const panOf=v=>v.name==='Top'?[CEN[0],CEN[2]]:v.name==='Face'?[CEN[0],CEN[1]]:[CEN[2],CEN[1]];   /* that point along the view's across / up */
+function aimFlat(v){const m=Math.max(1,GS.grid/10),c=new THREE.Vector3(CEN[0],CEN[1],-CEN[2]);v.cam.position.copy(c).add(new THREE.Vector3(...v.pos).multiplyScalar(m));v.cam.up.set(...v.up);v.cam.lookAt(c);v.cam.far=5000*m+Math.hypot(...CEN)*2;v.cam.updateProjectionMatrix()}
 for(const v of views)if(!v.persp){v.cam.position.set(...v.pos);v.cam.up.set(...v.up);v.cam.lookAt(0,0,0);v.cam.layers.set(v.layer)}
 function regrid(){PXMM=CELL*ZOOM/GS.grid;if(OBJ){for(const b of OBJ)drawObj(b);showLayers()}for(const v of views)if(!v.persp){if(v.grid){world.remove(v.grid);v.grid.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}v.grid=grid(v);world.add(v.grid)}}
 regrid();
@@ -419,15 +422,15 @@ function layout(){
   if(solo<0){el(vx,vy+hh-2,vw,3,drawFill,{bg:C.sep});el(vx+hw-2,vy,3,vh,drawFill,{bg:C.sep})}
   views.forEach((v,i)=>{v.rect=solo<0?R[i]:solo===i?[vx,vy,vw,vh]:null;if(!v.rect)return;const [x,y,w,h]=v.rect;
     if(v.persp){v.cam.aspect=w/h;v.cam.updateProjectionMatrix();return}
-    Object.assign(v.cam,{left:-w/2/PXMM,right:w/2/PXMM,top:h/2/PXMM,bottom:-h/2/PXMM,near:1,far:5000});v.cam.position.set(...v.pos.map(c=>c*Math.max(1,GS.grid/10)));v.cam.far=5000*Math.max(1,GS.grid/10);v.cam.updateProjectionMatrix();
+    Object.assign(v.cam,{left:-w/2/PXMM,right:w/2/PXMM,top:h/2/PXMM,bottom:-h/2/PXMM,near:1,far:5000});aimFlat(v);v.cam.updateProjectionMatrix();
     const cx=x+w/2,cy=y+h/2;
     el(cx-10,y+3,24,14,drawLabel,{label:v.L[0],align:'left'});el(cx-10,y+h-16,24,14,drawLabel,{label:v.L[1],align:'left'});
     el(x+2,cy-7,24,14,drawLabel,{label:v.L[2]});el(x+w-24,cy-7,22,14,drawLabel,{label:v.L[3],align:'right'});
     el(x+w-42,y+h-16,40,14,drawLabel,{label:v.name,align:'right'});
-    if(GS.numbers){const nx=Math.floor(w/2/(CELL*ZOOM)),ny=Math.floor(h/2/(CELL*ZOOM));
-      const lab=n=>String(+(n*GS.grid).toFixed(3));
-      for(let i=-nx;i<=nx;i++)if(i)el(cx+i*CELL*ZOOM-20,cy+2,40,12,drawLabel,{label:lab(i),align:'center',num:1});
-      for(let j=-ny;j<=ny;j++)if(j)el(cx+3,cy-j*CELL*ZOOM-6,40,12,drawLabel,{label:lab(j),num:1})}});
+    if(GS.numbers){const [ph,pv]=panOf(v),g=GS.grid,ox=cx-ph*PXMM,oy=cy+pv*PXMM,rowY=Math.max(y+2,Math.min(y+h-16,oy+2)),colX=Math.max(x+3,Math.min(x+w-42,ox+3));
+      const lab=n=>String(+(n*g).toFixed(3));
+      for(let i=Math.ceil((ph-w/2/PXMM)/g);i<=Math.floor((ph+w/2/PXMM)/g);i++)if(i)el(ox+i*g*PXMM-20,rowY,40,12,drawLabel,{label:lab(i),align:'center',num:1});
+      for(let j=Math.ceil((pv-h/2/PXMM)/g);j<=Math.floor((pv+h/2/PXMM)/g);j++)if(j)el(colX,oy-j*g*PXMM-6,40,12,drawLabel,{label:lab(j),num:1})}});
   render()}
 const PSEL=new Set(),ESEL=new Set(),FSEL=new Set();   /* picked points, edges, faces: 'NAME|index' */
 let tabOn='Objects',modeOn=null,POSBOX=null,SIZEBOX=null;
@@ -465,17 +468,20 @@ function transformSel(B,k,T,scale,f){   /* T: the new value of a coordinate alon
     if(b.kind==='CUBE'){const dv=b.dv?b.dv.map(d=>d.slice()):Array.from({length:8},()=>[0,0,0]);
       if(it.corners.size===8){pos[k]=T(pos[k]);if(scale){size[k]=Math.abs(size[k]*f);for(const d of dv)d[k]*=f}}   /* the whole cube */
       else{const C=cornersOf(b);for(const c of it.corners)dv[c][k]+=T(C[c][k])-C[c][k]}   /* only the picked corners go: the cube bends, as VERTEX.MOVE */
-      plan.push([b,size,pos,dv.some(d=>d.some(x=>Math.abs(x)>1e-9))?dv:null]);continue}
+      plan.push([b,size,pos,{dv:dv.some(d=>d.some(x=>Math.abs(x)>1e-9))?dv:null}]);continue}
     else if(b.kind==='CYLINDER'){const top=it.whole?'r':it.top,bot=it.whole?'r':it.bot;
       if(k===1){let L=pos[1]-size[1]/2,H=pos[1]+size[1]/2;if(top)H=T(H);if(bot)L=T(L);if(H<L-1e-9)return bad('სიმაღლე უარყოფითი გამოვიდა ('+b.name+')');size[1]=H-L;pos[1]=(L+H)/2}
-      else{if(!(top&&bot)){const nv=T(pos[k]);if(Math.abs(nv-pos[k])>1e-9)return bad(top==='r'||bot==='r'?'ცილინდრის ერთი ბოლოს ზომა — კონუსი, შემდეგ ნაბიჯზე ('+b.name+')':'ცილინდრი დაიხრება: ორივე ბოლო უნდა იყოს მონიშნული ('+b.name+')');continue}
-        pos[k]=T(pos[k]);if(scale&&top==='r'&&bot==='r'){size[0]=size[2]=Math.abs(size[0]*f)}}}
+      else{const ix=k===0?0:1,sh=JSON.parse(JSON.stringify(shOf(b)));
+        if(top&&bot){pos[k]=T(pos[k]);if(scale){sh.t[ix]*=f;sh.b[ix]*=f;if(top==='r'&&bot==='r')size[0]=size[2]=Math.abs(size[0]*f)}}
+        else{const e=top?'t':'b',kind=top||bot,cur=pos[k]+sh[e][ix],nv=T(cur);   /* one end alone: it goes there, the cylinder leans */
+          if(scale&&kind==='r'&&Math.abs(f-1)>1e-9)return bad('ცილინდრის ერთი ბოლოს ზომა — კონუსი, შემდეგ ნაბიჯზე ('+b.name+')');sh[e][ix]+=nv-cur}
+        const lean=[...sh.t,...sh.b].some(v=>Math.abs(v)>1e-9);plan.push([b,size,pos,{sh:lean?sh:null}]);continue}}
     else{pos[k]=T(pos[k]);if(scale&&it.whole){const d=Math.abs(size[0]*f);size[0]=size[1]=size[2]=d}}
-    plan.push([b,size,pos,b.dv||null])}
-  const was=plan.map(([b])=>({b,size:b.size.slice(),pos:b.pos.slice(),dv:b.dv,before:GS.collide?hitsOf(b):[]}));
-  for(const [b,size,pos,dv] of plan){b.size=size.map(v=>+v.toFixed(6));b.pos=pos.map(v=>+v.toFixed(6));if(dv)b.dv=dv.map(d=>d.map(v=>+v.toFixed(6)));else delete b.dv}
+    plan.push([b,size,pos,{}])}
+  const was=plan.map(([b])=>({b,size:b.size.slice(),pos:b.pos.slice(),dv:b.dv,sh:b.sh,before:GS.collide?hitsOf(b):[]}));
+  for(const [b,size,pos,x] of plan){b.size=size.map(v=>+v.toFixed(6));b.pos=pos.map(v=>+v.toFixed(6));for(const key in x){if(x[key])b[key]=x[key];else delete b[key]}}
   if(GS.collide){const moved=new Set(plan.map(p=>p[0]));for(const w of was){const now=hitsOf(w.b).filter(o=>!w.before.includes(o)&&!moved.has(o));
-    if(now.length){for(const x of was){x.b.size=x.size;x.b.pos=x.pos;if(x.dv)x.b.dv=x.dv;else delete x.b.dv}collided(w.b,now);return false}}}
+    if(now.length){for(const x of was){x.b.size=x.size;x.b.pos=x.pos;for(const key of ['dv','sh'])if(x[key])x.b[key]=x[key];else delete x.b[key]}collided(w.b,now);return false}}}
   for(const [b] of plan)drawObj(b);return true}
 function setField(f,v,quiet){if(f==='size'){if(v>0)GS.size=+v.toFixed(3);return true}
   const B=selBox();if(!B)return false;const k='xyz'.indexOf(f[1]);v=+v.toFixed(3);let ok;
@@ -503,7 +509,8 @@ function knock(size,strength=1){const now=performance.now();if(now-KNOCK.last<70
     const nb=C.createBuffer(1,Math.ceil(C.sampleRate*0.04),C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
     const ns=C.createBufferSource(),bp=C.createBiquadFilter(),ng=C.createGain();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=Math.min(6000,f*3);bp.Q.value=1.2;ng.gain.value=g*0.8;
     ns.connect(bp).connect(ng).connect(C.destination);ns.start(t);window.SNARK&&(window.SNARK.lastKnock={size:L,f:Math.round(f),t:now})}catch(e){}}
-function overlaps(a,b){const bx=o=>{if(o.kind!=='CUBE'||!o.dv)return o;const C=cornersOf(o),lo=[0,1,2].map(k=>Math.min(...C.map(q=>q[k]))),hi=[0,1,2].map(k=>Math.max(...C.map(q=>q[k])));return {kind:'CUBE',pos:lo.map((v,k)=>(v+hi[k])/2),size:lo.map((v,k)=>hi[k]-v)}};a=bx(a);b=bx(b);   /* a bent cube: by the box round it, for now */
+function overlaps(a,b){const bx=o=>{if(o.kind==='CYLINDER'&&o.sh){const B=new THREE.Box3();['t','b'].forEach(e=>{const c=capC(o,e),r=o.size[0]/2;B.expandByPoint(new THREE.Vector3(c[0]-r,c[1],c[2]-r));B.expandByPoint(new THREE.Vector3(c[0]+r,c[1],c[2]+r))});return {kind:'CUBE',pos:[0,1,2].map(k=>(B.min.getComponent(k)+B.max.getComponent(k))/2),size:[0,1,2].map(k=>B.max.getComponent(k)-B.min.getComponent(k))}}
+  if(o.kind!=='CUBE'||!o.dv)return o;const C=cornersOf(o),lo=[0,1,2].map(k=>Math.min(...C.map(q=>q[k]))),hi=[0,1,2].map(k=>Math.max(...C.map(q=>q[k])));return {kind:'CUBE',pos:lo.map((v,k)=>(v+hi[k])/2),size:lo.map((v,k)=>hi[k]-v)}};a=bx(a);b=bx(b);   /* a bent cube: by the box round it, for now */
   const A=k=>[a.pos[k]-a.size[k]/2,a.pos[k]+a.size[k]/2],B=k=>[b.pos[k]-b.size[k]/2,b.pos[k]+b.size[k]/2];
   for(let k=0;k<3;k++){const p=A(k),q=B(k);if(!(p[0]<q[1]-EPS&&q[0]<p[1]-EPS))return false}   /* their boxes must really overlap */
   const sph=(s,o)=>{const r=s.size[0]/2,c=s.pos;let d2=0;   /* sphere s against o: the point of o nearest to its centre */
@@ -579,7 +586,16 @@ function cornersOf(b){const [sx,sy,sz]=b.size,c=b.pos,C=[];for(let i=0;i<8;i++){
 const CUBE_EDGES=(()=>{const L=[];for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))L.push([i,i|bit]);return L})();
 const CUBE_FACES=(()=>{const F=[];for(let k=0;k<3;k++)for(const sg of [0,1]){const idx=[...Array(8).keys()].filter(i=>((i>>k)&1)===sg);F.push([idx[0],idx[1],idx[3],idx[2]])}return F})();
 const localOf=(b,q)=>new THREE.Vector3(q[0]-b.pos[0],q[1]-b.pos[1],-(q[2]-b.pos[2]));   /* a LightWave point → three's, around the object's centre */
+const SH0={t:[0,0],b:[0,0]};const shOf=b=>b.sh||SH0;
+function capC(b,end){const o=shOf(b)[end];return [b.pos[0]+o[0],b.pos[1]+(end==='t'?1:-1)*b.size[1]/2,b.pos[2]+o[1]]}   /* the centre of a cylinder's top ('t') or bottom ('b') */
+function cylGeo(r,h,ob,ot,open){const g=new THREE.CylinderGeometry(r,r,h,128,1,!!open),P=g.attributes.position;   /* leaning: each height level shifted between the two ends */
+  if(ob[0]||ob[1]||ot[0]||ot[1]){for(let i=0;i<P.count;i++){const t=h>0?(P.getY(i)+h/2)/h:.5;P.setX(i,P.getX(i)+ob[0]+(ot[0]-ob[0])*t);P.setZ(i,P.getZ(i)-(ob[1]+(ot[1]-ob[1])*t))}g.computeVertexNormals()}return g}
 function outline(d,view){
+  if(d.kind==='CYLINDER'){const P=[],r=d.size[0]/2,h=d.size[1],S=shOf(d),V=(a,b)=>view==='Top'?new THREE.Vector3(a,0,-b):view==='Face'?new THREE.Vector3(a,b,0):new THREE.Vector3(0,b,-a);
+    if(view==='Top'){const N=Math.max(64,Math.min(512,Math.round(r*PXMM*1.2)));for(const o of [S.b,S.t])for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=(i+1)/N*Math.PI*2;P.push(V(o[0]+r*Math.cos(t),o[1]+r*Math.sin(t)),V(o[0]+r*Math.cos(u),o[1]+r*Math.sin(u)))}
+      const dx=S.t[0]-S.b[0],dz=S.t[1]-S.b[1],L=Math.hypot(dx,dz);if(L>1e-9){const nx=-dz/L*r,nz=dx/L*r;for(const sg of [1,-1])P.push(V(S.b[0]+sg*nx,S.b[1]+sg*nz),V(S.t[0]+sg*nx,S.t[1]+sg*nz))}}   /* two rims and, when it leans, the two sides */
+    else{const i=view==='Face'?0:1,b0=S.b[i],t0=S.t[i];P.push(V(b0-r,-h/2),V(b0+r,-h/2),V(t0-r,h/2),V(t0+r,h/2),V(b0-r,-h/2),V(t0-r,h/2),V(b0+r,-h/2),V(t0+r,h/2))}   /* a parallelogram */
+    return P}
   if(d.kind==='CUBE'){const C=cornersOf(d),P=[];for(const [a,b] of CUBE_EDGES)P.push(localOf(d,C[a]),localOf(d,C[b]));return P}   /* its 12 edges, seen from the view */   /* points in pairs (line pieces), in three's coordinates, around the centre */
   const P=[],V=(a,b)=>view==='Top'?new THREE.Vector3(a,0,-b):view==='Face'?new THREE.Vector3(a,b,0):new THREE.Vector3(0,b,-a);
   const rect=(w,h)=>{const c=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4];P.push(V(...a),V(...b))}};
@@ -594,7 +610,7 @@ function picture(d){const [sx,sy]=d.size;
       const tri=[[a,b,c],[a,c,e]];for(const t of tri){const n=new THREE.Vector3().subVectors(C[t[1]],C[t[0]]).cross(new THREE.Vector3().subVectors(C[t[2]],C[t[0]]));
         const ctr=C.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/8),mid=C[t[0]].clone().add(C[t[1]]).add(C[t[2]]).multiplyScalar(1/3);if(n.dot(mid.sub(ctr))<0)t.reverse();T.push(...t.map(i=>C[i]))}}
     const g=new THREE.BufferGeometry().setFromPoints(T);g.computeVertexNormals();return g}
-  return d.kind==='CUBE'?new THREE.BoxGeometry(...d.size):d.kind==='CYLINDER'?new THREE.CylinderGeometry(sx/2,sx/2,sy,128,1):new THREE.SphereGeometry(sx/2,128,64)}
+  return d.kind==='CUBE'?new THREE.BoxGeometry(...d.size):d.kind==='CYLINDER'?cylGeo(sx/2,sy,shOf(d).b,shOf(d).t):new THREE.SphereGeometry(sx/2,128,64)}
 function drawObj(b){
   for(const o of [...(b.lines||[]),...(b.edges||[])]){world.remove(o);o.geometry.dispose();o.material.dispose()}if(b.solid){world.remove(b.solid);b.solid.geometry.dispose();b.solid.material.dispose()}
   const pos=new THREE.Vector3(b.pos[0],b.pos[1],-b.pos[2]);
@@ -605,9 +621,9 @@ function drawObj(b){
   /* its edges, as in the SNARK editor: a cube's 12, a cylinder's two rims; a sphere has none */
   const E=[];const [sx,sy,sz]=b.size;
   if(b.kind==='CUBE'){const C=cornersOf(b),P=[];for(const [i,j] of CUBE_EDGES)P.push(localOf(b,C[i]),localOf(b,C[j]));E.push(new THREE.BufferGeometry().setFromPoints(P))}
-  else if(b.kind==='CYLINDER'){const P=[],N=256,r=sx/2;for(const y of [-sy/2,sy/2])for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=(i+1)/N*Math.PI*2;P.push(new THREE.Vector3(r*Math.cos(t),y,r*Math.sin(t)),new THREE.Vector3(r*Math.cos(u),y,r*Math.sin(u)))}E.push(new THREE.BufferGeometry().setFromPoints(P))}
+  else if(b.kind==='CYLINDER'){const P=[],N=256,r=sx/2,S=shOf(b);for(const [y,o] of [[-sy/2,S.b],[sy/2,S.t]])for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=(i+1)/N*Math.PI*2;P.push(new THREE.Vector3(o[0]+r*Math.cos(t),y,-o[1]+r*Math.sin(t)),new THREE.Vector3(o[0]+r*Math.cos(u),y,-o[1]+r*Math.sin(u)))}E.push(new THREE.BufferGeometry().setFromPoints(P))}
   b.edges=E.map(g=>{const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x2a3038,transparent:true,opacity:.55}));l.position.copy(pos);world.add(l);return l});
-  b.box=b.kind==='CUBE'?new THREE.Box3().setFromPoints(cornersOf(b).map(q=>new THREE.Vector3(q[0],q[1],-q[2]))):new THREE.Box3().setFromCenterAndSize(pos,new THREE.Vector3(...b.size))}
+  b.box=b.kind==='CUBE'?new THREE.Box3().setFromPoints(cornersOf(b).map(q=>new THREE.Vector3(q[0],q[1],-q[2]))):b.kind==='CYLINDER'?new THREE.Box3().setFromPoints(['t','b'].flatMap(e=>{const c=capC(b,e),r=b.size[0]/2;return [new THREE.Vector3(c[0]-r,c[1],-c[2]-r),new THREE.Vector3(c[0]+r,c[1],-c[2]+r)]})):new THREE.Box3().setFromCenterAndSize(pos,new THREE.Vector3(...b.size))}
 const YELLOW=0xffd62e;
 const KIND_COLOR={CUBE:'#a49cbc',CYLINDER:'#8aaeb2',SPHERE:'#bb9bae'};   /* the SNARK editor's colours: box, cylinder, sphere */
 function addObj(layer,desc){const b=Object.assign({layer},desc);drawObj(b);OBJ.push(b);return b}
@@ -617,10 +633,10 @@ function dropObj(b){for(const o of [...(b.lines||[]),...(b.edges||[]),b.solid]){
    foreground layer, each in its own place; with Collision on, a copy that would enter something goes to the next free
    layer (the flash and the knock, as at a birth). Undo / Redo step through whole states of the scene. */
 var CLIP=[];const UNDO=[],REDO=[];
-const descOf=b=>({name:b.name,kind:b.kind,size:b.size.slice(),pos:b.pos.slice(),layer:b.layer,dv:b.dv?b.dv.map(d=>d.slice()):undefined});
+const descOf=b=>({name:b.name,kind:b.kind,size:b.size.slice(),pos:b.pos.slice(),layer:b.layer,dv:b.dv?b.dv.map(d=>d.slice()):undefined,sh:b.sh?JSON.parse(JSON.stringify(b.sh)):undefined});
 const stateNow=()=>({objs:OBJ.map(descOf),sel:[...SEL].map(b=>b.name),count:{...COUNT}});
 function remember(){UNDO.push(stateNow());if(UNDO.length>200)UNDO.shift();REDO.length=0}
-function restore(st){for(const b of [...OBJ])dropObj(b);for(const d of st.objs)addObj(d.layer,{name:d.name,kind:d.kind,size:d.size,pos:d.pos,...(d.dv?{dv:d.dv.map(x=>x.slice())}:{})});
+function restore(st){for(const b of [...OBJ])dropObj(b);for(const d of st.objs)addObj(d.layer,{name:d.name,kind:d.kind,size:d.size,pos:d.pos,...(d.dv?{dv:d.dv.map(x=>x.slice())}:{}),...(d.sh?{sh:JSON.parse(JSON.stringify(d.sh))}:{})});
   Object.assign(COUNT,st.count);SEL.clear();for(const n of st.sel){const b=OBJ.find(o=>o.name===n);if(b){SEL.add(b);SEL_LAST=b}}
   for(const S of [PSEL,ESEL,FSEL])for(const k of [...S])if(!OBJ.some(o=>o.name===k.split('|')[0]))S.delete(k);
   for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout()}
@@ -632,7 +648,7 @@ function pasteClip(){if(!CLIP.length)return;remember();const first=Math.min(...L
   for(const d of CLIP){let layer=first;
     if(GS.collide){layer=0;for(let i=0;i<10;i++){const k=(first-1+i)%10+1;if(!OBJ.some(b=>b.layer===k&&overlaps(d,b))){layer=k;break}}
       if(!layer){SNARK.note&&SNARK.note('COLLISION · ათივე ლაერში დაკავებულია — '+d.name+' ვერ ჩაჯდა','er');continue}}
-    const name=d.kind+'_'+(++COUNT[d.kind]),nb=addObj(layer,{name,kind:d.kind,size:d.size.slice(),pos:d.pos.slice(),...(d.dv?{dv:d.dv.map(x=>x.slice())}:{})});SEL.add(nb);SEL_LAST=nb;
+    const name=d.kind+'_'+(++COUNT[d.kind]),nb=addObj(layer,{name,kind:d.kind,size:d.size.slice(),pos:d.pos.slice(),...(d.dv?{dv:d.dv.map(x=>x.slice())}:{}),...(d.sh?{sh:JSON.parse(JSON.stringify(d.sh))}:{})});SEL.add(nb);SEL_LAST=nb;
     if(layer!==first){LAY.fg.add(layer);LAY.bg.delete(layer);jumped=nb}}
   for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout();if(jumped)flashBirth(jumped)}
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||EDIT.on)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;   /* in the terminal they are the terminal's */
@@ -673,9 +689,9 @@ function partsOf(b){const [sx,sy,sz]=b.size,c=b.pos,P=[],E=[],Fc=[];
     for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))E.push([C[i],C[i|bit]]);
     for(let k=0;k<3;k++)for(const sg of [-1,1]){const idx=[...Array(8).keys()].filter(i=>(((i>>k)&1)?1:-1)===sg),q=[idx[0],idx[1],idx[3],idx[2]].map(i=>C[i]);
       const ctr=[0,1,2].map(a=>(q[0][a]+q[1][a]+q[2][a]+q[3][a])/4);Fc.push({ctr,poly:[...q,q[0]],quad:q})}}   /* the middle of its four corners */
-  else if(b.kind==='CYLINDER'){const r=sx/2;P.push([c[0],c[1]+sy/2,c[2]],[c[0],c[1]-sy/2,c[2]]);
-    const top=ring(c,r,sy/2),bot=ring(c,r,-sy/2);E.push(top,bot);
-    Fc.push({ctr:[c[0],c[1]+sy/2,c[2]],poly:top,cap:+1},{ctr:[c[0],c[1]-sy/2,c[2]],poly:bot,cap:-1},{ctr:c.slice(),poly:[...top,...bot.slice().reverse()],side:true})}
+  else if(b.kind==='CYLINDER'){const r=sx/2,ct=capC(b,'t'),cb=capC(b,'b');P.push(ct,cb);
+    const top=ring(ct,r,0),bot=ring(cb,r,0);E.push(top,bot);
+    Fc.push({ctr:ct,poly:top,cap:+1},{ctr:cb,poly:bot,cap:-1},{ctr:[0,1,2].map(k=>(ct[k]+cb[k])/2),poly:[...top,...bot.slice().reverse()],side:true})}
   else{const r=sx/2;P.push(c.slice());const gc=(a)=>Array.from({length:65},(_,i)=>{const t=i/64*Math.PI*2,u=[r*Math.cos(t),r*Math.sin(t)],q=c.slice();q[a[0]]+=u[0];q[a[1]]+=u[1];return q});
     Fc.push({ctr:c.slice(),poly:[...gc([0,1]),...gc([0,2]),...gc([1,2])],sphere:true})}
   return {P,E,F:Fc}}
@@ -694,7 +710,7 @@ function subDraw(){for(const o of [...OV.children]){OV.remove(o);o.geometry.disp
     for(const [b,f] of M){let g;const r=b.size[0]/2;   /* in the perspective: the face itself, yellow */
       if(f.quad){g=new THREE.BufferGeometry().setFromPoints([0,1,2,0,2,3].map(i=>TV(f.quad[i])))}
       else if(f.cap){g=new THREE.CircleGeometry(r,96);g.rotateX(-Math.PI/2);g.translate(...TV(f.ctr).toArray())}
-      else if(f.side){g=new THREE.CylinderGeometry(r*1.002,r*1.002,b.size[1],96,1,true);g.translate(...TV(f.ctr).toArray())}
+      else if(f.side){g=cylGeo(r*1.002,b.size[1],shOf(b).b,shOf(b).t,true);g.translate(b.pos[0],b.pos[1],-b.pos[2])}
       else{g=new THREE.SphereGeometry(r*1.002,64,32);g.translate(...TV(f.ctr).toArray())}
       const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:YELLOW,transparent:true,opacity:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,depthWrite:false}));m.renderOrder=15;OV.add(m)}}}
 function showLayers(){const box=new THREE.Box3();
@@ -867,9 +883,22 @@ addEventListener('pointerup',e=>{const m=pressed;pressed=null;if(!m)return;
 const snap=v=>GS.snapOn?Math.round(v/GS.snap)*GS.snap:v;
 canvas.addEventListener('pointermove',e=>{if(!POSBOX)return;const v=views.find(v=>!v.persp&&v.rect&&e.clientX>=v.rect[0]&&e.clientX<v.rect[0]+v.rect[2]&&e.clientY>=v.rect[1]&&e.clientY<v.rect[1]+v.rect[3]);
   const o=POSBOX.userData.opt;delete o.X;delete o.Y;delete o.Z;
-  if(v){const [x,y,w,h]=v.rect,a=snap((e.clientX-x-w/2)/PXMM),b=snap(-(e.clientY-y-h/2)/PXMM);
+  if(v){const [x,y,w,h]=v.rect,[ph,pv]=panOf(v),a=snap(ph+(e.clientX-x-w/2)/PXMM),b=snap(pv-(e.clientY-y-h/2)/PXMM);
     if(v.name==='Top'){o.X=a;o.Z=b}else if(v.name==='Face'){o.X=a;o.Y=b}else{o.Z=a;o.Y=b}}
   redraw(POSBOX);render()});
+/* ---------- the arrow keys, as in Modeler: they work in the flat view the mouse is over (not in the perspective).
+   Alone: the view moves (one grid cell). With Alt: what is picked moves (the Quantize step when Quantize is on, else
+   one grid cell) — if nothing is picked, everything in the scene moves. ---------- */
+const MOUSE={x:0,y:0};canvas.addEventListener('pointermove',e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY});
+addEventListener('keydown',e=>{const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!dir||EDIT.on||e.ctrlKey||e.metaKey)return;
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;   /* in the terminal the arrows are the terminal's */
+  const v=views.find(v=>v.rect&&!v.persp&&MOUSE.x>=v.rect[0]&&MOUSE.x<v.rect[0]+v.rect[2]&&MOUSE.y>=v.rect[1]&&MOUSE.y<v.rect[1]+v.rect[3]);if(!v)return;e.preventDefault();
+  const ax=v.name==='Top'?[0,2]:v.name==='Face'?[0,1]:[2,1];   /* the view's across and up, as LightWave axes */
+  if(!e.altKey){const st=GS.grid;CEN[ax[0]]+=dir[0]*st;CEN[ax[1]]+=dir[1]*st;regrid();layout();render();return}
+  const st=GS.snapOn?GS.snap:GS.grid;remember();
+  if(!selBox()){for(const b of OBJ){b.pos[ax[0]]+=dir[0]*st;b.pos[ax[1]]+=dir[1]*st;drawObj(b)}}   /* nothing picked: all of it */
+  else for(let i=0;i<2;i++)if(dir[i]){const f='c'+'xyz'[ax[i]];if(!setField(f,fieldValue(f)+dir[i]*st,true)){UNDO.pop();break}}
+  showLayers();gzPlace();layout();render()});
 window.SNARK_SCENE={renderer,world,ui,views,render,layout,LAY,OBJ,GS,snap,cmd:sceneCmd,GZ,PSEL,ESEL,FSEL,partsOf};
 }
 </script>
