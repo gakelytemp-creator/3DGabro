@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SNARK Release 00</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
+<meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
+<style>
+/* VOICE: a quiet workshop instrument, nothing decorative.
+   IDEA: the whole screen is the 3D work area; the only HTML is the terminal, built like a small ESP32 board plugged into a metal rail.
+   PICTURE: the terminal itself (after the author's TERMINAL.png sample).
+   COLOUR and TYPE: steel-grey rail, dark navy field, blue Enter key, teal board screen; monospace for commands.
+   LAYOUT: empty scene full screen · terminal fixed to the bottom edge. */
+:root{--rail:#c0c0c0;--field:#0b101d;--fieldline:#2c5fa8;--key:#2a54df;--text:#d7e3f4;--dim:#6f7f98;--caret:#2fd06a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a3a3a;}
+:root.day body{background:#b4b4b4}
+body{font:14px/1.4 Consolas,'DejaVu Sans Mono','Courier New',monospace}
+#scene{position:fixed;inset:0;display:block;width:100vw;height:100vh}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<style>
+/* ---------- the terminal: a thin metal rail along the bottom edge ---------- */
+:root{--railA:#d2d2d2;--railB:#a9a9a9;--field:#0b101d;--fieldline:#2c5fa8;--text:#d7e3f4;--ok:#2fd06a;--err:#ff6b6b;--ai:#5aa9ff;--lh:20px}
+:root.day{--railA:#e4e4e4;--railB:#c4c4c4;--field:#f6f8fb;--fieldline:#8fb0de;--text:#16202e;--ok:#14883c;--err:#c62828;--ai:#1565d8}
+#term{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:flex-end;gap:2px;padding:1px;transition:transform .117s linear}
+/* the metal rail stays 46 px high; when the terminal grows, only the field grows upwards */
+#term::before{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(var(--railA),var(--railB));box-shadow:0 -1px 0 rgba(0,0,0,.35)}
+#term.hidden{transform:translateY(100%)}
+
+/* the ESP32-like board: tiny screen + three buttons (size · day/night · hide) */
+.board{position:relative;flex:none;width:122px;height:44px;display:flex;gap:2px;padding:2px;border-radius:4px;background:linear-gradient(90deg,#0c0c0d,#1b1c1f 60%,#0c0c0d);box-shadow:inset 0 0 0 1px #2c2d31}
+.board::before,.board::after{content:"";position:absolute;right:2px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#0c0c0d 1.3px,#e2c25a 1.7px,#9b7a1f 2.9px)}
+.board::before{top:1px}.board::after{bottom:1px}
+.oled{flex:1;overflow:hidden;border-radius:5px;border:1px solid #000;background:linear-gradient(160deg,#1d3e74,#245a8e 55%,#2c6f8e);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 5px;padding:2px 6px;color:#fff;font:700 9px/1.1 Arial,sans-serif}
+.oled svg{width:16px;height:20px;align-self:center}
+.oled{color:#fff}.oled svg{color:#fff}.oled.rec svg{color:#ff5a5a;animation:pulse .6s ease-in-out infinite alternate}
+.oled svg.spin{animation:spin .8s linear infinite}
+.oled svg .w1{animation:wave .5s ease-in-out infinite alternate}.oled svg .w2{animation:wave .5s .25s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{to{opacity:.35}}@keyframes wave{from{opacity:.15}to{opacity:1}}
+.ln .wait::after{content:"";display:inline-block;width:3ch;text-align:left;animation:dots 1s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+.oled .st{align-self:center;white-space:nowrap;display:flex;flex-direction:column}
+.oled .st b{font-size:11px}.oled.on .st b{color:#9dff7a}.oled.no .st b{color:#ff8f8f}.oled .st i{font-style:normal;font-weight:400;font-size:8px;opacity:.85}
+.side{flex:none;width:28px;margin-right:-2px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:1px 0}
+.btn{position:relative;width:17px;height:10px;padding:0;border:0;border-radius:1px;cursor:pointer;background:linear-gradient(#f4f4f4,#b9b9b9 55%,#8e8e8e);box-shadow:0 0 0 1px #2a2a2a;display:block}
+.btn::before{content:"";position:absolute;left:1.5px;right:1.5px;top:3px;height:4px;background:radial-gradient(ellipse 1.6px 2px at 1.6px 50%,#222 90%,transparent),radial-gradient(ellipse 1.6px 2px at calc(100% - 1.6px) 50%,#222 90%,transparent)}
+.btn::after{content:"";position:absolute;left:4px;right:4px;top:2px;bottom:2px;border-radius:2px;background:linear-gradient(#3a3b3f,#111214);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.btn[aria-pressed=true]::after{background:linear-gradient(#ffd45a,#d98f00)}
+.btn.dn{width:28px;height:22px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,#9a9a9a,#f1f1f1 40%,#c9c9c9 70%,#8a8a8a);box-shadow:0 0 0 1px #1c1c1c,inset 0 0 0 1.5px #b0b0b0;font-size:10px;line-height:22px;color:#222;text-align:center}
+.btn.dn::before{left:auto;right:1px;top:4px;bottom:4px;width:3px;height:auto;border-radius:2px;background:#151515}
+.btn.dn::after{display:none}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid #6fb0ff;outline-offset:1px}
+
+/* the field: lines scroll up, the input is always the last line */
+.field{flex:1;align-self:stretch;overflow:auto;display:flex;flex-direction:column;padding:1px 8px;background:var(--field);border:1px solid var(--fieldline);border-radius:1px;color:var(--text);
+  font:14px/var(--lh) Consolas,'DejaVu Sans Mono','Courier New',monospace;height:calc(var(--lh)*2 + 4px);scrollbar-width:thin}
+#lines{margin-top:auto}
+#term:not(.third):not(.full) .field{overflow:hidden}  /* two lines: no scroll bar */
+#term.third .field{height:33vh}
+#term.full .field{height:calc(100vh - 2px)}
+.ln{white-space:pre-wrap;overflow-wrap:anywhere}
+.ln .ok{color:var(--ok)}.ln .er{color:var(--err)}.ln .ai{color:var(--ai)}
+.inrow{display:flex}
+.inrow span{flex:none;opacity:.6}
+#cmd{flex:1;height:var(--lh);padding:0 0 0 6px;border:0;outline:0;background:none;color:var(--text);caret-color:var(--ok);font:inherit}
+.enter{flex:none;width:60px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid #1b3db0;border-radius:2px;cursor:pointer;background:linear-gradient(#3a68ee,#2a54df)}
+.enter svg{display:block;width:24px;height:18px}
+.enter:active{transform:translateY(1px)}
+.enter:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+</style>
+<section id="term" aria-label="SNARK terminal">
+  <div class="board">
+    <div class="oled" id="oled" title="მიკროფონი">
+      <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span class="st"><b id="micState">MIC …</b></span>
+    </div>
+    <div class="side">
+      <button class="btn" id="bSize" title="ზედა: ტერმინალი — 1/3 ეკრანი, მერე მთელი ეკრანი, მერე ისევ 2 ხაზი"></button>
+      <button class="btn dn" id="bDay" title="შუა: დღე / ღამე">☾</button>
+      <button class="btn" id="bHide" title="ქვედა: ავტომატური დამალვა — სცენაზე დაჭერისას ტერმინალი ჩადის, ქვედა კიდეზე მაუსით ამოდის"></button>
+    </div>
+  </div>
+  <div class="field" id="field"><div id="lines"></div><div class="inrow"><span>&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="ბრძანება"></div></div>
+  <button class="enter" id="bEnter" aria-label="Enter"><svg viewBox="0 -1.5 26 20" aria-hidden="true"><path d="M22 2v8H6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5 5 10l5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id),term=$('term'),cmd=$('cmd'),lines=$('lines'),field=$('field');
+const hist=[];let hi=0,size=0,hidden=false;
+/* one written line: the command, then its result — ok green · error red · conversation blue */
+function line(text,res,kind){const d=document.createElement('div');d.className='ln';d.textContent='> '+text;
+  if(res){const r=document.createElement('span');r.className=kind;r.textContent='  '+res;d.appendChild(r)}lines.appendChild(d);field.scrollTop=field.scrollHeight}
+/* every command goes through one place; the SNARK core will be attached here later */
+/* a line that ends with ';' is a command; anything else is free talk with the LLM */
+window.SNARK={exec(t){t=t.trim();if(!t)return;hist.push(t);hi=hist.length;
+  if(!t.endsWith(';')){talk(t);return}
+  const r=answer(t.replace(/;+$/,'').trim());line(/^key\s+(?!off)/i.test(t)?'KEY •••;':t,r.text,r.kind);if(/^key\s/i.test(t))hist.pop()}};
+function answer(t){const w=t.toUpperCase().replace(/\s+/g,' ');
+  if(w==='HELP')return{text:'HELP; CLEAR; SIZE; DAY; NIGHT; HIDE; KEY <გასაღები>; KEY OFF; MODEL <სახელი>; — ბრძანება მთავრდება ;-ით, დანარჩენი საუბარია',kind:'ok'};
+  if(w==='KEY OFF'){try{localStorage.removeItem(KEYN)}catch(e){}return{text:'გასაღები წაიშალა',kind:'ok'}}
+  if(w.startsWith('KEY ')){try{localStorage.setItem(KEYN,t.slice(4).trim())}catch(e){return{text:'ვერ შევინახე',kind:'er'}}return{text:'ok — გასაღები მხოლოდ ამ ბრაუზერშია',kind:'ok'}}
+  if(w.startsWith('MODEL ')){try{localStorage.setItem(MODN,t.slice(6).trim())}catch(e){}return{text:'ok',kind:'ok'}}
+  if(w==='CLEAR'){lines.textContent='';return{text:'ok',kind:'ok'}}
+  if(w==='SIZE'){nextSize();return{text:'ok',kind:'ok'}}
+  if(w==='DAY'){setDay(true);return{text:'ok',kind:'ok'}}
+  if(w==='NIGHT'){setDay(false);return{text:'ok',kind:'ok'}}
+  if(w==='HIDE'){setAuto(true);setHidden(true);return{text:'ok',kind:'ok'}}
+  return{text:'ბირთვი ჯერ არ არის მიერთებული',kind:'er'}}
+function send(){window.SNARK.exec(cmd.value);cmd.value='';cmd.focus()}
+$('bEnter').addEventListener('click',send);
+cmd.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();send()}
+  else if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);cmd.value=hist[hi]}
+  else if(e.key==='ArrowDown'&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||''}
+  else if(e.key==='Escape'&&size){size=2;nextSize()}});
+field.addEventListener('mousedown',e=>{if(e.target===field||e.target.closest('#lines'))setTimeout(()=>{if(!getSelection().toString())cmd.focus()},0)});
+
+/* top button: 2 lines -> one third of the screen -> full screen -> 2 lines */
+function nextSize(){size=(size+1)%3;term.classList.toggle('third',size===1);term.classList.toggle('full',size===2);$('bSize').setAttribute('aria-pressed',String(size>0));field.scrollTop=field.scrollHeight;cmd.focus()}
+$('bSize').addEventListener('click',nextSize);
+
+/* bottom button: slide down out of sight (7 frames); the mouse at the bottom edge brings it back */
+let auto=false,hideT=0;
+function setHidden(v){clearTimeout(hideT);hidden=v;term.classList.toggle('hidden',v);if(!v)cmd.focus()}
+function setAuto(v){auto=v;$('bHide').setAttribute('aria-pressed',String(v));if(!v)setHidden(false)}
+/* enlarged -> first press makes it two lines again; next press hides it (auto mode); pressed in auto mode -> auto off */
+$('bHide').addEventListener('click',()=>{if(size){size=2;nextSize()}else if(auto)setAuto(false);else{setAuto(true);setHidden(true)}});
+document.addEventListener('mousedown',e=>{if(!auto||term.contains(e.target))return;clearTimeout(hideT);hideT=setTimeout(()=>{if(document.activeElement!==cmd||!term.contains(document.activeElement))setHidden(true)},400)});
+document.addEventListener('mousemove',e=>{if(auto&&hidden&&e.clientY>=innerHeight-6)setHidden(false)});
+
+/* middle button: day / night for the terminal and the scene */
+function setDay(v){document.documentElement.classList.toggle('day',v);$('bDay').textContent=v?'☀':'☾';try{localStorage.setItem('snark-day',v?'1':'0')}catch(e){}window.dispatchEvent(new Event('snark-day'))}
+$('bDay').addEventListener('click',()=>setDay(!document.documentElement.classList.contains('day')));
+try{setDay(localStorage.getItem('snark-day')==='1')}catch(e){}
+/* microphone: is there one in the system? if yes, ask for permission at once — on screen and by voice */
+const MIC={has:false,perm:'?'};window.SNARK.mic=MIC;
+function note(t,kind){const d=document.createElement('div');d.className='ln';const r=document.createElement('span');r.className=kind;r.textContent=t;d.appendChild(r);lines.appendChild(d);field.scrollTop=field.scrollHeight}
+function micShow(t,cls){$('micState').textContent=t;$('oled').classList.toggle('on',cls==='on');$('oled').classList.toggle('no',cls==='no')}
+let spoken=false;
+function say(){ /* the browser lets a page speak only after the first click or key press */
+  if(spoken||!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();
+  const ka=vs.find(v=>/^ka/i.test(v.lang));
+  const u=new SpeechSynthesisUtterance(ka?'გთხოვთ, მისცეთ მიკროფონის ნებართვა.':'Please allow microphone access.');
+  if(ka){u.voice=ka;u.lang=ka.lang}else u.lang='en-US';
+  speechSynthesis.speak(u);spoken=true}
+function sayLater(){say();if(!spoken){const f=()=>{say();if(spoken){removeEventListener('pointerdown',f,true);removeEventListener('keydown',f,true)}};addEventListener('pointerdown',f,true);addEventListener('keydown',f,true)}}
+async function micCheck(first){
+  const md=navigator.mediaDevices;
+  if(!md||!md.enumerateDevices){MIC.has=false;micShow('NO MIC','no');if(first)note('მიკროფონი: ბრაუზერი მიკროფონს არ უშვებს (საჭიროა https)','er');return}
+  let devs=[];try{devs=await md.enumerateDevices()}catch(e){}
+  MIC.has=devs.some(d=>d.kind==='audioinput');
+  if(!MIC.has){micShow('NO MIC','no');if(first)note('მიკროფონი: სისტემაში მიკროფონი ვერ ვიპოვე','er');return}
+  let st='prompt';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
+  if(st==='granted'){MIC.perm='granted';micShow('MIC OK','on');return}
+  if(st==='denied'){MIC.perm='denied';micShow('MIC OFF','no');if(first)note('მიკროფონი: ნებართვა უარყოფილია — ჩართე ბრაუზერის მისამართის ზოლში','er');return}
+  if(!first)return;
+  micShow('MIC ?','');note('მიკროფონი: ნაპოვნია — გთხოვ, მისცე ნებართვა','ai');sayLater();
+  try{const s=await md.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());  /* only the permission; the mic is not left listening */
+    MIC.perm='granted';micShow('MIC OK','on');note('მიკროფონი: ნებართვა მიღებულია','ok')}
+  catch(e){MIC.perm='denied';micShow('MIC OFF','no');note('მიკროფონი: ნებართვა არ მოგვცა ('+e.name+')','er')}}
+
+/* ---------- free talk with the LLM (Gemini). The key is never in this file: KEY <key>; keeps it in this browser only ---------- */
+const KEYN='snark00.geminiKey',MODN='snark00.relisModel';
+const SYS='შენ ხარ SNARK-ის ტერმინალის თანამოსაუბრე. SNARK არის 3D რედაქტორი, რომელიც ჯერ შენების პროცესშია: ეკრანი ერთი 3D სცენაა, ტერმინალი ერთადერთი HTML ინტერფეისია. '+
+ 'ტერმინალში ";"-ით დამთავრებული სტრიქონი ბრძანებაა და შენამდე არ მოდის; ყველაფერი, რაც შენთან მოდის, თავისუფალი საუბარია. '+
+ 'ახლა არსებული ბრძანებები: HELP; CLEAR; SIZE; DAY; NIGHT; HIDE; KEY; MODEL;. ხმით შეიძლება მხოლოდ საუბარი (Space-ზე დაჭერით, როცა ტერმინალი არ არის მონიშნული). სხვა ბრძანებები ჯერ არ არსებობს — ნუ მოიგონებ. '+
+ 'უპასუხე იმ ენაზე, რომელზეც მოგმართეს, მოკლედ და ზუსტად, ტერმინალის სტილში, მარკდაუნის გარეშე. თუ არ იცი, თქვი რომ არ იცი.';
+const chat=[];
+const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+async function gemini(contents,extra,model){
+  model=model||lsGet(MODN,'gemini-flash-latest');const key=lsGet(KEYN,'');
+  if(!key)throw Error('გასაღები არ არის — ჩაწერე: KEY შენი_გასაღები;');
+  const body=JSON.stringify(Object.assign({contents},extra||{system_instruction:{parts:[{text:SYS}]},generationConfig:{temperature:0.5}}));
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);
+  let r,d;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+    d=await r.json().catch(()=>({}))}catch(e){throw Error(e.name==='AbortError'?'45 წამში პასუხი არ მოვიდა':e.message)}finally{clearTimeout(to)}
+  if(!r.ok)throw Error((d.error&&d.error.message)||'HTTP '+r.status);
+  const c=d.candidates&&d.candidates[0];return {c,txt:c&&c.content&&c.content.parts?c.content.parts.map(x=>x.text||'').join('').trim():''}}
+/* the reply line: "> what was said" then, while the LLM thinks, three running dots */
+function askLine(t){const d=document.createElement('div');d.className='ln';d.textContent='> '+t;const r=document.createElement('span');r.className='ai wait';r.textContent='  ';d.appendChild(r);lines.appendChild(d);field.scrollTop=field.scrollHeight;return {d,r}}
+async function talk(t){
+  const {r}=askLine(t);state('think');
+  chat.push({role:'user',parts:[{text:t}]});
+  try{const {c,txt}=await gemini(chat.slice(-20));if(!txt)throw Error('ცარიელი პასუხი'+(c&&c.finishReason?' ('+c.finishReason+')':''));
+    chat.push({role:'model',parts:[{text:txt}]});r.className='ai';r.textContent='  '+txt}
+  catch(e){chat.pop();r.className='er';r.textContent='  '+e.message}
+  state(null);field.scrollTop=field.scrollHeight}
+window.SNARK.talk=talk;
+
+/* ---------- the ESP32 screen: microphone · thinking · speaker ---------- */
+const ICON={
+  mic:'<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  think:'<svg class="spin" viewBox="0 0 20 24" aria-hidden="true"><circle cx="10" cy="12" r="7" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2.4"/><path d="M10 5a7 7 0 0 1 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  speak:'<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 9h4l5-4v14l-5-4H2z" fill="currentColor"/><path class="w1" d="M13.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="w2" d="M15.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'};
+let vst=null;
+function state(st){vst=st;const o=$('oled');o.querySelector('svg').outerHTML=ICON[st==='think'?'think':st==='speak'?'speak':'mic'];
+  o.classList.toggle('rec',st==='rec');
+  if(st==='rec')micShow('REC','no');else if(st==='think')micShow('…','');else if(st==='speak')micShow('SPEAK','on');
+  else micShow(MIC.perm==='granted'?'MIC OK':!MIC.has?'NO MIC':MIC.perm==='denied'?'MIC OFF':'MIC ?',MIC.perm==='granted'?'on':MIC.perm==='?'?'':'no')}
+
+/* ---------- voice: when the terminal line is NOT focused (a click on the scene or on this screen), hold Space and speak ---------- */
+const V={stream:null,ctx:null,buf:[],rec:false,t0:0,src:null,rate:48000};
+async function vOpen(){if(V.stream)return;const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  V.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  V.ctx=ctx;if(ctx.state!=='running')await ctx.resume().catch(()=>{});V.rate=ctx.sampleRate;
+  const src=ctx.createMediaStreamSource(V.stream),node=ctx.createScriptProcessor(4096,1,1);
+  node.onaudioprocess=e=>{if(V.rec)V.buf.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(node);node.connect(ctx.destination);
+  MIC.perm='granted'}
+function wav16(chunks,rate){let n=0;for(const c of chunks)n+=c.length;const all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  const R=16000,k=rate/R,m=Math.floor(n/k),pcm=new Int16Array(m);for(let i=0;i<m;i++){const x=Math.max(-1,Math.min(1,all[Math.floor(i*k)]));pcm[i]=x<0?x*0x8000:x*0x7fff}
+  const b=new ArrayBuffer(44+m*2),v=new DataView(b),w=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,m*2,true);
+  new Int16Array(b,44).set(pcm);let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return {b64:btoa(s),sec:m/R}}
+function hush(){if(V.src){try{V.src.onended=null;V.src.stop()}catch(e){}V.src=null}}
+const typing=()=>{const a=document.activeElement;return a&&(a===cmd||a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)};
+addEventListener('keydown',async e=>{
+  if(e.code!=='Space'||e.repeat||typing()||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();
+  if(V.rec)return;hush();
+  if(!MIC.has){note('მიკროფონი: სისტემაში მიკროფონი ვერ ვიპოვე','er');return}
+  try{await vOpen()}catch(err){note('მიკროფონი: '+(err.name==='NotAllowedError'?'ნებართვა არ არის':err.message),'er');state(null);return}
+  V.buf=[];V.rec=true;V.t0=performance.now();state('rec')});
+addEventListener('keyup',e=>{if(e.code!=='Space'||!V.rec)return;e.preventDefault();V.rec=false;
+  if(performance.now()-V.t0<300){state(null);return}   /* too short to be speech */
+  hear(wav16(V.buf,V.rate))});
+addEventListener('blur',()=>{if(V.rec){V.rec=false;state(null)}});
+$('oled').addEventListener('mousedown',e=>{e.preventDefault();if(document.activeElement)document.activeElement.blur()});   /* a click on the screen frees Space for the voice */
+const VSYS=SYS+' ეს ხმოვანი საუბარია: ჩანაწერში ადამიანი გელაპარაკება (ძირითადად ქართულად). პასუხი ხმამაღლა წაიკითხება — 1–3 მოკლე წინადადება, სიმბოლოების და სიების გარეშე. '+
+ 'უპასუხე მხოლოდ JSON-ით: {"heard": რაც გაიგონე, ქართული ასოებით; "reply": შენი პასუხი}. თუ ვერ გაიგე, reply-ში მოკლედ სთხოვე გაიმეოროს.';
+async function hear(w){
+  const {d,r}=askLine('🎤 '+w.sec.toFixed(1)+' წმ');state('think');
+  try{
+    const {c,txt}=await gemini(chat.slice(-20).concat([{role:'user',parts:[{inlineData:{mimeType:'audio/wav',data:w.b64}}]}]),
+      {system_instruction:{parts:[{text:VSYS}]},generationConfig:{temperature:0.4,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{heard:{type:'STRING'},reply:{type:'STRING'}},required:['heard','reply']}}});
+    if(!txt)throw Error('ცარიელი პასუხი'+(c&&c.finishReason?' ('+c.finishReason+')':''));
+    const a=JSON.parse(txt);d.firstChild.textContent='> '+(a.heard||'?');r.className='ai';r.textContent='  '+a.reply;field.scrollTop=field.scrollHeight;
+    chat.push({role:'user',parts:[{text:a.heard||''}]},{role:'model',parts:[{text:a.reply}]});
+    await speak(a.reply)}
+  catch(e){r.className='er';r.textContent='  '+e.message}
+  if(!V.rec)state(null)}
+/* the answer spoken by Gemini TTS (it knows Georgian); the speaker on the screen while it talks */
+function pcmWav(u8,rate){const b=new ArrayBuffer(44+u8.length),v=new DataView(b),w=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+u8.length,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,u8.length,true);new Uint8Array(b,44).set(u8);return b}
+async function speak(text){
+  try{const {c}=await gemini([{parts:[{text}]}],{generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}},lsGet('snark00.voiceTts','gemini-3.8-flash-lite-tts'));
+    const part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData||x.inline_data);if(!part)throw Error('პასუხში ხმა არ არის');
+    const inl=part.inlineData||part.inline_data,bin=atob(inl.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const rate=+((/rate=(\d+)/.exec(inl.mimeType||inl.mime_type||'')||[])[1]||24000);
+    const C=V.ctx||(V.ctx=new AudioContext());const buf=await C.decodeAudioData(bin.startsWith('RIFF')?u8.buffer:pcmWav(u8,rate));
+    if(V.rec)return;state('speak');
+    await new Promise(res=>{const s=C.createBufferSource();s.buffer=buf;s.connect(C.destination);s.onended=res;V.src=s;s.start()});V.src=null}
+  catch(e){note('🔊 ხმა: '+e.message,'er')}}
+window.SNARK.voice=V;window.SNARK.speak=speak;
+micCheck(true);
+navigator.mediaDevices&&navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',()=>micCheck(false));
+cmd.focus();
+}
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+/* ---------- the empty work area: one full-screen 3D scene ---------- */
+import * as THREE from 'three';
+{
+const canvas=document.getElementById('scene');
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){window.SNARK&&console.warn('WebGL unavailable');throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const bg=()=>{renderer.setClearColor(document.documentElement.classList.contains('day')?0xb4b4b4:0x3a3a3a);renderer.render(scene,cam)};
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,10000);cam.position.set(0,0,10);
+function fit(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.render(scene,cam)}
+addEventListener('resize',fit);addEventListener('snark-day',bg);fit();bg();
+window.SNARK_SCENE={renderer,scene,cam,render:()=>renderer.render(scene,cam)};
+}
+</script>
+</body>
+</html>
