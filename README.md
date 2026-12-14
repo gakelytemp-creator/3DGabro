@@ -30,6 +30,12 @@ A small optional link to the GitHub-hosted testing version is planned for the la
 
 ---
 
+## SNARK Release 00: a new isolated direction (December 2026)
+
+[`Snark-Relis/`](Snark-Relis/README.md) is a new line of work, separate from the SNARK Editor and the hosted demo. The whole screen is one 3D scene and the terminal is the only HTML interface. The starting point, `Snark_relis_00.html`, holds the empty scene, the terminal with its ESP32-like control board, free conversation with Gemini (a line without `;`), and push-to-talk voice. The hosted demo stays as it is, for people to explore.
+
+---
+
 ## Vision
 
 Today, many people have practical engineering ideas but cannot express them as CAD drawings.
