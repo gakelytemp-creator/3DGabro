@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SNARK Release 15</title>
+<title>SNARK Release 18</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -279,7 +279,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.autoCle
 const DPR=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(DPR);
 const RAIL=46;                                   /* the terminal's rail stays at the bottom */
 const CELL=36.4;                                 /* one grid cell on the screen, px (as on the sample) */
-const GS={grid:10,snap:1,numbers:false,snapOn:false,size:50,collide:false,gizmo:false};   /* collide: SNARK's rule, objects may not enter each other · gizmo: the manipulator on the picked object */   /* size: how big Box / Ball / Disc are born, mm */   /* grid size mm · quantize step mm · numbers on the axes · quantize on */
+const GS={mark:'square',grid:10,snap:1,numbers:false,snapOn:false,size:50,collide:false,gizmo:false};   /* collide: SNARK's rule, objects may not enter each other · gizmo: the manipulator on the picked object */   /* size: how big Box / Ball / Disc are born, mm */   /* grid size mm · quantize step mm · numbers on the axes · quantize on */
 let ZOOM=1;   /* how big a grid cell is now, against CELL: the wheel changes it; the Grid arrows set it back to 1 */
 let PXMM=CELL*ZOOM/GS.grid;
 const STEPS=[0.1,0.2,0.5,1,2,5,10,20,50,100,200,500];
@@ -356,6 +356,9 @@ function drawCheck(g,w,h,o){
 /* ◀▶ : the mouse over it (no button) lights it yellow; turning the wheel then moves the number beside it by the Quantize step */
 function drawSpin(g,w,h,o){g.fillStyle=o.dim?'#a0a8a0':o.hot?C.yellow:'#9ca89c';g.fillRect(0,0,w,h);bevel(g,w,h,false);g.fillStyle=o.dim?'#7c847c':'#000';const c=w/2,m=h/2;
   g.beginPath();g.moveTo(c-1,m-5);g.lineTo(c-6,m);g.lineTo(c-1,m+5);g.fill();g.beginPath();g.moveTo(c+1,m-5);g.lineTo(c+6,m);g.lineTo(c+1,m+5);g.fill()}
+function drawMark(g,w,h,o){g.fillStyle=o.on?C.yellow:C.beige;g.fillRect(0,0,w,h);bevel(g,w,h,o.down);markShape(g,o.mark,w/2,h/2,5,'#000')}
+function markShape(g,k,x,y,r,c,lw=1.6){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();
+  if(k==='cross'){g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r)}else if(k==='square')g.rect(x-r+.5,y-r+.5,2*r-1,2*r-1);else g.arc(x,y,r-.5,0,Math.PI*2);g.stroke()}
 function drawPos(g,w,h,o){g.font=F;g.textBaseline='middle';g.fillStyle='#000';g.textAlign='center';g.fillText('Position',w/2,10);g.textAlign='left';
   ['X','Y','Z'].forEach((a,i)=>{const y=29+i*18;g.fillText(a+':',2,y);const v=o[a];if(v!==undefined){g.textAlign='right';g.fillText((+v.toFixed(3))+'mm',w-1,y);g.textAlign='left'}})}
 function drawLabel(g,w,h,o){g.font=(o.big?'15px':o.num?'11px':'13px')+' Arial,Helvetica,sans-serif';g.textBaseline='middle';g.textAlign=o.align||'left';g.fillStyle='#3a3a3a';g.fillText(o.label,o.align==='right'?w:o.align==='center'?w/2:0,h/2)}
@@ -371,7 +374,7 @@ function layout(){
   const L=[['File',C.green,{drop:1}],0,'half',['h','Create'],['Box',C.beige,{key:'X',cmd:'OBJECT.ADD.CUBE'}],['Ball',C.beige,{key:'O',cmd:'OBJECT.ADD.SPHERE'}],['Disc',C.beige,{cmd:'OBJECT.ADD.CYLINDER'}],
     /* no Cone: a cylinder with one end brought to 0 will be the cone (when ends can be picked) */['Sketch',C.beige,{key:'`'}],['Text',C.beige,{key:'W'}],['Pen',C.beige,{}],0,
     ['h','Create Size'],['size'],'gap',['h','Object Size'],['num','X','sx'],['num','Y','sy'],['num','Z','sz'],['h','Center'],['num','X','cx'],['num','Y','cy'],['num','Z','cz'],0,
-    ['tog','Collision','collide'],['tog','Manipulator','gizmo'],0,
+    ['tog','Collision','collide'],['tog','Manipulator','gizmo'],['marks'],0,
     ];   /* below the sizes: nothing (Make, Numeric, Options, Get, Put, Prefs, User, Custom were taken away) */
   let top=null,bot=0,y=6;
   for(const it of L){
@@ -385,6 +388,7 @@ function layout(){
       el(108,y,17,21,drawSpin,{act:'spin',field:f,hot:SPIN===f,dim:v===null});bot=y+21;y+=22;continue}
     if(it[0]==='size'){el(4,y,17,21,drawArrow,{dir:-1,act:'arrow',key2:'size'});SIZEBOX=el(22,y,85,21,drawValue,{label:EDIT.on&&EDIT.field==='size'?EDIT.text:fmm(GS.size),edit:EDIT.on&&EDIT.field==='size',sel:EDIT.on&&EDIT.field==='size'&&EDIT.sel,act:'edit',field:'size'});
       el(108,y,17,21,drawArrow,{dir:1,act:'arrow',key2:'size'});bot=y+21;y+=22;continue}
+    if(it[0]==='marks'){['cross','square','circle'].forEach((k,i)=>el(4+i*41,y,39,21,drawMark,{mark:k,on:GS.mark===k,act:'mark'}));bot=y+21;y+=22;continue}   /* how the points are shown */
     if(it[0]==='tog'){el(4,y,121,21,drawBtn,{label:it[1],bg:C.beige,on:GS[it[2]],act:'toggle',key2:it[2]});bot=y+21;y+=22;continue}   /* one press on, the next off */
     const [label,bg,o]=it;el(4,y,121,21,drawBtn,Object.assign({label,bg,act:label},o));bot=y+21;y+=22}
   el(2,H-107,125,78,drawInset,{bg:'#a0a0a0'});POSBOX=el(4,H-105,121,74,drawPos,{});
@@ -399,7 +403,7 @@ function layout(){
   const M=['Points','Edges','Faces','Volume'];let mx=133;
   for(const n of M){el(mx,by,87,21,drawBtn,{label:n,bg:n==='Volume'?'#a8a898':'#9aa898',on:n===modeOn,act:n,group:'mode',lx:6});mx+=89}   /* 10 % narrower */
   const RB=W-247;   /* where Cut … Undo begin (half as wide as before) */
-  el(mx+1,by,54,21,drawInset,{bg:C.dark,label:String(SEL.size)});const MID0=mx+57;el(MID0,by,Math.max(10,RB-2-MID0),21,drawInset,{bg:C.col});
+  el(mx+1,by,54,21,drawInset,{bg:C.dark,label:String(modeOn==='Points'?PSEL.size:modeOn==='Edges'?ESEL.size:modeOn==='Faces'?FSEL.size:SEL.size)});const MID0=mx+57;el(MID0,by,Math.max(10,RB-2-MID0),21,drawInset,{bg:C.col});
   /* two groups, label · ◀ value ▶ · ☑, side by side in the middle between the left and the right buttons */
   const mods=[['Grid','grid','numbers'],['Quantize','snap','snapOn']],MC=document.createElement('canvas').getContext('2d');MC.font=F;
   const gw=mods.map(([lab])=>Math.ceil(MC.measureText(lab).width)+4+17+1+62+1+17+8+21),GAP=Math.max(8,Math.min(18,RB-MID0-gw[0]-gw[1]-8));   /* close together */
@@ -407,7 +411,8 @@ function layout(){
   mods.forEach(([lab,val,chk],i)=>{const lw=gw[i]-131;el(gx,by,lw,21,drawLabel,{label:lab,align:'right',big:1});let x=gx+lw+4;
     el(x,by+1,17,19,drawArrow,{dir:-1,act:'arrow',key2:val});el(x+18,by+1,62,19,drawValue,{label:fmm(GS[val])});
     el(x+81,by+1,17,19,drawArrow,{dir:1,act:'arrow',key2:val});el(x+106,by+1,21,19,drawCheck,{on:GS[chk],act:'check',key2:chk});gx+=gw[i]+GAP});
-  let ex=RB;for(const n of ['Cut','Copy','Paste','Redo','Undo']){el(ex,by,48,21,drawBtn,{label:n,bg:C.lav,off:1,lx:4});ex+=49}   /* half as wide: they will get keys */
+  const can={Cut:SEL.size>0,Copy:SEL.size>0,Paste:CLIP.length>0,Redo:REDO.length>0,Undo:UNDO.length>0};   /* grey when there is nothing to do */
+  let ex=RB;for(const n of ['Cut','Copy','Paste','Redo','Undo']){el(ex,by,48,21,drawBtn,{label:n,bg:C.lav,off:!can[n],act:n,edit_:1,clip:1,lx:4});ex+=49}
   /* the four views: rectangles, and their labels as screen objects */
   const vx=131,vy=27,vw=W-vx,vh=H-26-vy,hw=Math.floor(vw/2),hh=Math.floor(vh/2);
   const R=[[vx,vy,hw-2,hh-2],[vx+hw+1,vy,vw-hw-1,hh-2],[vx,vy+hh+1,hw-2,vh-hh-1],[vx+hw+1,vy+hh+1,vw-hw-1,vh-hh-1]];
@@ -424,6 +429,7 @@ function layout(){
       for(let i=-nx;i<=nx;i++)if(i)el(cx+i*CELL*ZOOM-20,cy+2,40,12,drawLabel,{label:lab(i),align:'center',num:1});
       for(let j=-ny;j<=ny;j++)if(j)el(cx+3,cy-j*CELL*ZOOM-6,40,12,drawLabel,{label:lab(j),num:1})}});
   render()}
+const PSEL=new Set(),ESEL=new Set(),FSEL=new Set();   /* picked points, edges, faces: 'NAME|index' */
 let tabOn='Objects',modeOn=null,POSBOX=null,SIZEBOX=null;
 const SEL=new Set();let SEL_LAST=null;   /* the picked objects; the last one picked is the one the fields show */
 const EDIT={on:false,text:'',field:'',sel:false};
@@ -483,7 +489,7 @@ let colT=0;function collided(b,list){const t=performance.now();if(t-colT<1200)re
 let solo=-1;
 const PAD={Numpad5:-1,Numpad7:0,Numpad9:1,Numpad1:2,Numpad3:3};
 /* typing into the Size field: digits and a point, Backspace, Enter = take it, Esc = leave it */
-function editDone(ok){const v=parseFloat(EDIT.text.replace(',','.'));if(ok&&Number.isFinite(v))setField(EDIT.field,v);EDIT.on=false;EDIT.text='';window.SNARK_EDITING=false;layout()}
+function editDone(ok){const v=parseFloat(EDIT.text.replace(',','.'));if(ok&&Number.isFinite(v)&&Math.abs(v-(fieldValue(EDIT.field)??NaN))>1e-9){if(EDIT.field!=='size')remember();if(!setField(EDIT.field,v)&&EDIT.field!=='size')UNDO.pop()}EDIT.on=false;EDIT.text='';window.SNARK_EDITING=false;layout()}
 /* in a field: the click takes the whole number (blue). Typing replaces it, ← → put the caret at its end, Backspace rubs out,
    Ctrl+A takes all again, Ctrl+C copies, Ctrl+X cuts, Ctrl+V puts in what was copied (here or anywhere else). */
 addEventListener('keydown',e=>{if(!EDIT.on)return;
@@ -557,6 +563,32 @@ function drawObj(b){
 const YELLOW=0xffd62e;
 const KIND_COLOR={CUBE:'#a49cbc',CYLINDER:'#8aaeb2',SPHERE:'#bb9bae'};   /* the SNARK editor's colours: box, cylinder, sphere */
 function addObj(layer,desc){const b=Object.assign({layer},desc);drawObj(b);OBJ.push(b);return b}
+function dropObj(b){for(const o of [...(b.lines||[]),...(b.edges||[]),b.solid]){if(!o)continue;world.remove(o);o.geometry.dispose();o.material.dispose()}const i=OBJ.indexOf(b);if(i>=0)OBJ.splice(i,1);SEL.delete(b)}
+/* ---------- Cut · Copy · Paste (buttons, and Ctrl+X · Ctrl+C · Ctrl+V); Undo · Redo (only the buttons) ----------
+   They work on what is picked — for now whole objects. Copy keeps the descriptions; Paste puts copies in the first
+   foreground layer, each in its own place; with Collision on, a copy that would enter something goes to the next free
+   layer (the flash and the knock, as at a birth). Undo / Redo step through whole states of the scene. */
+var CLIP=[];const UNDO=[],REDO=[];
+const descOf=b=>({name:b.name,kind:b.kind,size:b.size.slice(),pos:b.pos.slice(),layer:b.layer});
+const stateNow=()=>({objs:OBJ.map(descOf),sel:[...SEL].map(b=>b.name),count:{...COUNT}});
+function remember(){UNDO.push(stateNow());if(UNDO.length>200)UNDO.shift();REDO.length=0}
+function restore(st){for(const b of [...OBJ])dropObj(b);for(const d of st.objs)addObj(d.layer,{name:d.name,kind:d.kind,size:d.size,pos:d.pos});
+  Object.assign(COUNT,st.count);SEL.clear();for(const n of st.sel){const b=OBJ.find(o=>o.name===n);if(b){SEL.add(b);SEL_LAST=b}}
+  for(const S of [PSEL,ESEL,FSEL])for(const k of [...S])if(!OBJ.some(o=>o.name===k.split('|')[0]))S.delete(k);
+  for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout()}
+function undo(){if(!UNDO.length)return;REDO.push(stateNow());restore(UNDO.pop())}
+function redo(){if(!REDO.length)return;UNDO.push(stateNow());restore(REDO.pop())}
+function copySel(){if(!SEL.size)return;CLIP=[...SEL].map(descOf);layout()}
+function cutSel(){if(!SEL.size)return;remember();CLIP=[...SEL].map(descOf);for(const b of [...SEL])dropObj(b);SEL_LAST=null;for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout()}
+function pasteClip(){if(!CLIP.length)return;remember();const first=Math.min(...LAY.fg);SEL.clear();let jumped=null;
+  for(const d of CLIP){let layer=first;
+    if(GS.collide){layer=0;for(let i=0;i<10;i++){const k=(first-1+i)%10+1;if(!OBJ.some(b=>b.layer===k&&overlaps(d,b))){layer=k;break}}
+      if(!layer){SNARK.note&&SNARK.note('COLLISION · ათივე ლაერში დაკავებულია — '+d.name+' ვერ ჩაჯდა','er');continue}}
+    const name=d.kind+'_'+(++COUNT[d.kind]),nb=addObj(layer,{name,kind:d.kind,size:d.size.slice(),pos:d.pos.slice()});SEL.add(nb);SEL_LAST=nb;
+    if(layer!==first){LAY.fg.add(layer);LAY.bg.delete(layer);jumped=nb}}
+  for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout();if(jumped)flashBirth(jumped)}
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||EDIT.on)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;   /* in the terminal they are the terminal's */
+  const k=e.key.toLowerCase(),f={x:cutSel,c:copySel,v:pasteClip}[k];if(!f)return;e.preventDefault();f();render()});
 /* OBJECT.ADD.CUBE(X, Y, Z); · OBJECT.ADD.CYLINDER(D, H); · OBJECT.ADD.SPHERE(D);  sizes in mm along this screen's X Y Z (Y up); the Size field (50 mm) when not said.
    It is born exactly in the middle of the screen, centre at 0, 0, 0, in the first foreground layer — or, when that middle is taken, in the next layer whose middle is free. */
 const COUNT={CUBE:0,CYLINDER:0,SPHERE:0};
@@ -573,7 +605,7 @@ function addShape(kind,a){
   if(!GS.collide)layer=first;
   else{for(let i=0;i<10;i++){const k=(first-1+i)%10+1;if(!OBJ.some(b=>b.layer===k&&overlaps(probe,b))){layer=k;break}}
     if(!layer)return{text:'COLLISION · ცენტრი ათივე ლაერში დაკავებულია',kind:'er'}}
-  const name=kind+'_'+(++COUNT[kind]);const nb=addObj(layer,{name,kind,size:[sx,sy,sz],pos:[0,0,0]});SEL.clear();SEL.add(nb);SEL_LAST=nb;   /* the description; sizes and centre in mm, LightWave axes */
+  remember();const name=kind+'_'+(++COUNT[kind]);const nb=addObj(layer,{name,kind,size:[sx,sy,sz],pos:[0,0,0]});SEL.clear();SEL.add(nb);SEL_LAST=nb;   /* the description; sizes and centre in mm, LightWave axes */
   if(layer!==first){LAY.fg.clear();LAY.fg.add(layer);LAY.bg.delete(layer)}   /* the new one is shown: its layer comes to the foreground */
   showLayers();layout();if(GS.collide&&layer!==first)flashBirth(nb);
   return{text:'OK · '+name+' · ლაერი '+layer+(layer!==first?' (COLLISION ლაერ '+first+'-ში)':''),kind:'ok'}}
@@ -583,8 +615,42 @@ function sceneCmd(w){
 /* LightWave X Y Z -> three (x, y, -z) */
 const hemi=new THREE.HemisphereLight(0xffffff,0x666677,1.6);hemi.position.set(0,1,0);world.add(hemi);   /* sky above (+Y here) */
 const sun=new THREE.DirectionalLight(0xffffff,1.6);world.add(sun);   /* the sun stands where the eye is, as in the SNARK editor */
+/* ---------- the parts of a SNARK object, from its description (LightWave axes) ----------
+   points: a cube's 8 corners, a cylinder's 2 end centres, a sphere's centre;
+   edges: a cube's 12, a cylinder's 2 rims; faces: a cube's 6, a cylinder's 2 ends and its side, a sphere's 1 */
+const TV=p=>new THREE.Vector3(p[0],p[1],-p[2]);
+const ring=(c,r,y,n=64)=>Array.from({length:n+1},(_,i)=>{const t=i/n*Math.PI*2;return [c[0]+r*Math.cos(t),c[1]+y,c[2]+r*Math.sin(t)]});
+function partsOf(b){const [sx,sy,sz]=b.size,c=b.pos,P=[],E=[],Fc=[];
+  if(b.kind==='CUBE'){const C=[];for(let i=0;i<8;i++)C.push([c[0]+(i&1?sx:-sx)/2,c[1]+(i&2?sy:-sy)/2,c[2]+(i&4?sz:-sz)/2]);C.forEach(q=>P.push(q));
+    for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))E.push([C[i],C[i|bit]]);
+    for(let k=0;k<3;k++)for(const sg of [-1,1]){const idx=[...Array(8).keys()].filter(i=>(((i>>k)&1)?1:-1)===sg),q=[idx[0],idx[1],idx[3],idx[2]].map(i=>C[i]);
+      const ctr=c.slice();ctr[k]+=sg*b.size[k]/2;Fc.push({ctr,poly:[...q,q[0]],quad:q})}}
+  else if(b.kind==='CYLINDER'){const r=sx/2;P.push([c[0],c[1]+sy/2,c[2]],[c[0],c[1]-sy/2,c[2]]);
+    const top=ring(c,r,sy/2),bot=ring(c,r,-sy/2);E.push(top,bot);
+    Fc.push({ctr:[c[0],c[1]+sy/2,c[2]],poly:top,cap:+1},{ctr:[c[0],c[1]-sy/2,c[2]],poly:bot,cap:-1},{ctr:c.slice(),poly:[...top,...bot.slice().reverse()],side:true})}
+  else{const r=sx/2;P.push(c.slice());const gc=(a)=>Array.from({length:65},(_,i)=>{const t=i/64*Math.PI*2,u=[r*Math.cos(t),r*Math.sin(t)],q=c.slice();q[a[0]]+=u[0];q[a[1]]+=u[1];return q});
+    Fc.push({ctr:c.slice(),poly:[...gc([0,1]),...gc([0,2]),...gc([1,2])],sphere:true})}
+  return {P,E,F:Fc}}
+const OV=new THREE.Group();world.add(OV);
+const MARKTEX={};function markTex(k){if(MARKTEX[k])return MARKTEX[k];const cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');markShape(g,k,16,16,12,'#fff',6);
+  const t=new THREE.CanvasTexture(cv);return MARKTEX[k]=t}
+function allLayers(o){o.layers.mask=0b1111;o.renderOrder=20;o.frustumCulled=false;return o}
+function subDraw(){for(const o of [...OV.children]){OV.remove(o);o.geometry.dispose();o.material.dispose()}if(!modeOn)return;
+  const vis=OBJ.filter(b=>LAY.fg.has(b.layer));
+  if(modeOn==='Points'){const A=[],B=[];for(const b of vis)partsOf(b).P.forEach((q,i)=>(PSEL.has(b.name+'|'+i)?B:A).push(TV(q)));   /* the marks keep their size on the screen */
+    [[A,0x111111],[B,YELLOW]].forEach(([L,c])=>{if(L.length)OV.add(allLayers(new THREE.Points(new THREE.BufferGeometry().setFromPoints(L),new THREE.PointsMaterial({color:c,size:8,sizeAttenuation:false,map:markTex(GS.mark),transparent:true,alphaTest:.3,depthTest:false}))))})}
+  if(modeOn==='Edges'){const L=[];for(const b of vis)partsOf(b).E.forEach((e,i)=>{if(ESEL.has(b.name+'|'+i))for(let j=0;j+1<e.length;j++)L.push(TV(e[j]),TV(e[j+1]))});
+    if(L.length)OV.add(allLayers(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(L),new THREE.LineBasicMaterial({color:YELLOW,depthTest:false}))))}
+  if(modeOn==='Faces'){const L=[],M=[];for(const b of vis)partsOf(b).F.forEach((f,i)=>{if(!FSEL.has(b.name+'|'+i))return;for(let j=0;j+1<f.poly.length;j++)L.push(TV(f.poly[j]),TV(f.poly[j+1]));M.push([b,f])});
+    if(L.length){const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(L),new THREE.LineBasicMaterial({color:YELLOW,depthTest:false}));l.layers.mask=0b1110;l.renderOrder=20;OV.add(l)}
+    for(const [b,f] of M){let g;const r=b.size[0]/2;   /* in the perspective: the face itself, yellow */
+      if(f.quad){g=new THREE.BufferGeometry().setFromPoints([0,1,2,0,2,3].map(i=>TV(f.quad[i])))}
+      else if(f.cap){g=new THREE.CircleGeometry(r,96);g.rotateX(-Math.PI/2);g.translate(...TV(f.ctr).toArray())}
+      else if(f.side){g=new THREE.CylinderGeometry(r*1.002,r*1.002,b.size[1],96,1,true);g.translate(...TV(f.ctr).toArray())}
+      else{g=new THREE.SphereGeometry(r*1.002,64,32);g.translate(...TV(f.ctr).toArray())}
+      const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:YELLOW,transparent:true,opacity:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,depthWrite:false}));m.renderOrder=15;OV.add(m)}}}
 function showLayers(){const box=new THREE.Box3();
-  for(const b of OBJ){const f=LAY.fg.has(b.layer),g=LAY.bg.has(b.layer),s=f&&SEL.has(b)&&!(FLASH.off&&FLASH.obj===b);b.solid.visible=f;for(const e of b.edges||[])e.visible=f;
+  for(const b of OBJ){const f=LAY.fg.has(b.layer),g=LAY.bg.has(b.layer),s=!modeOn&&f&&SEL.has(b)&&!(FLASH.off&&FLASH.obj===b);b.solid.visible=f;for(const e of b.edges||[])e.visible=f;
     b.solid.material.color.set(s?YELLOW:KIND_COLOR[b.kind]);b.solid.material.polygonOffsetFactor=s?-1:1;b.solid.material.polygonOffsetUnits=s?-4:1;b.solid.renderOrder=s?1:0;   /* picked: yellow, as in the SNARK editor */
     for(const l of b.lines){l.visible=f||g;l.material.color.setHex(s?YELLOW:f?0xffffff:0x000000);l.renderOrder=s?3:f?2:1}
     if(f)box.expandByObject(b.solid)}
@@ -609,14 +675,14 @@ const GZ={group:new THREE.Group(),targets:[],drag:null};world.add(GZ.group);GZ.g
     const sq=add(new THREE.Mesh(new THREE.BoxGeometry(0.145,0.145,0.145),mat(c)),106);sq.position.copy(v.clone().multiplyScalar(-0.51));
     hitm(new THREE.BoxGeometry(0.23,0.23,0.23),'size',k,v.clone().multiplyScalar(-0.51))});
   GZ.AX=AX})();
-function gzPlace(){const b=typeof CUR==='function'?CUR():null,on=GS.gizmo&&b&&LAY.fg.has(b.layer)&&views[1].rect;GZ.group.visible=!!on;if(!on)return;
+function gzPlace(){if(typeof subDraw==='function'&&OV)subDraw();const b=typeof CUR==='function'?CUR():null,on=GS.gizmo&&b&&LAY.fg.has(b.layer)&&views[1].rect;GZ.group.visible=!!on;if(!on)return;
   const c=new THREE.Vector3(b.pos[0],b.pos[1],-b.pos[2]),cam=views[1].cam;GZ.group.position.copy(c);
   GZ.group.scale.setScalar(Math.max(0.001,2*cam.position.distanceTo(c)*Math.tan(THREE.MathUtils.degToRad(cam.fov)/2)*72/Math.max(1,views[1].rect[3])));GZ.group.updateMatrixWorld(true)}
 function gzPick(e){if(!GZ.group.visible)return null;const [x,y,w,h]=views[1].rect,r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2((e.clientX-x)/w*2-1,-((e.clientY-y)/h)*2+1),views[1].cam);
   const H=r.intersectObjects(GZ.targets,false);if(!H.length)return null;H.sort((a,b)=>(a.object.userData.gz.kind==='size'?0:1)-(b.object.userData.gz.kind==='size'?0:1)||a.distance-b.distance);return H[0].object.userData.gz}
 function gzScreen(p){const [x,y,w,h]=views[1].rect,v=p.clone().project(views[1].cam);return new THREE.Vector2(x+(v.x+1)/2*w,y+(1-v.y)/2*h)}
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!inPersp(e))return;const g=gzPick(e);if(!g)return;
-  e.preventDefault();e.stopImmediatePropagation();PK.on=false;const b=CUR(),c=GZ.group.position.clone();
+  e.preventDefault();e.stopImmediatePropagation();PK.on=false;remember();const b=CUR(),c=GZ.group.position.clone();
   const a=gzScreen(c),z=gzScreen(c.clone().add(GZ.AX[g.k])),s=z.sub(a);   /* 1 mm along the axis, on the screen */
   GZ.drag={...g,b,x:e.clientX,y:e.clientY,dir:s.clone().normalize(),ppm:Math.max(1e-6,s.length()),pos0:b.pos.slice(),size0:b.size.slice(),f:g.kind==='move'?'c'+'xyz'[g.k]:'s'+'xyz'[g.k]};
   canvas.setPointerCapture(e.pointerId)},true);
@@ -649,8 +715,44 @@ canvas.addEventListener('pointermove',e=>{if(!PV.drag)return;const dx=e.clientX-
 canvas.addEventListener('pointerup',e=>{if(PV.drag){PV.drag=null;canvas.style.cursor=''}});
 const PK={x:0,y:0,on:false};
 canvas.addEventListener('pointerdown',e=>{PK.on=e.button===0&&!hit(e)&&inView(e);PK.x=e.clientX;PK.y=e.clientY},true);
+/* ---------- the lasso, as in Modeler: in Points / Edges / Faces, hold the RIGHT button and draw round what you want.
+   Without Shift the new ring replaces what was picked; with Shift it is added. A point is taken when it lies inside;
+   an edge when its middle does (a rim: most of it); a face when its centre does. ---------- */
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+const LS={pts:null,view:null,line:null};
+const viewAt=e=>views.find(v=>v.rect&&e.clientX>=v.rect[0]&&e.clientX<v.rect[0]+v.rect[2]&&e.clientY>=v.rect[1]&&e.clientY<v.rect[1]+v.rect[3]);
+canvas.addEventListener('pointerdown',e=>{if(e.button!==2||!modeOn||modeOn==='Volume'||hit(e))return;const v=viewAt(e);if(!v)return;e.preventDefault();e.stopImmediatePropagation();
+  LS.view=v;LS.pts=[[e.clientX,e.clientY]];LS.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0x2f7dff,dashSize:7,gapSize:5,depthTest:false}));LS.line.renderOrder=90;ui.add(LS.line);canvas.setPointerCapture(e.pointerId)},true);
+canvas.addEventListener('pointermove',e=>{if(!LS.pts)return;const q=LS.pts[LS.pts.length-1];if(Math.hypot(e.clientX-q[0],e.clientY-q[1])<3)return;LS.pts.push([e.clientX,e.clientY]);
+  LS.line.geometry.dispose();LS.line.geometry=new THREE.BufferGeometry().setFromPoints([...LS.pts,LS.pts[0]].map(p=>new THREE.Vector3(p[0],p[1],0)));LS.line.computeLineDistances();render()});
+canvas.addEventListener('pointerup',e=>{if(!LS.pts||e.button!==2)return;const poly=LS.pts,v=LS.view;LS.pts=null;ui.remove(LS.line);LS.line.geometry.dispose();LS.line.material.dispose();
+  if(poly.length>2)lassoPick(poly,v,e.shiftKey);render()});
+/* the part under the mouse in view v: a point or an edge within 7 px of it; a face where the ray meets the object */
+function partAt(e,v){const [x,y,w,h]=v.rect,scr=q=>{const t=TV(q).project(v.cam);return t.z>1||t.z<-1?null:[x+(t.x+1)/2*w,y+(1-t.y)/2*h]},m=[e.clientX,e.clientY];
+  const vis=OBJ.filter(b=>LAY.fg.has(b.layer));let best=null,bd=7;
+  if(modeOn==='Points')for(const b of vis)partsOf(b).P.forEach((q,i)=>{const s=scr(q);if(!s)return;const d=Math.hypot(s[0]-m[0],s[1]-m[1]);if(d<bd){bd=d;best=b.name+'|'+i}});
+  if(modeOn==='Edges'){const seg=(a,c)=>{const dx=c[0]-a[0],dy=c[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((m[0]-a[0])*dx+(m[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+t*dx-m[0],a[1]+t*dy-m[1])};
+    for(const b of vis)partsOf(b).E.forEach((ed,i)=>{for(let j=0;j+1<ed.length;j++){const a=scr(ed[j]),c=scr(ed[j+1]);if(!a||!c)continue;const d=seg(a,c);if(d<bd){bd=d;best=b.name+'|'+i}}})}
+  if(modeOn==='Faces'){const r=new THREE.Raycaster();r.layers.set(0);r.setFromCamera(new THREE.Vector2((m[0]-x)/w*2-1,-((m[1]-y)/h)*2+1),v.cam);
+    const H=r.intersectObjects(vis.map(b=>b.solid),false)[0];if(H){const b=vis.find(o=>o.solid===H.object),n=H.face.normal.clone().transformDirection(H.object.matrixWorld);
+      const nl=[n.x,n.y,-n.z];   /* back to LightWave axes */
+      if(b.kind==='CUBE'){const k=[0,1,2].reduce((a,c)=>Math.abs(nl[c])>Math.abs(nl[a])?c:a,0);best=b.name+'|'+(k*2+(nl[k]>0?1:0))}
+      else if(b.kind==='CYLINDER')best=b.name+'|'+(nl[1]>0.9?0:nl[1]<-0.9?1:2);else best=b.name+'|0'}}
+  return best}
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
+function lassoPick(poly,v,add){const [x,y,w,h]=v.rect,scr=q=>{const t=TV(q).project(v.cam);return t.z>1||t.z<-1?[-1e9,-1e9]:[x+(t.x+1)/2*w,y+(1-t.y)/2*h]},inside=q=>inPoly(scr(q),poly);
+  const S=modeOn==='Points'?PSEL:modeOn==='Edges'?ESEL:FSEL,was=new Set(S),put=k=>{if(was.has(k))S.delete(k);else S.add(k)};   /* a ring round picked parts lets them go, round the others takes them */
+  for(const b of OBJ.filter(b=>LAY.fg.has(b.layer))){const P=partsOf(b);
+    if(modeOn==='Points')P.P.forEach((q,i)=>{if(inside(q))put(b.name+'|'+i)});
+    if(modeOn==='Edges')P.E.forEach((e,i)=>{const ok=e.length===2?inside([(e[0][0]+e[1][0])/2,(e[0][1]+e[1][1])/2,(e[0][2]+e[1][2])/2]):e.filter(inside).length>e.length/2;if(ok)put(b.name+'|'+i)});
+    if(modeOn==='Faces')P.F.forEach((f,i)=>{if(inside(f.ctr))put(b.name+'|'+i)})}
+  subDraw();layout()}
 canvas.addEventListener('pointerup',e=>{if(!PK.on)return;PK.on=false;if(Math.hypot(e.clientX-PK.x,e.clientY-PK.y)>4)return;   /* a drag turns the view, it does not pick */
-  if(modeOn)return;   /* Points / Edges / Faces / Volume: their picking comes next */
+  if(modeOn){if(modeOn==='Volume')return;const S=modeOn==='Points'?PSEL:modeOn==='Edges'?ESEL:FSEL,v0=viewAt(e),k=v0?partAt(e,v0):null;
+    if(!k){if(!e.shiftKey)S.clear()}
+    else if(e.shiftKey){if(S.has(k))S.delete(k);else S.add(k)}
+    else if(S.has(k))S.delete(k);else{S.clear();S.add(k)}
+    subDraw();layout();return}
   const v=views.find(v=>v.rect&&e.clientX>=v.rect[0]&&e.clientX<v.rect[0]+v.rect[2]&&e.clientY>=v.rect[1]&&e.clientY<v.rect[1]+v.rect[3]);if(!v)return;
   const [x,y,w,h]=v.rect,r=new THREE.Raycaster();r.layers.set(0);r.setFromCamera(new THREE.Vector2((e.clientX-x)/w*2-1,-((e.clientY-y)/h)*2+1),v.cam);
   const cand=OBJ.filter(b=>LAY.fg.has(b.layer)),under=[...new Set(r.intersectObjects(cand.map(b=>b.solid),false).map(h=>cand.find(c=>c.solid===h.object)))];
@@ -681,11 +783,11 @@ canvas.addEventListener('pointerleave',()=>{if(SPIN){SPIN=null;layout()}});
 /* the wheel over ◀▶: up = more, down = less. Slow turning = one Quantize step a click; the faster the clicks come,
    the bigger each one (up to ×20). Clicks are gathered and applied once per screen frame, and only the number and the
    object are redrawn (not the whole screen), so it follows the hand without lag. */
-const WH={last:0,sum:0,field:null,raf:0};
+const WH={last:0,sum:0,field:null,raf:0,mem:0};
 canvas.addEventListener('wheel',e=>{if(!SPIN)return;e.preventDefault();e.stopImmediatePropagation();
   const now=e.timeStamp||performance.now(),dt=now-WH.last;WH.last=now;   /* the time the hand turned it, not when the page got to it */
   const notches=Math.max(1,Math.round(Math.abs(e.deltaY)/100)),speed=dt>140?1:Math.min(20,Math.round(140/Math.max(dt,7)));
-  if(WH.field!==SPIN){WH.sum=0;WH.field=SPIN}WH.sum+=(e.deltaY<0?1:-1)*notches*speed;
+  if(WH.field!==SPIN||performance.now()-WH.mem>700){if(WH.field!==SPIN){WH.sum=0;WH.field=SPIN}remember()}WH.mem=performance.now();   /* one Undo step per turn of the wheel */WH.sum+=(e.deltaY<0?1:-1)*notches*speed;
   if(!WH.raf)WH.raf=requestAnimationFrame(wheelApply)},{passive:false});
 function wheelApply(){WH.raf=0;const f=WH.field,st=GS.snap;if(!f||!WH.sum||!CUR())return;
   let n=Math.round((fieldValue(f)+WH.sum*st)/st)*st;WH.sum=0;if(f[0]==='s'&&n<0)n=0;
@@ -698,6 +800,7 @@ addEventListener('pointerup',e=>{const m=pressed;pressed=null;if(!m)return;
   if(m.userData.opt.down){m.userData.opt.down=false;redraw(m)}
   if(hit(e)===m&&m.userData.opt.act==='edit'){if(m.userData.opt.field!=='size'&&!CUR())return;EDIT.on=true;EDIT.field=m.userData.opt.field;EDIT.text=String(+fieldValue(EDIT.field).toFixed(3));EDIT.sel=true;window.SNARK_EDITING=true;layout();return}
   if(EDIT.on)editDone(false);
+  if(hit(e)===m&&m.userData.opt.act==='mark'){GS.mark=m.userData.opt.mark;layout();subDraw();render();return}
   if(hit(e)===m&&m.userData.opt.act==='toggle'){const k=m.userData.opt.key2;GS[k]=!GS[k];layout();gzPlace();render();return}
   if(hit(e)===m&&(m.userData.opt.act==='arrow'||m.userData.opt.act==='check')){const o=m.userData.opt;
     if(o.act==='check')GS[o.key2]=!GS[o.key2];
@@ -705,7 +808,8 @@ addEventListener('pointerup',e=>{const m=pressed;pressed=null;if(!m)return;
     if(o.key2==='grid'){ZOOM=1;regrid()}layout();return}
   if(hit(e)===m&&m.userData.opt.layer){const u=(e.clientX-m.userData.x)/m.userData.w,v=(e.clientY-m.userData.y)/m.userData.h;layerClick(m.userData.opt.k,u+v<1,e.shiftKey);render();return}
   if(hit(e)===m){const o=m.userData.opt;
-    if(o.group==='mode'){modeOn=modeOn===o.act?null:o.act;for(const n of els)if(n.userData.opt.group==='mode'){n.userData.opt.on=n.userData.opt.act===modeOn;redraw(n)}render();return}
+    if(o.group==='mode'){modeOn=modeOn===o.act?null:o.act;showLayers();layout();subDraw();render();return}
+    if(o.clip){({Cut:cutSel,Copy:copySel,Paste:pasteClip,Undo:undo,Redo:redo})[o.act]();render();return}
     if(o.group==='tab')tabOn=o.act;
     if(o.group){let i=0;for(const n of els)if(n.userData.opt.group===o.group){n.userData.opt.on=n===m;if(o.group==='tab')n.renderOrder=n===m?50:20-i++;redraw(n)}}
     window.SNARK&&window.SNARK.exec((o.cmd||o.act.toUpperCase())+';')}
@@ -717,7 +821,7 @@ canvas.addEventListener('pointermove',e=>{if(!POSBOX)return;const v=views.find(v
   if(v){const [x,y,w,h]=v.rect,a=snap((e.clientX-x-w/2)/PXMM),b=snap(-(e.clientY-y-h/2)/PXMM);
     if(v.name==='Top'){o.X=a;o.Z=b}else if(v.name==='Face'){o.X=a;o.Y=b}else{o.Z=a;o.Y=b}}
   redraw(POSBOX);render()});
-window.SNARK_SCENE={renderer,world,ui,views,render,layout,LAY,OBJ,GS,snap,cmd:sceneCmd,GZ};
+window.SNARK_SCENE={renderer,world,ui,views,render,layout,LAY,OBJ,GS,snap,cmd:sceneCmd,GZ,PSEL,ESEL,FSEL,partsOf};
 }
 </script>
 </body>
