@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SNARK Release 74</title>
+<title>SNARK Release 75</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -116,8 +116,9 @@ function line(text,res,kind){const d=document.createElement('div');d.className='
 /* every command goes through one place; the SNARK core will be attached here later */
 /* a line that ends with ';' is a command; anything else is free talk with the LLM */
 window.SNARK={exec(t){t=t.trim();if(!t&&!ATT.length)return;if(t){hist.push(t);hi=hist.length}
+  {const vk=/^voice\s*\.?\s*key\s*\(\s*["'“”‘’]?\s*(.*?)\s*["'“”‘’]?\s*\)\s*;*$/i.exec(t);if(vk)t='KEY '+vk[1]+';';else if(/^key\s+\S/i.test(t)&&!t.endsWith(';'))t+=';'}   /* VOICE.KEY("…") as in the Snark Editor; a key line is never talk — it must not go to the LLM */
   if(!t.endsWith(';')){talk(t);return}
-  const r=answer(t.replace(/;+$/,'').trim());line(/^key\s+(?!off)/i.test(t)?'KEY •••;':t,r.text,r.kind);if(/^key\s/i.test(t))hist.pop()}};
+  const r=answer(t.replace(/;+$/,'').trim());line(/^key\s+(?!off)/i.test(t)?'KEY •••;':t,r.text,r.kind);if(/^key\s/i.test(t)){hist.pop();hi=hist.length}}};
 function answer(t){const w=t.toUpperCase().replace(/\s+/g,' ');
   if(w==='HELP')return{text:'HELP; CLEAR; SIZE; DAY; NIGHT; HIDE; KEY <გასაღები>; KEY OFF; MODEL <სახელი>; '+(window.SNARK_SCENE&&SNARK_SCENE.help?SNARK_SCENE.help(false):'')+' — ბრძანება მთავრდება ;-ით, დანარჩენი საუბარია',kind:'ok'};
   if(w==='KEY OFF'){try{localStorage.removeItem(KEYN)}catch(e){}return{text:'გასაღები წაიშალა',kind:'ok'}}
@@ -134,7 +135,7 @@ function send(){window.SNARK.exec(cmd.value);cmd.value='';cmd.focus()}
 $('bEnter').addEventListener('click',send);
 cmd.addEventListener('keydown',e=>{
   if(e.key==='Enter'){e.preventDefault();send()}
-  else if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);cmd.value=hist[hi]}
+  else if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,Math.min(hi,hist.length)-1);cmd.value=hist[hi]??''}
   else if(e.key==='ArrowDown'&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||''}
   else if(e.key==='Escape'&&size){size=2;nextSize()}});
 field.addEventListener('click',e=>{if((e.target===field||e.target.closest('#lines'))&&!getSelection().toString())cmd.focus()});   /* after the button is let go: a dragged selection stays, to copy */
