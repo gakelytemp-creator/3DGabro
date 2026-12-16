@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SNARK Release 50</title>
+<title>SNARK Release 58</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -266,7 +266,7 @@ cmd.focus();
 }
 </script>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js","three-bvh-csg":"https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js"}}</script>
 <script type="module">
 /* ---------- Snark_relis_01: the LightWave Modeler 5.x screen, built as objects of the scene ----------
    Everything on the screen is drawn by WebGL: the four views are cameras on the world (their grids are world lines,
@@ -274,6 +274,7 @@ cmd.focus();
    pixels). A click on a button goes into the terminal as a command line, so mouse, text and voice meet in one place. */
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const canvas=document.getElementById('scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.autoClear=false;
@@ -376,7 +377,7 @@ function layout(){
   el(0,0,W,27,drawFill,{bg:C.bar});el(0,H-26,W,26+RAIL,drawFill,{bg:C.bar});el(0,27,129,H-53,drawFill,{bg:C.col});el(128,27,3,H-53,drawFill,{bg:'#7a7a7a'});
   /* left column, as on the sample */
   /* left column: File on top, a small gap, then Create, then Size (how big a new shape is born), then the rest */
-  const L=tabOn==='Modify'?MODCOL:tabOn==='Material'?MATCOL:tabOn==='Display'?DISPCOL:[['File',C.green,{drop:1}],0,'half',['h','Create'],['Box',C.beige,{key:'X',cmd:'OBJECT.ADD.CUBE'}],['Ball',C.beige,{key:'O',cmd:'OBJECT.ADD.SPHERE'}],['Disc',C.beige,{cmd:'OBJECT.ADD.CYLINDER'}],
+  const L=tabOn==='Smoothing'?SMCOL:tabOn==='Modify'?MODCOL:tabOn==='Material'?MATCOL:tabOn==='Display'?DISPCOL:[['File',C.green,{drop:1}],0,'half',['h','Create'],['Box',C.beige,{key:'X',cmd:'OBJECT.ADD.CUBE'}],['Ball',C.beige,{key:'O',cmd:'OBJECT.ADD.SPHERE'}],['Disc',C.beige,{cmd:'OBJECT.ADD.CYLINDER'}],
     /* no Cone: a cylinder with one end brought to 0 will be the cone (when ends can be picked) */['Sketch',C.beige,{key:'`'}],['Text',C.beige,{key:'W'}],['Pen',C.beige,{}],0,
     ['h','Create Size'],['size'],'gap',['h','Object Size'],['num','X','sx'],['num','Y','sy'],['num','Z','sz'],['h','Center'],['num','X','cx'],['num','Y','cy'],['num','Z','cz'],0,
     ['tog','Collision','collide'],['gztog'],['marks'],0,
@@ -394,7 +395,10 @@ function layout(){
     if(it[0]==='size'){el(4,y,17,21,drawArrow,{dir:-1,act:'arrow',key2:'size'});SIZEBOX=el(22,y,85,21,drawValue,{label:EDIT.on&&EDIT.field==='size'?EDIT.text:fmm(GS.size),edit:EDIT.on&&EDIT.field==='size',sel:EDIT.on&&EDIT.field==='size'&&EDIT.sel,act:'edit',field:'size'});
       el(108,y,17,21,drawArrow,{dir:1,act:'arrow',key2:'size'});bot=y+21;y+=22;continue}
     if(it[0]==='pick'){const t=pickLabel(it[1]);el(4,y,121,21,drawBtn,{label:t.label,bg:t.open?'#b4b4a8':C.beige,drop:1,act:'popup',pop:it[1],off:!t.can});bot=y+21;y+=22;continue}   /* opens the list */
-    if(it[0]==='mod'){const c=it[2];el(4,y,121,21,drawBtn,{label:it[1],key:c==='delete'?'Del':it[3],bg:C.beige,act:'modcmd',cmd2:c,off:c==='merge'?!(isMerged()||(!modeOn&&[...SEL].filter(b=>!HELPER(b)).length>=2)):c==='delete'?!OBJ.length:(c==='align'||c==='attach')?!(modeOn==='Faces'&&FSEL.size>=2):c==='extrude'?!canExtrude():c==='lathe'?!canLathe():(c==='mirror'||c==='knife')?!canFence(c.toUpperCase()):true,on:(c==='mirror'||c==='knife')&&FT.mode===c.toUpperCase()||c==='lathe'&&LATHE.on||c==='merge'&&isMerged()});bot=y+21;y+=22;continue}   /* Extrude, Lathe, Mirror, Knife: places kept, not working yet */
+    if(it[0]==='axes'){for(let i=0;i<3;i++)el(4+i*41,y,39,21,drawBtn,{label:'XYZ'[i],bg:C.beige,on:TR[it[1]+'k']===i,act:'traxis',tool:it[1],k:i});bot=y+21;y+=22;continue}
+    if(it[0]==='tnum'){if(it[2]==='sp')sizeCheck();const f='T:'+it[2],ed=EDIT.on&&EDIT.field===f,v=TR[it[2]],txt=it[2]==='fr'?fmm(featR()):it[2]==='sp'?+v.toFixed(3)+'%':it[2][1]==='n'?String(Math.round(v)):it[2]==='rd'?+v.toFixed(3)+'°':fmm(v);
+      el(4,y,26,21,drawHead,{label:it[1],lx:3});el(31,y,94,21,drawValue,{label:ed?EDIT.text:txt,edit:ed,sel:ed&&EDIT.sel,act:'edit',field:f});bot=y+21;y+=22;continue}   /* × = how many in all (1 = just move / turn) */
+    if(it[0]==='mod'){const c=it[2];el(4,y,121,21,drawBtn,{label:it[1],key:c==='delete'?'Del':it[3],bg:C.beige,act:'modcmd',cmd2:c,off:c==='fillet'||c==='chamfer'?!featEdges().length:c==='move'||c==='rotate'?!CUR():c==='size'?!(TR.size||(!modeOn&&[...SEL].some(b=>!HELPER(b)))):c==='merge'?!(isMerged()||(!modeOn&&[...SEL].filter(b=>!HELPER(b)).length>=2)):c==='delete'?!OBJ.length:(c==='align'||c==='attach')?!(modeOn==='Faces'&&FSEL.size>=2):c==='extrude'?!canExtrude():c==='lathe'?!canLathe():(c==='mirror'||c==='knife')?!canFence(c.toUpperCase()):true,on:(c==='mirror'||c==='knife')&&FT.mode===c.toUpperCase()||c==='lathe'&&LATHE.on||c==='merge'&&isMerged()||c==='size'&&TR.size||(c==='fillet'||c==='chamfer')&&featAll(c==='fillet'?'F':'C')});bot=y+21;y+=22;continue}   /* Extrude, Lathe, Mirror, Knife: places kept, not working yet */
     if(it==='bottom'){y=H-107-10-43;top=null;continue}   /* just above the Position box */   /* what follows sits at the foot of the column */
     if(it[0]==='cmd'){el(4,y,121,21,drawBtn,{label:it[1],bg:C.beige,act:'matcmd',cmd2:it[2],off:!lookTargets().length});bot=y+21;y+=22;continue}
     if(it[0]==='lnum'){const f=it[2],ed=EDIT.on&&(EDIT.field===f||FGRP.has(f)&&FGRP.has(EDIT.field)),has=lookTargets().length>0,v=has?fieldValue(f):null;
@@ -410,7 +414,7 @@ function layout(){
   el(2,H-107,125,78,drawInset,{bg:'#a0a0a0'});POSBOX=el(4,H-105,121,74,drawPos,{});
   if(POP)drawPopup();
   /* tabs */
-  const T=[['Objects',80],['Modify',74],['Multiply',81],['Material',82],['Tools',66],['Display',84]];let x=133;
+  const T=[['Objects',80],['Modify',74],['Smoothing',92],['Material',82],['Tools',66],['Display',84]];let x=133;
   T.forEach(([n,w],i)=>{const m=el(x,2,w+14,24,drawTab,{label:n,on:n===tabOn,act:n,group:'tab'});m.renderOrder=n===tabOn?50:20-i;x+=w});   /* each tab's slant lies over the next one; the chosen tab on top */
   /* layers and Layout, top right */
   let lx=W-168;for(let k=1;k<=10;k++){el(lx,3,16,20,drawLayer,{act:'Layer '+k,layer:true,k});lx+=16+(k===5?4:0)}
@@ -494,7 +498,8 @@ const FINISH=[['As cast',12.5,.9],['Sawn',25,.9],['Sandblasted',3.2,.85],['Mille
   ['Anodized',0.8,.35],['Painted',null,.45],['Powder coated',null,.6],['3D printed (FDM)',12.5,.8]];   /* name, Ra µm (typical), how rough it looks */
 const PALETTE=['#f2f2f2','#b0b0b0','#606060','#202020','#c83c3c','#e07a2c','#e8c832','#6aa84f','#2f8f6f','#3a7bd5','#2a4b8f','#7b4bb5','#c25b9a','#8b5a2b','#d9c3a0','#9ec9e0'];
 var DISPCOL=[['File',C.green,{drop:1}],0,'half',['h','Reflections'],['tog','Room','envOn'],['tog','Camera mirror','camOn'],['tog','Each other','interOn'],0];
-var MODCOL=[['File',C.green,{drop:1}],0,'half',['h','Align'],['mod','Align faces','align'],['mod','Attach faces','attach'],0,['h','Body'],['mod','Merge','merge'],0,['h','Tools'],['mod','Extrude','extrude','E'],['mod','Lathe','lathe','L'],['mod','Mirror','mirror','V'],['mod','Knife','knife','K'],0,'bottom',['h','Remove'],['mod','Delete','delete'],0];
+var SMCOL=[['File',C.green,{drop:1}],0,'half',['h','Round edges'],['mod','Fillet','fillet'],['mod','Chamfer','chamfer'],['tnum','mm','fr'],0];
+var MODCOL=[['File',C.green,{drop:1}],0,'half',['h','Transform Array'],['mod','Move','move'],['axes','m'],['tnum','mm','md'],['tnum','×','mn'],['mod','Rotate','rotate'],['axes','r'],['tnum','°','rd'],['tnum','×','rn'],['mod','Size','size'],['tnum','%','sp'],0,['h','Align'],['mod','Align faces','align'],['mod','Attach faces','attach'],0,['h','Body'],['mod','Merge','merge'],0,['h','Tools'],['mod','Extrude','extrude','E'],['mod','Lathe','lathe','L'],['mod','Mirror','mirror','V'],['mod','Knife','knife','K'],0,'bottom',['h','Remove'],['mod','Delete','delete'],0];
 var MATCOL=[['File',C.green,{drop:1}],0,'half',['h','Material'],['pick','mat'],['cmd','Open','matOpen'],0,['h','Surface'],['pick','fin'],['lnum','Ra µm','S:ra'],0,
   ['h','Look'],['color'],['lnum','Diffuse','L:diffuse'],['lnum','Specular','L:specular'],['lnum','Gloss','L:gloss'],['lnum','Reflect','L:reflect'],['cmd','Open look','lookOpen'],0,
   ['h','Measure'],['meas','Volume'],['meas','Area'],['meas','ρ g/cm³'],['meas','Mass'],0];
@@ -526,7 +531,7 @@ function meshArea(g,gi){const P=g.attributes.position,I=g.index,gr=gi==null?{sta
   for(let i=gr.start;i<gr.start+gr.count;i+=3){const ix=k=>I?I.getX(i+k):i+k;a.fromBufferAttribute(P,ix(0));b.fromBufferAttribute(P,ix(1));c.fromBufferAttribute(P,ix(2));A+=b.sub(a).cross(c.sub(a)).length()/2}return A}
 function meshVol(g){const P=g.attributes.position,I=g.index,n=I?I.count:P.count;let V=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
   for(let i=0;i<n;i+=3){const ix=k=>I?I.getX(i+k):i+k;a.fromBufferAttribute(P,ix(0));b.fromBufferAttribute(P,ix(1));c.fromBufferAttribute(P,ix(2));V+=a.dot(b.clone().cross(c))/6}return Math.abs(V)}
-function volOf(b){const [sx,sy,sz]=b.size;if(b.kind==='REVOLVE'){if(b.circ)return 2*Math.PI*b.circ.r0*Math.PI*b.circ.rad**2;const R=b.prof;let s=0;for(let i=0;i<R.length;i++){const [x0,y0]=R[i],[x1,y1]=R[(i+1)%R.length];s+=(x0+x1)*(x0*y1-x1*y0)}return Math.abs(2*Math.PI*s/6)}   /* Pappus */
+function volOf(b){const [sx,sy,sz]=b.size;if(hasFeat(b)&&b.solid&&b.solid.geometry.userData.feat)return meshVol(b.solid.geometry);if(b.kind==='REVOLVE'){if(b.circ)return 2*Math.PI*b.circ.r0*Math.PI*b.circ.rad**2;const R=b.prof;let s=0;for(let i=0;i<R.length;i++){const [x0,y0]=R[i],[x1,y1]=R[(i+1)%R.length];s+=(x0+x1)*(x0*y1-x1*y0)}return Math.abs(2*Math.PI*s/6)}   /* Pappus */
 if(FLAT.has(b.kind))return 0;if(b.kind==='CUBE')return b.dv?meshVol(b.solid.geometry):sx*sy*sz;if(b.kind==='CYLINDER')return Math.PI*sx*sx/4*sy;return Math.PI*sx*sx*sx/6}
 function faceArea(b,fi){const [sx,sy,sz]=b.size;if(b.kind==='REVOLVE'){if(b.circ)return 4*Math.PI*Math.PI*b.circ.r0*b.circ.rad;const R=b.prof,[r,h]=R[fi],[r2,h2]=R[(fi+1)%R.length];return Math.PI*(r+r2)*Math.hypot(r2-r,h2-h)}if(b.kind==='DISK')return Math.PI*sx*sx/4;if(b.kind==='PLANE'){const W=ptsW(b),N=[0,0,0];for(let j=0;j<W.length;j++){const a=W[j],c=W[(j+1)%W.length];N[0]+=(a[1]-c[1])*(a[2]+c[2]);N[1]+=(a[2]-c[2])*(a[0]+c[0]);N[2]+=(a[0]-c[0])*(a[1]+c[1])}return Math.hypot(...N)/2}if(FLAT.has(b.kind))return 0;if(b.kind==='SPHERE')return Math.PI*sx*sx;
   if(b.kind==='CYLINDER'){if(fi<2)return Math.PI*sx*sx/4;return b.sh?meshArea(b.solid.geometry,0):Math.PI*sx*sy}
@@ -592,7 +597,7 @@ function selBox(){const L=selInfo();if(!L.length)return null;const lo=[1/0,1/0,1
   for(const it of L)for(const q of it.pts)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],q[k]);hi[k]=Math.max(hi[k],q[k])}
   return {c:lo.map((v,k)=>(v+hi[k])/2),s:lo.map((v,k)=>hi[k]-v),items:L}}
 const CUR=()=>selBox();
-function fieldValue(f){if(f==='size')return GS.size;if(f.startsWith('L:'))return lookOwn(f.slice(2));if(f==='S:ra')return surfOwn('ra');const B=selBox();if(!B)return null;const k='xyz'.indexOf(f[1]);return f[0]==='s'?B.s[k]:B.c[k]}
+function fieldValue(f){if(f==='size')return GS.size;if(f==='T:fr')return featR();if(f.startsWith('T:'))return TR[f.slice(2)];if(f.startsWith('L:'))return lookOwn(f.slice(2));if(f==='S:ra')return surfOwn('ra');const B=selBox();if(!B)return null;const k='xyz'.indexOf(f[1]);return f[0]==='s'?B.s[k]:B.c[k]}
 function transformSel(B,k,T,scale,f){   /* T: the new value of a coordinate along axis k; returns false (and changes nothing) if it cannot stay exact */
   const bad=m=>{SNARK.note&&SNARK.note(m,'er');return false};
   const plan=[];
@@ -624,6 +629,9 @@ function transformSel(B,k,T,scale,f){   /* T: the new value of a coordinate alon
     if(now.length){for(const x of was){x.b.size=x.size;x.b.pos=x.pos;for(const key of ['dv','sh'])if(x[key])x.b[key]=x[key];else delete x.b[key]}collided(w.b,now);return false}}}
   for(const [b] of plan)drawObj(b);return true}
 function setField(f,v,quiet){if(f==='size'){if(v>0)GS.size=+v.toFixed(3);return true}
+  if(f==='T:fr'){if(v!=null&&Number.isFinite(v)&&v>=0)featSetR(+v);return true}
+  if(f==='T:sp'){if(v!=null&&Number.isFinite(v))sizePercent(+v);return true}
+  if(f.startsWith('T:')){const k=f.slice(2);if(v==null||!Number.isFinite(v))return true;TR[k]=k[1]==='n'?Math.max(1,Math.min(1000,Math.round(v))):+v.toFixed(6);return true}
   if(f.startsWith('L:'))return setLook('look',f.slice(2),v==null?null:Math.max(0,Math.min(f==='L:diffuse'||f==='L:specular'?200:100,+v.toFixed(2))));
   if(f==='S:ra')return setLook('surf','ra',v==null?null:Math.max(0,+v.toFixed(3)));
   const B=selBox();if(!B)return false;const k='xyz'.indexOf(f[1]);v=+v.toFixed(3);let ok;
@@ -705,7 +713,7 @@ const PAD={Numpad5:-1,Numpad7:0,Numpad9:1,Numpad1:2,Numpad3:3};
 function editDone(ok){const v=parseFloat(EDIT.text.replace(',','.')),mf=EDIT.field.startsWith('L:')||EDIT.field==='S:ra';
   if(ok&&mf){const L=FGRP.has(EDIT.field)&&FGRP.size>1?[...FGRP]:[EDIT.field];for(const f of L){if(EDIT.text.trim()==='')setField(f,null);else if(Number.isFinite(v))setField(f,v)}}   /* empty = open again */
   else if(ok&&Number.isFinite(v)&&FGRP.has(EDIT.field)&&FGRP.size>1){remember();for(const f of FGRP)setField(f,v)}   /* one number into all the fields taken together */
-  else if(ok&&Number.isFinite(v)&&Math.abs(v-(fieldValue(EDIT.field)??NaN))>1e-9){if(EDIT.field!=='size')remember();if(!setField(EDIT.field,v)&&EDIT.field!=='size')UNDO.pop()}EDIT.on=false;EDIT.text='';window.SNARK_EDITING=false;layout()}
+  else if(ok&&Number.isFinite(v)&&Math.abs(v-(fieldValue(EDIT.field)??NaN))>1e-9){const nh=EDIT.field==='size'||EDIT.field.startsWith('T:');if(!nh)remember();if(!setField(EDIT.field,v)&&!nh)UNDO.pop()}EDIT.on=false;EDIT.text='';window.SNARK_EDITING=false;layout()}
 /* in a field: the click takes the whole number (blue). Typing replaces it, ← → put the caret at its end, Backspace rubs out,
    Ctrl+A takes all again, Ctrl+C copies, Ctrl+X cuts, Ctrl+V puts in what was copied (here or anywhere else). */
 addEventListener('keydown',e=>{if(!EDIT.on)return;
@@ -769,6 +777,8 @@ function capC(b,end){const o=shOf(b)[end];return [b.pos[0]+o[0],b.pos[1]+(end===
 function cylGeo(r,h,ob,ot,open){const g=new THREE.CylinderGeometry(r,r,h,128,1,!!open),P=g.attributes.position;   /* leaning: each height level shifted between the two ends */
   if(ob[0]||ob[1]||ot[0]||ot[1]){for(let i=0;i<P.count;i++){const t=h>0?(P.getY(i)+h/2)/h:.5;P.setX(i,P.getX(i)+ob[0]+(ot[0]-ob[0])*t);P.setZ(i,P.getZ(i)-(ob[1]+(ot[1]-ob[1])*t))}g.computeVertexNormals()}return g}
 function outline(d,view){
+  if(hasFeat(d)&&d.kind==='CUBE')return featCubeLines(d);
+  if(hasFeat(d)){const g=picture(d);if(g&&g.userData.feat){const E=new THREE.EdgesGeometry(g,25),P=E.attributes.position,out=[];for(let i=0;i<P.count;i++)out.push(new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i)));E.dispose();g.dispose();return out}}
   if(d.kind==='FENCE'){const W=d.size[0]/2,c=[[-W,-W],[W,-W],[W,W],[-W,W]],P=[];for(let i=0;i<4;i++){const a=c[i],q=c[(i+1)%4];P.push(new THREE.Vector3(a[0],0,a[1]),new THREE.Vector3(q[0],0,q[1]))}P.push(new THREE.Vector3(-W,0,0),new THREE.Vector3(W,0,0),new THREE.Vector3(0,0,-W),new THREE.Vector3(0,0,W));return P}
   if(d.kind==='AXIS'){const L=d.size[1]/2;return [new THREE.Vector3(0,-L,0),new THREE.Vector3(0,L,0),...turnSign()]}
   if(d.kind==='REVOLVE'){const P=[],R=revPts(d),n=R.length,V=(r,h,t)=>new THREE.Vector3(r*Math.cos(t),h,-r*Math.sin(t));
@@ -797,6 +807,7 @@ function outline(d,view){
   else circ(sx/2);
   return P}
 function picture(d){const [sx,sy]=d.size;
+  if(hasFeat(d)){const g=d.kind==='CUBE'?featCube(d):featCyl(d);if(g)return g}
   if(d.kind==='FENCE')return new THREE.PlaneGeometry(Math.max(sx,1e-6),Math.max(sx,1e-6)).rotateX(-Math.PI/2);
   if(d.kind==='AXIS')return new THREE.CylinderGeometry(0.8,0.8,Math.max(sy,1e-6),8);
   if(d.kind==='REVOLVE'){const R=revPts(d);return new THREE.LatheGeometry([...R,R[0]].map(([r,h])=>new THREE.Vector2(Math.max(r,0),h)),128)}
@@ -829,6 +840,68 @@ const revRing=(b,r,h)=>Array.from({length:97},(_,i)=>revW(b,r,h,i/96*Math.PI*2))
 const ptsW=b=>b.pts.map(p=>rotLW(b,[b.pos[0]+p[0],b.pos[1]+p[1],b.pos[2]+p[2]]));
 const ringW=b=>{const r=b.size[0]/2;return Array.from({length:129},(_,i)=>{const t=i/128*Math.PI*2;return rotLW(b,[b.pos[0]+r*Math.cos(t),b.pos[1],b.pos[2]+r*Math.sin(t)])})};
 const extOf=P=>[0,1,2].map(a=>Math.max(...P.map(p=>p[a]))-Math.min(...P.map(p=>p[a])));
+/* ---------- Smoothing: an edge of a box or a rim of a cylinder rounded (Fillet) or bevelled (Chamfer) by r mm.
+   The description keeps it exactly: feat = {edge number: {t:'F'|'C', r}}; the picture is made from it — a cylinder by
+   turning its exact profile, a box by taking exact cutters off it (CSG). A corner where three rounded edges meet is a
+   ball. ---------- */
+let CSGL=null;const FCACHE=new Map();
+import('three-bvh-csg').then(m=>{CSGL=m;FCACHE.clear();for(const b of OBJ)if(hasFeat(b))drawObj(b);showLayers();render()}).catch(e=>console.warn('CSG',e));
+const hasFeat=d=>!!d.feat&&Object.keys(d.feat).length>0&&((d.kind==='CUBE'&&!d.dv)||(d.kind==='CYLINDER'&&!d.sh));
+function flipWinding(g){for(const n of ['position','normal','uv']){const A=g.attributes[n];if(!A)continue;const k=A.itemSize,a=A.array;for(let t=0;t<A.count;t+=3)for(let j=0;j<k;j++){const x=a[(t+1)*k+j];a[(t+1)*k+j]=a[(t+2)*k+j];a[(t+2)*k+j]=x}}return g}
+function featCyl(d){const key='Y'+JSON.stringify([d.size,d.feat]);if(FCACHE.has(key))return FCACHE.get(key).clone();
+  const R=d.size[0]/2,h=d.size[1]/2,P=[],ft=d.feat[0],fb=d.feat[1],arc=(cx,cy,r,a0,a1)=>{for(let i=0;i<=16;i++){const t=a0+(a1-a0)*i/16;P.push(new THREE.Vector2(cx+r*Math.cos(t),cy+r*Math.sin(t)))}};
+  P.push(new THREE.Vector2(0,-h));if(fb){const r=fb.r;if(fb.t==='F')arc(R-r,-h+r,r,-Math.PI/2,0);else P.push(new THREE.Vector2(R-r,-h),new THREE.Vector2(R,-h+r))}else P.push(new THREE.Vector2(R,-h));
+  if(ft){const r=ft.r;if(ft.t==='F')arc(R-r,h-r,r,0,Math.PI/2);else P.push(new THREE.Vector2(R,h-r),new THREE.Vector2(R-r,h))}else P.push(new THREE.Vector2(R,h));P.push(new THREE.Vector2(0,h));
+  const g=toCreasedNormals(new THREE.LatheGeometry(P,128),Math.PI/6);g.userData.feat=true;FCACHE.set(key,g);return g.clone()}
+/* the lines of a rounded box: the boundaries of its six flat faces. Each face is its rectangle, pulled in by r along
+   every side whose edge is rounded, and with each corner cut as the edge standing there across it is rounded (an arc)
+   or bevelled (a straight cut). Exact, from the description. */
+function featCubeLines(d){const H=d.size.map(v=>v/2),S=i=>[(i&1)?1:-1,(i&2)?1:-1,(i&4)?-1:1],F=d.feat,P=[];
+  const edgeAt=(a,sg)=>CUBE_EDGES.findIndex(([i,j])=>Math.log2(j-i)===a&&[0,1,2].every(o=>o===a||S(i)[o]===sg[o]));
+  const fr=(a,sg)=>{const f=F[edgeAt(a,sg)];return f||null};
+  for(let k=0;k<3;k++)for(const sk of [-1,1]){const [bA,cA]=[0,1,2].filter(x=>x!==k),Hu=H[bA],Hv=H[cA];
+    const at=(u,v)=>{const x=[0,0,0];x[k]=sk*H[k];x[bA]=u;x[cA]=v;return new THREE.Vector3(...x)};
+    const sideStrip=(axisAlong,otherAxis,os)=>{const sg=[0,0,0];sg[k]=sk;sg[otherAxis]=os;const f=fr(axisAlong,sg);return f?f.r:0};
+    /* corners in turn: (−,−) (+,−) (+,+) (−,+); a = distance from the side we come along, b = from the side we leave by */
+    const C=[{su:-1,sv:-1,inc:'L',out:'B'},{su:1,sv:-1,inc:'B',out:'R'},{su:1,sv:1,inc:'R',out:'T'},{su:-1,sv:1,inc:'T',out:'L'}];
+    const strip={L:sideStrip(cA,bA,-1),R:sideStrip(cA,bA,1),B:sideStrip(bA,cA,-1),T:sideStrip(bA,cA,1)};
+    const map={L:(a,b,c)=>c.inc==='L'?[-Hu+a,-Hv+b]:[-Hu+b,Hv-a],B:(a,b)=>[Hu-b,-Hv+a],R:(a,b)=>[Hu-a,Hv-b],T:(a,b)=>[-Hu+b,Hv-a]};
+    const loop=[];for(const c of C){const s1=strip[c.inc],s2=strip[c.out],sg=[0,0,0];sg[bA]=c.su;sg[cA]=c.sv;const f=fr(k,sg),pt=(a,b)=>{const [u,v]=map[c.inc](a,b,c);loop.push(at(u,v))};
+      if(f&&f.t==='F'){const r=f.r,t1=2*Math.PI-Math.acos(Math.max(-1,Math.min(1,(s1-r)/r))),t2=Math.PI-Math.asin(Math.max(-1,Math.min(1,(s2-r)/r)));
+        if(t1<t2-1e-9){for(let n=0;n<=16;n++){const t=t1+(t2-t1)*n/16;pt(r+r*Math.cos(t),r+r*Math.sin(t))}}else pt(s1,s2)}
+      else if(f&&f.t==='C'&&s1+s2<f.r-1e-9){pt(s1,f.r-s1);pt(f.r-s2,s2)}else pt(s1,s2)}
+    for(let n=0;n<loop.length;n++){const a=loop[n],b=loop[(n+1)%loop.length];if(a.distanceTo(b)>1e-9)P.push(a,b)}}
+  return P}
+function featCube(d){if(!CSGL)return null;const key='C'+JSON.stringify([d.size,d.feat]);if(FCACHE.has(key))return FCACHE.get(key).clone();
+  const H=d.size.map(v=>v/2),e=Math.max(...d.size)*0.02+0.05,S=i=>[(i&1)?1:-1,(i&2)?1:-1,(i&4)?-1:1],ev=new CSGL.Evaluator();ev.attributes=['position','normal'];ev.useGroups=false;   /* in three's axes: LightWave +Z is -z */
+  const brush=g=>{const b=new CSGL.Brush(g);b.updateMatrixWorld();return b};let res=brush(new THREE.BoxGeometry(d.size[0],d.size[1],d.size[2]));
+  const ball={};for(let c=0;c<8;c++){const L=CUBE_EDGES.map((ed,i)=>[ed,i]).filter(([ed])=>ed.includes(c)).map(([,i])=>d.feat[i]);if(L.every(f=>f&&f.t==='F'))ball[c]=Math.min(...L.map(f=>f.r))}   /* three rounded edges: a ball corner */
+  const U=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+  for(const k in d.feat){const f=d.feat[k],[i,j]=CUBE_EDGES[+k],a=Math.log2(j-i),[bA,cA]=[0,1,2].filter(x=>x!==a),s=S(i),sb=s[bA],sc=s[cA],Hb=H[bA],Hc=H[cA],r=f.r;
+    const ti=S(i)[a]*H[a],tj=S(j)[a]*H[a],A=ti+Math.sign(ti)*e,B=tj+Math.sign(tj)*e,lo=Math.min(A,B),hi=Math.max(A,B);
+    const V=(u,v)=>new THREE.Vector2(u,v),pts=[V(sb*(Hb+e),sc*(Hc+e))];
+    if(f.t==='C')pts.push(V(sb*(Hb+e),sc*(Hc-r-e)),V(sb*(Hb-r-e),sc*(Hc+e)));
+    else{pts.push(V(sb*(Hb+e),sc*(Hc-r)));for(let n=0;n<=24;n++){const t=n/24*Math.PI/2;pts.push(V(sb*(Hb-r+r*Math.cos(t)),sc*(Hc-r+r*Math.sin(t))))}pts.push(V(sb*(Hb-r),sc*(Hc+e)))}
+    const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts),{depth:hi-lo,bevelEnabled:false,curveSegments:1});g.translate(0,0,lo);
+    const M=new THREE.Matrix4().makeBasis(U[bA],U[cA],U[a]);g.applyMatrix4(M);if(M.determinant()<0)flipWinding(g);g.computeVertexNormals();
+    res=ev.evaluate(res,brush(g),CSGL.SUBTRACTION)}
+  for(const c in ball){const r=ball[c],s=S(+c),dl=r*1e-3,bx=new THREE.BoxGeometry(r+e+dl,r+e+dl,r+e+dl);bx.translate(...[0,1,2].map(k=>s[k]*(H[k]-r/2+e/2-dl/2)));const sp=new THREE.SphereGeometry(r,48,24);sp.translate(...[0,1,2].map(k=>s[k]*(H[k]-r)));
+    const cut=ev.evaluate(brush(bx),brush(sp),CSGL.SUBTRACTION);res=ev.evaluate(res,cut,CSGL.SUBTRACTION)}
+  let g=res.geometry;g=toCreasedNormals(g,Math.PI/6);g.userData.feat=true;FCACHE.set(key,g);return g.clone()}
+/* the edges taken (Edges mode) that can be rounded: a box's edges (not bent), a cylinder's rims (not leaning) */
+function featEdges(){if(modeOn!=='Edges')return [];const out=[];for(const k of ESEL){const [n,i]=k.split('|'),b=OBJ.find(o=>o.name===n);if(!b)continue;if((b.kind==='CUBE'&&!b.dv)||(b.kind==='CYLINDER'&&!b.sh))out.push([b,+i])}return out}
+const featAll=t=>{const L=featEdges();return L.length>0&&L.every(([b,i])=>b.feat&&b.feat[i]&&b.feat[i].t===t)};
+function featR(){const L=featEdges().map(([b,i])=>b.feat&&b.feat[i]).filter(Boolean);if(L.length&&L.every(f=>Math.abs(f.r-L[0].r)<1e-9))return L[0].r;return TR.fr}
+function featOk(b,i,r){if(!(r>0))return 'ზომა 0-ზე მეტი უნდა იყოს';if(b.kind==='CUBE'){const [p,q]=CUBE_EDGES[i],a=Math.log2(q-p),o=[0,1,2].filter(x=>x!==a);if(r>Math.min(b.size[o[0]],b.size[o[1]])/2+1e-9)return b.name+': '+fmm(r)+' მეტია ნახევარ გვერდზე'}
+  else{const R=b.size[0]/2,other=b.feat&&b.feat[1-i]?b.feat[1-i].r:0;if(r>R+1e-9||r+other>b.size[1]+1e-9)return b.name+': '+fmm(r)+' არ ეტევა'}return null}
+function featApply(t){const L=featEdges();if(!L.length)return;const off=featAll(t),r=TR.fr,bad=m=>{SNARK.note&&SNARK.note((t==='F'?'Fillet':'Chamfer')+': '+m,'er')};
+  if(!off)for(const [b,i] of L){const w=featOk(b,i,(b.feat&&b.feat[i]&&b.feat[i].r)||r);if(w)return bad(w)}
+  remember();const touched=new Set();for(const [b,i] of L){if(off){if(b.feat){delete b.feat[i];if(!Object.keys(b.feat).length)delete b.feat}}else{b.feat=b.feat?{...b.feat}:{};b.feat[i]={t,r:(b.feat[i]&&b.feat[i].r)||r}}touched.add(b)}
+  for(const b of touched)drawObj(b);showLayers();subDraw();layout();render();SNARK.note&&SNARK.note((t==='F'?'Fillet':'Chamfer')+(off?': მოიხსნა':': '+L.length+' წიბო'),'ok')}
+function featSetR(v){const L=featEdges().filter(([b,i])=>b.feat&&b.feat[i]);if(!L.length){if(v>0)TR.fr=v;layout();return}
+  if(v>0)for(const [b,i] of L){const w=featOk(b,i,v);if(w){SNARK.note&&SNARK.note(w,'er');layout();return}}if(v>0)TR.fr=v;
+  remember();const touched=new Set();for(const [b,i] of L){b.feat={...b.feat};if(v>0)b.feat[i]={...b.feat[i],r:v};else delete b.feat[i];if(!Object.keys(b.feat).length)delete b.feat;touched.add(b)}
+  for(const b of touched)drawObj(b);showLayers();subDraw();layout();render();SNARK.note&&SNARK.note(v>0?'რადიუსი: '+fmm(v)+' ('+L.length+' წიბო)':'მოიხსნა ('+L.length+' წიბო)','ok')}
 const QI=new THREE.Quaternion();const qOf=b=>b.q?new THREE.Quaternion(...b.q):QI;
 const turned=b=>!!b.q&&b.kind!=='SPHERE';
 function rotLW(b,p){if(!turned(b))return p;const c=TV(b.pos),v=TV(p).sub(c).applyQuaternion(qOf(b)).add(c);return [v.x,v.y,-v.z]}       /* a point of the object, turned */
@@ -845,7 +918,8 @@ function drawObj(b){
   b.solid.position.copy(pos);b.solid.quaternion.copy(qOf(b));world.add(b.solid);   /* layer 0: the perspective */
   /* its edges, as in the SNARK editor: a cube's 12, a cylinder's two rims; a sphere has none */
   const E=[];const [sx,sy,sz]=b.size;
-  if(b.kind==='CUBE'){const C=cornersOf(b),P=[];for(const [i,j] of CUBE_EDGES)P.push(localOf(b,C[i]),localOf(b,C[j]));E.push(new THREE.BufferGeometry().setFromPoints(P))}
+  if(hasFeat(b))E.push(new THREE.BufferGeometry().setFromPoints(outline(b,'')));
+  else if(b.kind==='CUBE'){const C=cornersOf(b),P=[];for(const [i,j] of CUBE_EDGES)P.push(localOf(b,C[i]),localOf(b,C[j]));E.push(new THREE.BufferGeometry().setFromPoints(P))}
   else if(b.kind==='AXIS'){E.push(new THREE.BufferGeometry().setFromPoints(turnSign()))}
   else if(b.kind==='FENCE'){E.push(new THREE.BufferGeometry().setFromPoints(outline(b,'')))}
   else if(b.kind==='REVOLVE'&&b.prof){const P=[],N=256;for(const [r,h] of b.prof)if(r>1e-9)for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=(i+1)/N*Math.PI*2;P.push(new THREE.Vector3(r*Math.cos(t),h,-r*Math.sin(t)),new THREE.Vector3(r*Math.cos(u),h,-r*Math.sin(u)))}E.push(new THREE.BufferGeometry().setFromPoints(P))}   /* its edges: a ring at every corner of the profile (a torus, smooth all round, has none — as a sphere) */
@@ -863,9 +937,10 @@ function dropObj(b){if(b.rt){b.rt.dispose();world.remove(b.cc);b.rt=null}for(con
    foreground layer, each in its own place; with Collision on, a copy that would enter something goes to the next free
    layer (the flash and the knock, as at a birth). Undo / Redo step through whole states of the scene. */
 var CLIP=[];const UNDO=[],REDO=[];
-const XKEYS=['dv','sh','mat','look','surf','q','pts','body','prof','circ','tool'];const xOf=d=>{const o={};for(const k of XKEYS)if(d[k])o[k]=JSON.parse(JSON.stringify(d[k]));return o};
+const XKEYS=['dv','sh','mat','look','surf','q','pts','body','prof','circ','tool','feat'];const xOf=d=>{const o={};for(const k of XKEYS)if(d[k])o[k]=JSON.parse(JSON.stringify(d[k]));return o};
 const descOf=b=>({name:b.name,kind:b.kind,size:b.size.slice(),pos:b.pos.slice(),layer:b.layer,...xOf(b)});
-const stateNow=()=>({objs:OBJ.map(descOf),sel:[...SEL].map(b=>b.name),count:{...COUNT}});
+const liveHelper=b=>(typeof FT!=='undefined'&&b===FT.fence)||(typeof LATHE!=='undefined'&&b===LATHE.axis);
+const stateNow=()=>({objs:OBJ.filter(b=>!liveHelper(b)).map(descOf),sel:[...SEL].map(b=>b.name),count:{...COUNT}});
 /* ---------- Align: faces picked one after another (Shift). Every face picked before the last one is brought into the
    plane of the last one: its object moves, as a whole, straight along that plane's normal — size and shape stay exact.
    The faces must be flat and parallel (facing the same way or each other). Collision ON: no going into another. ---------- */
@@ -1019,11 +1094,12 @@ addEventListener('keydown',e=>{if(EDIT.on||window.SNARK_EDITING||e.ctrlKey||e.al
    fence goes and the button goes dark. Pressing the lit button again, or Esc, leaves the mode. */
 const FT={mode:null,src:[],fence:null};
 const canFence=t=>FT.mode===t||(!modeOn&&[...SEL].some(b=>!HELPER(b)));
-function fenceEnd(){if(FT.fence&&OBJ.includes(FT.fence))dropObj(FT.fence);FT.fence=null;FT.mode=null;FT.src=[];SEL.clear();showLayers();subDraw();gzPlace();layout();render()}
+function fenceEnd(){FT.arr=null;if(FT.fence&&OBJ.includes(FT.fence))dropObj(FT.fence);FT.fence=null;FT.mode=null;FT.src=[];SEL.clear();showLayers();subDraw();gzPlace();layout();render()}
 function fenceStart(tool){const bad=m=>{SNARK.note&&SNARK.note(tool+': '+m,'er')};
   if(FT.mode===tool){fenceEnd();SNARK.note&&SNARK.note(tool+': გამოირთო','er');return}
   if(FT.mode)fenceEnd();if(!canFence(tool))return bad('Objects რეჟიმში ჯერ მონიშნე, რაც '+(tool==='MIRROR'?'აირეკლოს':'გაიჭრას'));
   FT.src=[...SEL].filter(b=>!HELPER(b));FT.mode=tool;layout();render();SNARK.note&&SNARK.note(tool+': დააკლიკე ბრტყელ ხედში — სიბრტყე უახლოეს ღერძზე დადგება; მერე Enter (Esc ან ღილაკი — გამორთვა)','ok')}
+addEventListener('pointerdown',e=>{if(!FT.arr)return;e.preventDefault();e.stopImmediatePropagation();const n=FT.arr.n;fenceEnd();SNARK.note&&SNARK.note('Mirror: დასრულდა ('+n+' ასლი)','ok')},true);   /* after the first Enter: a click anywhere ends the mirror */
 canvas.addEventListener('pointerdown',e=>{if(!FT.mode||e.button!==0)return;const v=viewUnder(e);if(!v||v.persp||hit(e)||gzPick(e))return;e.preventDefault();e.stopImmediatePropagation();PK.on=false;
   const tool=FT.mode,src=FT.src.filter(b=>OBJ.includes(b));if(!src.length){fenceEnd();return}
   const [vx,vy,vw,vh]=v.rect,pt=new THREE.Vector3((e.clientX-vx)/vw*2-1,-((e.clientY-vy)/vh)*2+1,0).unproject(v.cam),P=[pt.x,pt.y,-pt.z];
@@ -1041,13 +1117,14 @@ function mirrorDesc(b,n,c){   /* an exact mirrored description of b through the 
   const n3=new THREE.Vector3(n[0],n[1],-n[2]),Rm=new THREE.Matrix4().set(1-2*n3.x*n3.x,-2*n3.x*n3.y,-2*n3.x*n3.z,0,-2*n3.y*n3.x,1-2*n3.y*n3.y,-2*n3.y*n3.z,0,-2*n3.z*n3.x,-2*n3.z*n3.y,1-2*n3.z*n3.z,0,0,0,0,1);
   const M=new THREE.Matrix4().makeRotationFromQuaternion(qOf(b)),S=new THREE.Matrix4().makeScale(-1,1,1),M2=Rm.clone().multiply(M).multiply(S),q=new THREE.Quaternion().setFromRotationMatrix(M2);   /* reflection × own flip across its local X = a turn */
   if(Math.abs(q.w)<1-1e-12)d.q=[q.x,q.y,q.z,q.w];else delete d.q;if(b.kind==='SPHERE'||b.kind==='POINT')delete d.q;
+  if(d.feat&&d.kind==='CUBE'){const F={};for(const k in d.feat){const [i,j]=CUBE_EDGES[+k],n=CUBE_EDGES.findIndex(([p,q])=>p===(i^1)&&q===(j^1)||p===(j^1)&&q===(i^1));F[n]=d.feat[k]}d.feat=F}
   if(d.dv){const o=d.dv.map(x=>x.slice());d.dv=o.map((_,j)=>{const s=o[j^1];return [-s[0],s[1],s[2]]})}   /* corners swap across X, their offsets flip */
   if(d.sh){d.sh={t:[-d.sh.t[0],d.sh.t[1]],b:[-d.sh.b[0],d.sh.b[1]]}}
   if(d.pts)d.pts=d.pts.map(p=>[-p[0],p[1],p[2]]);
   return d}
 function clipPoly(P,keep){const out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ka=keep(a),kb=keep(b);if(ka.in)out.push(a);if(ka.in!==kb.in){const t=ka.s/(ka.s-kb.s);out.push(a.map((v,k)=>v+(b[k]-v)*t))}}return out}
 function knifeDescs(b,n,c){   /* b cut by the plane: two exact descriptions, or a reason why not */
-  const E=1e-6,d0=descOf(b);delete d0.name;delete d0.body;
+  const E=1e-6,d0=descOf(b);delete d0.name;delete d0.body;delete d0.feat;   /* the pieces start sharp */
   if(b.kind==='PLANE'){const W=ptsW(b),A=clipPoly(W,p=>{const s=vdot(n,vsub(p,c));return {in:s<=0,s}}),B=clipPoly(W,p=>{const s=-vdot(n,vsub(p,c));return {in:s<=0,s}});
     if(A.length<3||B.length<3)return 'სიბრტყე არ კვეთს';return [A,B].map(Q=>{const m=[0,1,2].map(k=>Q.reduce((t,p)=>t+p[k],0)/Q.length),pts=Q.map(p=>p.map((v,k)=>+(v-m[k]).toFixed(6)));const x={...d0,pos:m,pts,size:extOf(pts)};delete x.q;return x})}
   const nl=dirLocal(b,n),cl=vsub(unrotLW(b,c),b.pos);
@@ -1068,7 +1145,13 @@ function knifeDescs(b,n,c){   /* b cut by the plane: two exact descriptions, or 
 function fenceGo(f){const tool=f.tool,bad=m=>{SNARK.note&&SNARK.note(tool+': '+m,'er');return false};
   let src=FT.src.filter(b=>OBJ.includes(b)&&!HELPER(b));if(!src.length)src=[...SEL].filter(b=>!HELPER(b));if(!src.length)return bad('არაფერია '+(tool==='MIRROR'?'ასარეკლი':'გასაჭრელი'));
   const c=f.pos.slice(),n=dirLW(f,[0,1,0]),nl=vlen(n),N=n.map(x=>x/nl);
-  dropObj(f);if(FT.fence===f)FT.fence=null;FT.mode=null;FT.src=[];   /* the job is done: the fence goes, the button goes dark */
+  if(tool==='MIRROR'&&FT.arr){remember();const made=[],st=FT.arr.step;   /* again: the last copies once more, one step further — an array */
+    for(const b of FT.arr.last.filter(o=>OBJ.includes(o))){const d=descOf(b);delete d.body;d.pos=d.pos.map((v,k)=>+(v+st[k]).toFixed(6));made.push(addObj(b.layer,{...d,name:b.kind+'_'+(++COUNT[b.kind])}))}
+    if(!made.length)return bad('არაფერია გასამრავლებელი');
+    if(GS.collide)for(const nb of made){const now=hitsOf(nb).filter(o=>!made.includes(o));if(now.length){restore(UNDO.pop());collided(nb,now);showLayers();layout();return bad(nb.name+' სხვა ობიექტში შევიდოდა')}}
+    FT.arr.last=made;FT.arr.n++;SEL.clear();for(const b of made)SEL.add(b);for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout();render();
+    SNARK.note&&SNARK.note('Mirror: '+FT.arr.n+'-ე ასლი · ბიჯი '+fmm(vlen(st))+' (Enter — კიდევ, კლიკი — დასრულება)','ok');return true}
+  dropObj(f);if(FT.fence===f)FT.fence=null;FT.mode=null;FT.src=[];FT.arr=null;   /* the job is done: the fence goes, the button goes dark (arrays: Transform Array) */
   if(tool==='MIRROR'){remember();const made=[];for(const b of src){const d=mirrorDesc(b,N,c);delete d.body;   /* the copy stands on its own; Merge joins it if wanted */const nb=addObj(b.layer,{...d,name:b.kind+'_'+(++COUNT[b.kind])});made.push(nb)}
     if(GS.collide)for(const nb of made){const now=hitsOf(nb).filter(o=>!made.includes(o));if(now.length){restore(UNDO.pop());collided(nb,now);showLayers();layout();return bad(nb.name+' სხვა ობიექტში შევიდოდა')}}
     SEL.clear();for(const b of made)SEL.add(b);SEL_LAST=made[0];for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout();render();
@@ -1082,8 +1165,54 @@ addEventListener('keydown',e=>{if(EDIT.on||window.SNARK_EDITING||e.ctrlKey||e.al
   if(e.key==='Escape'&&FT.mode){fenceEnd();SNARK.note&&SNARK.note('გამოირთო','er');return}
   if(e.key==='Enter'){const f=(FT.fence&&OBJ.includes(FT.fence))?FT.fence:[...SEL].find(b=>b.kind==='FENCE');if(f){e.preventDefault();fenceGo(f);return}}
   if(e.code==='KeyV'){e.preventDefault();fenceStart('MIRROR')}else if(e.code==='KeyK'){e.preventDefault();fenceStart('KNIFE')}});
+/* r: what is picked turns 90° clockwise as seen in the view under the mouse, about the axis coming out of that view,
+   round its own centre (the manipulator's); Shift+R: 45°. Works for groups, merged bodies, the fences and the axis too. */
+function quickTurn(deg){const v=viewUnder({clientX:MOUSE.x,clientY:MOUSE.y});if(!v){SNARK.note&&SNARK.note('R: მაუსი ხედზე დააყენე','er');return}const B=selBox();if(!B){SNARK.note&&SNARK.note('R: არაფერია მონიშნული','er');return}
+  const look=v.cam.getWorldDirection(new THREE.Vector3()).negate();let k=0,bd=-1;GZ.AX.forEach((a,i)=>{const d=Math.abs(a.dot(look));if(d>bd){bd=d;k=i}});   /* the world axis nearest to "out of the screen" */
+  const sg=Math.sign(GZ.AX[k].dot(look))||1;remember();if(!rotateSel(k,-deg*sg)){UNDO.pop();return}   /* clockwise as you look at it */
+  showLayers();subDraw();gzPlace();layout();render();SNARK.note&&SNARK.note('R: '+deg+'° '+'XYZ'[k]+' ღერძის გარშემო ('+v.name+')','ok')}
+addEventListener('keydown',e=>{if(e.code!=='KeyR'||e.ctrlKey||e.altKey||e.metaKey||EDIT.on||window.SNARK_EDITING)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;e.preventDefault();quickTurn(e.shiftKey?45:90)});
+/* ---------- Transform: Move (axis, mm, × how many in all: more than 1 leaves the original and lays copies one step
+   apart), Rotate (axis, degrees, ×: 1 turns what is picked round its own centre; more makes a ring of copies round that
+   world axis through 0 0 0 — 360° shares them out evenly, a smaller angle spans it end to end), Size (a mode: drag left /
+   right in any view, all picked grow or shrink together round their centre). ---------- */
+const TR={fr:5,mk:0,md:10,mn:1,rk:1,rd:360,rn:1,size:false,drag:null,sp:100,sbase:null};
+/* Size %: what is picked, as it was when picked, = 100 %. A number typed there scales it from that, round its centre;
+   picking something else, or changing it any other way, makes the new state 100 % again. */
+const sizeKey=()=>modeOn?'':[...SEL].filter(b=>!HELPER(b)).map(b=>b.name).sort().join(',');
+const sizeNow=()=>JSON.stringify([...SEL].filter(b=>!HELPER(b)).map(descOf));
+function sizeCheck(){if(!TR.sbase)return;if(TR.sbase.key!==sizeKey()||TR.sbase.last!==sizeNow()){TR.sbase=null;TR.sp=100}}
+function sizePercent(p){const bad=m=>{SNARK.note&&SNARK.note('Size: '+m,'er');return false};if(!(p>0))return bad('0-ზე მეტი უნდა იყოს');if(modeOn)return bad('Objects რეჟიმში');fixSel();
+  const L=[...SEL].filter(b=>!HELPER(b));if(!L.length)return bad('არაფერია მონიშნული');sizeCheck();
+  if(!TR.sbase)TR.sbase={key:sizeKey(),C:gzCentre()||selBox().c,L:L.map(b=>[b,descOf(b)]),last:''};const B=TR.sbase,f=p/100,keep=L.map(b=>[b,descOf(b)]);
+  remember();for(const [b,d] of B.L){const x=scaledDesc(d,f,B.C);for(const k in x)b[k]=x[k];drawObj(b)}
+  if(GS.collide){const mv=new Set(L);for(const b of L){const now=hitsOf(b).filter(o=>!mv.has(o));if(now.length){for(const [o,d] of keep){const x=scaledDesc(d,1,[0,0,0]);for(const k in x)o[k]=x[k];drawObj(o)}UNDO.pop();collided(b,now);B.last=sizeNow();showLayers();layout();return bad(b.name+' სხვა ობიექტში შევიდოდა')}}}
+  TR.sp=p;B.last=sizeNow();showLayers();subDraw();gzPlace();layout();render();SNARK.note&&SNARK.note('Size: '+p+'%','ok');return true}
+function copyRing(xf,n,label){   /* n-1 copies of what is picked, copy i placed by xf(desc,i) */
+  const bad=m=>{SNARK.note&&SNARK.note(label+': '+m,'er');return false};if(modeOn)return bad('მასივი — Objects რეჟიმში');fixSel();const src=[...SEL].filter(b=>!HELPER(b));if(!src.length)return bad('არაფერია მონიშნული');
+  remember();const made=[];for(let i=1;i<n;i++){const BM={};for(const b of src){const d=descOf(b);if(d.body)d.body=BM[d.body]||(BM[d.body]=newBody());   /* a copy of a merged body is a body of its own */xf(d,i,b);made.push(addObj(b.layer,{...d,name:b.kind+'_'+(++COUNT[b.kind])}))}}
+  if(GS.collide)for(const nb of made){const now=hitsOf(nb).filter(o=>!made.includes(o));if(now.length){restore(UNDO.pop());collided(nb,now);showLayers();layout();return bad(nb.name+' სხვა ობიექტში შევიდოდა')}}
+  for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();subDraw();gzPlace();layout();render();SNARK.note&&SNARK.note(label+': '+made.length+' ასლი','ok');return true}
+function trMove(){const k=TR.mk,d=TR.md,n=Math.max(1,Math.round(TR.mn)),f='c'+'xyz'[k];if(!CUR())return;
+  if(n>1)return copyRing((x,i)=>{x.pos=x.pos.slice();x.pos[k]=+(x.pos[k]+d*i).toFixed(6)},n,'Move');
+  remember();if(!setField(f,fieldValue(f)+d,true)){UNDO.pop();return}showLayers();subDraw();gzPlace();layout();render();SNARK.note&&SNARK.note('Move: '+'XYZ'[k]+' '+fmm(d),'ok')}
+function trRotate(){const k=TR.rk,a=TR.rd,n=Math.max(1,Math.round(TR.rn));if(!CUR())return;
+  if(n>1){const st=Math.abs(a)>=360-1e-9?a/n:a/(n-1);return copyRing((x,i,b)=>{const dq=new THREE.Quaternion().setFromAxisAngle(GZ.AX[k],THREE.MathUtils.degToRad(st*i)),v=TV(x.pos).applyQuaternion(dq);x.pos=[+v.x.toFixed(6),+v.y.toFixed(6),+(-v.z).toFixed(6)];
+    if(!((b.kind==='SPHERE'||b.kind==='POINT')&&!b.q)){const q=dq.clone().multiply(qOf(b));x.q=[q.x,q.y,q.z,q.w]}},n,'Rotate ('+n+' × '+(+st.toFixed(3))+'°)')}
+  remember();if(!rotateSel(k,a)){UNDO.pop();return}showLayers();subDraw();gzPlace();layout();render();SNARK.note&&SNARK.note('Rotate: '+'XYZ'[k]+' '+a+'°','ok')}
+function trSizeToggle(){TR.size=!TR.size;TR.drag=null;layout();render();SNARK.note&&SNARK.note(TR.size?'Size: გაწიე მაუსი მარჯვნივ / მარცხნივ ნებისმიერ ხედში (ღილაკი ან Esc — გამორთვა)':'Size: გამოირთო',TR.size?'ok':'er')}
+function scaledDesc(d,f,C){const x={size:d.size.map(v=>v*f),pos:d.pos.map((v,k)=>C[k]+(v-C[k])*f)};if(d.dv)x.dv=d.dv.map(p=>p.map(v=>v*f));if(d.sh)x.sh={t:d.sh.t.map(v=>v*f),b:d.sh.b.map(v=>v*f)};
+  if(d.pts)x.pts=d.pts.map(p=>p.map(v=>v*f));if(d.prof)x.prof=d.prof.map(p=>p.map(v=>v*f));if(d.circ)x.circ={r0:d.circ.r0*f,h0:d.circ.h0*f,rad:d.circ.rad*f};return x}
+canvas.addEventListener('pointerdown',e=>{if(!TR.size||e.button!==0||modeOn)return;const v=viewUnder(e);if(!v||hit(e)||gzPick(e))return;fixSel();const L=[...SEL].filter(b=>!HELPER(b));if(!L.length)return;
+  e.preventDefault();e.stopImmediatePropagation();PK.on=false;remember();TR.drag={x:e.clientX,C:gzCentre()||selBox().c,L:L.map(b=>[b,descOf(b)]),f:1};canvas.setPointerCapture(e.pointerId)},true);
+canvas.addEventListener('pointermove',e=>{const D=TR.drag;if(!D)return;e.stopImmediatePropagation();const f=Math.exp((e.clientX-D.x)*0.006);
+  const apply=g=>{for(const [b,d] of D.L){const x=scaledDesc(d,g,D.C);for(const key in x)b[key]=x[key];drawObj(b)}};apply(f);
+  if(GS.collide){const mv=new Set(D.L.map(q=>q[0]));if(D.L.some(([b])=>hitsOf(b).some(o=>!mv.has(o)))){apply(D.f);colT=performance.now();return}}D.f=f;
+  showLayers();gzPlace();if(!D.raf)D.raf=requestAnimationFrame(()=>{D.raf=0;layout();render()})},true);
+addEventListener('pointerup',()=>{const D=TR.drag;if(!D)return;TR.drag=null;if(Math.abs(D.f-1)<1e-9)UNDO.pop();else SNARK.note&&SNARK.note('Size: × '+D.f.toFixed(4),'ok');showLayers();subDraw();gzPlace();layout();render()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&TR.size&&!EDIT.on){TR.size=false;TR.drag=null;layout();render();SNARK.note&&SNARK.note('Size: გამოირთო','er')}});
 function remember(){UNDO.push(stateNow());if(UNDO.length>200)UNDO.shift();REDO.length=0}
-function restore(st){for(const b of [...OBJ])dropObj(b);for(const d of st.objs)addObj(d.layer,{name:d.name,kind:d.kind,size:d.size,pos:d.pos,...xOf(d)});
+function restore(st){for(const b of [...OBJ])if(!liveHelper(b))dropObj(b);for(const d of st.objs)addObj(d.layer,{name:d.name,kind:d.kind,size:d.size,pos:d.pos,...xOf(d)});
   Object.assign(COUNT,st.count);SEL.clear();for(const n of st.sel){const b=OBJ.find(o=>o.name===n);if(b){SEL.add(b);SEL_LAST=b}}
   for(const S of [PSEL,ESEL,FSEL])for(const k of [...S])if(!OBJ.some(o=>o.name===k.split('|')[0]))S.delete(k);
   for(const m of els)if(m.userData.opt.layer)redraw(m);showLayers();gzPlace();layout()}
@@ -1203,7 +1332,16 @@ const OV=new THREE.Group();world.add(OV);
 const MARKTEX={};function markTex(k){if(MARKTEX[k])return MARKTEX[k];const cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');markShape(g,k,16,16,12,'#fff',6);
   const t=new THREE.CanvasTexture(cv);return MARKTEX[k]=t}
 function allLayers(o){o.layers.mask=0b1111;o.renderOrder=20;o.frustumCulled=false;return o}
-function subDraw(){for(const o of [...OV.children]){OV.remove(o);o.geometry.dispose();o.material.dispose()}if(!modeOn)return;
+/* a merged body, when picked: violet dashed lines from each piece's centre to the body's centre (of mass), a ring on each */
+const LINKC=0xa64dff;let RINGTEX=null;
+function ringTex(){if(RINGTEX)return RINGTEX;const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.strokeStyle='#a64dff';g.lineWidth=3;g.beginPath();g.arc(16,16,11,0,Math.PI*2);g.stroke();return RINGTEX=new THREE.CanvasTexture(c)}
+function pieceCentre(b){let c=b.pos.slice();if(b.kind==='CUBE'&&b.dv){const C=cornersOf(b);c=[0,1,2].map(a=>C.reduce((s,q)=>s+q[a],0)/8)}else if(b.kind==='CYLINDER'&&b.sh){const S=shOf(b);c=[b.pos[0]+(S.t[0]+S.b[0])/2,b.pos[1],b.pos[2]+(S.t[1]+S.b[1])/2]}return turned(b)?rotLW(b,c):c}
+function drawLinks(){if(modeOn)return;const bodies={};for(const b of SEL)if(b.body&&LAY.fg.has(b.layer))(bodies[b.body]=bodies[b.body]||[]).push(b);
+  for(const id in bodies){const L=bodies[id];if(L.length<2)continue;const C=L.map(pieceCentre),w=L.map(b=>volOf(b)*((b.mat&&b.mat.density)||1)),W=w.reduce((a,x)=>a+x,0);
+    const M=W>1e-12?[0,1,2].map(a=>C.reduce((s,c,i)=>s+c[a]*w[i],0)/W):[0,1,2].map(a=>C.reduce((s,c)=>s+c[a],0)/C.length),P=[];for(const c of C)P.push(TV(c),TV(M));
+    const ln=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineDashedMaterial({color:LINKC,dashSize:6/PXMM,gapSize:4/PXMM,depthTest:false,transparent:true}));ln.computeLineDistances();OV.add(allLayers(ln));ln.renderOrder=25;
+    const pts=new THREE.Points(new THREE.BufferGeometry().setFromPoints([...C.map(TV),TV(M)]),new THREE.PointsMaterial({size:14,sizeAttenuation:false,map:ringTex(),transparent:true,depthTest:false,alphaTest:.1}));OV.add(allLayers(pts));pts.renderOrder=26}}
+function subDraw(){for(const o of [...OV.children]){OV.remove(o);o.geometry.dispose();o.material.dispose()}drawLinks();if(!modeOn)return;
   const vis=OBJ.filter(b=>LAY.fg.has(b.layer));
   if(modeOn==='Points'){const A=[],B=[];for(const b of vis)partsOf(b).P.forEach((q,i)=>(PSEL.has(b.name+'|'+i)?B:A).push(TV(q)));   /* the marks keep their size on the screen */
     [[A,0x111111],[B,YELLOW]].forEach(([L,c])=>{if(L.length)OV.add(allLayers(new THREE.Points(new THREE.BufferGeometry().setFromPoints(L),new THREE.PointsMaterial({color:c,size:8,sizeAttenuation:false,map:markTex(GS.mark),transparent:true,alphaTest:.3,depthTest:false}))))})}
@@ -1444,11 +1582,12 @@ addEventListener('pointerup',e=>{const m=pressed;pressed=null;if(!m)return;
   if(m.userData.opt.down){m.userData.opt.down=false;redraw(m)}
   if(hit(e)===m&&m.userData.opt.act==='popup'){const o=m.userData.opt;POP=POP&&POP.kind===o.pop?null:{kind:o.pop,cat:null,item:null,y:m.userData.y};layout();render();return}
   if(hit(e)===m&&m.userData.opt.act==='popitem'){popPick(m.userData.opt.pv);render();return}
-  if(hit(e)===m&&m.userData.opt.act==='modcmd'){if(m.userData.opt.cmd2==='align')alignFaces();else if(m.userData.opt.cmd2==='attach')alignFaces('attach');else if(m.userData.opt.cmd2==='extrude')extrude();else if(m.userData.opt.cmd2==='lathe')latheStart();else if(m.userData.opt.cmd2==='mirror')fenceStart('MIRROR');else if(m.userData.opt.cmd2==='knife')fenceStart('KNIFE');else if(m.userData.opt.cmd2==='merge'){if(isMerged())splitSel();else joinSel()}else if(m.userData.opt.cmd2==='delete')deleteSel();return}
+  if(hit(e)===m&&m.userData.opt.act==='traxis'){TR[m.userData.opt.tool+'k']=m.userData.opt.k;layout();render();return}
+  if(hit(e)===m&&m.userData.opt.act==='modcmd'){if(m.userData.opt.cmd2==='fillet'||m.userData.opt.cmd2==='chamfer'){featApply(m.userData.opt.cmd2==='fillet'?'F':'C');return}if(m.userData.opt.cmd2==='move'){trMove();return}if(m.userData.opt.cmd2==='rotate'){trRotate();return}if(m.userData.opt.cmd2==='size'){trSizeToggle();return}if(m.userData.opt.cmd2==='align')alignFaces();else if(m.userData.opt.cmd2==='attach')alignFaces('attach');else if(m.userData.opt.cmd2==='extrude')extrude();else if(m.userData.opt.cmd2==='lathe')latheStart();else if(m.userData.opt.cmd2==='mirror')fenceStart('MIRROR');else if(m.userData.opt.cmd2==='knife')fenceStart('KNIFE');else if(m.userData.opt.cmd2==='merge'){if(isMerged())splitSel();else joinSel()}else if(m.userData.opt.cmd2==='delete')deleteSel();return}
   if(hit(e)===m&&m.userData.opt.act==='matcmd'){const c=m.userData.opt.cmd2;remember();for(const b of owners()){if(c==='matOpen')delete b.mat;else{delete b.look}tidy(b);paint(b)}
     if(c==='lookOpen')for(const t of lookTargets()){if(t.b.look){if(t.fi==null)t.b.look.o={};else delete t.b.look.f[t.fi]}tidy(t.b);paint(t.b)}showLayers();layout();render();return}
   if(POP&&hit(e)===m){POP=null;layout()}
-  if(hit(e)===m&&m.userData.opt.act==='edit'){if(m.userData.opt.field!=='size'&&!CUR())return;EDIT.on=true;EDIT.field=m.userData.opt.field;{const fv=fieldValue(EDIT.field);EDIT.text=fv==null||isNaN(fv)?'':String(+fv.toFixed(3))}EDIT.sel=true;window.SNARK_EDITING=true;layout();return}
+  if(hit(e)===m&&m.userData.opt.act==='edit'){if(m.userData.opt.field!=='size'&&!m.userData.opt.field.startsWith('T:')&&!CUR())return;EDIT.on=true;EDIT.field=m.userData.opt.field;{const fv=fieldValue(EDIT.field);EDIT.text=fv==null||isNaN(fv)?'':String(+fv.toFixed(3))}EDIT.sel=true;window.SNARK_EDITING=true;layout();return}
   if(EDIT.on)editDone(false);
   if(hit(e)===m&&m.userData.opt.act==='mark'){GS.mark=m.userData.opt.mark;layout();subDraw();render();return}
   if(hit(e)===m&&m.userData.opt.act==='gztoggle'){GZ.show=!GZ.show;gzPlace();layout();render();return}
@@ -1485,7 +1624,7 @@ addEventListener('keydown',e=>{const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
   if(!selBox()){for(const b of OBJ){b.pos[ax[0]]+=dir[0]*st;b.pos[ax[1]]+=dir[1]*st;drawObj(b)}}   /* nothing picked: all of it */
   else for(let i=0;i<2;i++)if(dir[i]){const f='c'+'xyz'[ax[i]];if(!setField(f,fieldValue(f)+dir[i]*st,true)){UNDO.pop();break}}
   showLayers();gzPlace();layout();render()});
-window.SNARK_SCENE_EXTRA={overlaps,setField,SEL,extrude,gzPlace,fitViews,CEN,get PXMM(){return PXMM},rotateSel,gzAt:(kind,k,vi)=>{const v=views[vi];gzScaleFor(v);const o=GZ.targets.find(t=>t.userData.gz.kind===kind&&t.userData.gz.k===k),w=new THREE.Vector3();if(kind==='rot')GZ.group.localToWorld(w.set(0.509,0.509,0).applyQuaternion(o.quaternion));else o.getWorldPosition(w);const sc=gzScreen(w,v);return [sc.x,sc.y]},FGRP,GZ};
+window.SNARK_SCENE_EXTRA={quickTurn,overlaps,setField,SEL,extrude,gzPlace,fitViews,CEN,get PXMM(){return PXMM},rotateSel,gzAt:(kind,k,vi)=>{const v=views[vi];gzScaleFor(v);const o=GZ.targets.find(t=>t.userData.gz.kind===kind&&t.userData.gz.k===k),w=new THREE.Vector3();if(kind==='rot')GZ.group.localToWorld(w.set(0.509,0.509,0).applyQuaternion(o.quaternion));else o.getWorldPosition(w);const sc=gzScreen(w,v);return [sc.x,sc.y]},FGRP,GZ};
 window.SNARK_SCENE={renderer,world,ui,views,render,layout,LAY,OBJ,GS,snap,cmd:sceneCmd,GZ,PSEL,ESEL,FSEL,partsOf};
 }
 </script>
