@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snark2D 10</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
+<meta name="claude:search" content="SNARK Release 00: an empty full-screen 3D work area with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
+<style>
+/* VOICE: a quiet workshop instrument, nothing decorative.
+   IDEA: the whole screen is the 3D work area; the only HTML is the terminal, built like a small ESP32 board plugged into a metal rail.
+   PICTURE: the terminal itself (after the author's TERMINAL.png sample).
+   COLOUR and TYPE: steel-grey rail, dark navy field, blue Enter key, teal board screen; monospace for commands.
+   LAYOUT: empty scene full screen · terminal fixed to the bottom edge. */
+:root{--rail:#c0c0c0;--field:#0b101d;--fieldline:#2c5fa8;--key:#2a54df;--text:#d7e3f4;--dim:#6f7f98;--caret:#2fd06a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a3a3a;}
+:root.day body{background:#b4b4b4}
+body{font:14px/1.4 Consolas,'DejaVu Sans Mono','Courier New',monospace}
+#scene{position:fixed;inset:0;display:block;width:100vw;height:100vh}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<style>
+/* ---------- the terminal: a thin metal rail along the bottom edge ---------- */
+:root{--railA:#d2d2d2;--railB:#a9a9a9;--field:#0b101d;--fieldline:#2c5fa8;--text:#d7e3f4;--ok:#2fd06a;--err:#ff6b6b;--ai:#5aa9ff;--lh:20px}
+:root.day{--railA:#e4e4e4;--railB:#c4c4c4;--field:#f6f8fb;--fieldline:#8fb0de;--text:#16202e;--ok:#14883c;--err:#c62828;--ai:#1565d8}
+#term{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:flex-end;gap:2px;padding:1px;transition:transform .117s linear}
+/* the metal rail stays 46 px high; when the terminal grows, only the field grows upwards */
+#term::before{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(var(--railA),var(--railB));box-shadow:0 -1px 0 rgba(0,0,0,.35)}
+#term.hidden{transform:translateY(100%)}
+
+/* the ESP32-like board: tiny screen + three buttons (size · day/night · hide) */
+.board{position:relative;flex:none;width:122px;height:44px;display:flex;gap:2px;padding:2px;border-radius:4px;background:linear-gradient(90deg,#0c0c0d,#1b1c1f 60%,#0c0c0d);box-shadow:inset 0 0 0 1px #2c2d31}
+.board::before,.board::after{content:"";position:absolute;right:2px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#0c0c0d 1.3px,#e2c25a 1.7px,#9b7a1f 2.9px)}
+.board::before{top:1px}.board::after{bottom:1px}
+.oled{flex:1;overflow:hidden;border-radius:5px;border:1px solid #000;background:linear-gradient(160deg,#1d3e74,#245a8e 55%,#2c6f8e);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 5px;padding:2px 6px;color:#fff;font:700 9px/1.1 Arial,sans-serif}
+.oled svg{width:16px;height:20px;align-self:center}
+.oled{position:relative}.oled .lvl{position:absolute;left:5px;right:5px;bottom:2px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.oled .lvl i{display:block;height:100%;width:0;background:#9dff7a;transition:width .08s linear}.oled.rec .lvl i{background:#ff5a5a}
+.oled{color:#fff}.oled svg{color:#fff}.oled.rec svg{color:#ff5a5a;animation:pulse .6s ease-in-out infinite alternate}
+.oled svg.spin{animation:spin .8s linear infinite}
+.oled svg .w1{animation:wave .5s ease-in-out infinite alternate}.oled svg .w2{animation:wave .5s .25s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{to{opacity:.35}}@keyframes wave{from{opacity:.15}to{opacity:1}}
+.ln .wait::after{content:"";display:inline-block;width:3ch;text-align:left;animation:dots 1s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+.oled .st{align-self:center;white-space:nowrap;display:flex;flex-direction:column}
+.oled .st b{font-size:11px}.oled.on .st b{color:#9dff7a}.oled.no .st b{color:#ff8f8f}.oled .st i{font-style:normal;font-weight:400;font-size:8px;opacity:.85}
+.side{flex:none;width:28px;margin-right:-2px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:1px 0}
+.btn{position:relative;width:17px;height:10px;padding:0;border:0;border-radius:1px;cursor:pointer;background:linear-gradient(#f4f4f4,#b9b9b9 55%,#8e8e8e);box-shadow:0 0 0 1px #2a2a2a;display:block}
+.btn::before{content:"";position:absolute;left:1.5px;right:1.5px;top:3px;height:4px;background:radial-gradient(ellipse 1.6px 2px at 1.6px 50%,#222 90%,transparent),radial-gradient(ellipse 1.6px 2px at calc(100% - 1.6px) 50%,#222 90%,transparent)}
+.btn::after{content:"";position:absolute;left:4px;right:4px;top:2px;bottom:2px;border-radius:2px;background:linear-gradient(#3a3b3f,#111214);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.btn[aria-pressed=true]::after{background:linear-gradient(#ffd45a,#d98f00)}
+.btn.dn{width:28px;height:22px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,#9a9a9a,#f1f1f1 40%,#c9c9c9 70%,#8a8a8a);box-shadow:0 0 0 1px #1c1c1c,inset 0 0 0 1.5px #b0b0b0;font-size:10px;line-height:22px;color:#222;text-align:center}
+.btn.dn::before{left:auto;right:1px;top:4px;bottom:4px;width:3px;height:auto;border-radius:2px;background:#151515}
+.btn.dn::after{display:none}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid #6fb0ff;outline-offset:1px}
+
+/* the field: lines scroll up, the input is always the last line */
+.field{flex:1;align-self:stretch;overflow:auto;display:flex;flex-direction:column;padding:1px 8px;background:var(--field);border:1px solid var(--fieldline);border-radius:1px;color:var(--text);
+  font:14px/var(--lh) Consolas,'DejaVu Sans Mono','Courier New',monospace;height:calc(var(--lh)*2 + 4px);scrollbar-width:thin}
+#lines{margin-top:auto}
+#term:not(.third):not(.full) .field{overflow:hidden}  /* two lines: no scroll bar */
+#term.third .field{height:33vh}
+#term.full .field{height:calc(100vh - 2px)}
+.ln{white-space:pre-wrap;overflow-wrap:anywhere}
+.ln .ok{color:var(--ok)}.ln .er{color:var(--err)}.ln .ai{color:var(--ai)}
+.inrow{display:flex}
+.inrow span{flex:none;opacity:.6}
+.atts{display:none;gap:6px;padding:3px 0 2px 14px;flex:none}
+#term.hasatt .atts{display:flex}
+#term.hasatt:not(.third):not(.full) .field{height:calc(var(--lh)*2 + 4px + 50px)}   /* room for the squares */
+.att{position:relative;flex:none;width:44px;height:44px;border:1px solid var(--fieldline);border-radius:5px;overflow:hidden;background:#18223a;color:#cfe0ff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:10px/1.1 Arial,sans-serif}
+:root.day .att{background:#e3eaf5;color:#16202e}
+.att img{width:100%;height:100%;object-fit:cover;display:block}
+.att b{font-size:11px;margin-top:8px}.att i{font-style:normal;max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
+.att .x{position:absolute;top:2px;right:2px;width:14px;height:14px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font:bold 10px/14px Arial,sans-serif;text-align:center;cursor:pointer}
+.ln .th{display:inline-block;vertical-align:middle;height:18px;max-width:28px;margin-right:4px;border-radius:2px;object-fit:cover}
+.ln .fn{margin-right:6px;opacity:.75}
+.clip{flex:none;width:22px;height:var(--lh);padding:0;border:0;background:none;color:var(--text);opacity:.6;cursor:pointer}
+.clip:hover{opacity:1}.clip svg{width:15px;height:15px;display:block;margin:auto}
+#cmd{flex:1;height:var(--lh);padding:0 0 0 6px;border:0;outline:0;background:none;color:var(--text);caret-color:var(--ok);font:inherit}
+.enter{flex:none;width:60px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid #1b3db0;border-radius:2px;cursor:pointer;background:linear-gradient(#3a68ee,#2a54df)}
+.enter svg{display:block;width:24px;height:18px}
+.enter:active{transform:translateY(1px)}
+.enter:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+</style>
+<section id="term" aria-label="SNARK terminal">
+  <div class="board">
+    <div class="oled" id="oled" title="მიკროფონი">
+      <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span class="st"><b id="micState">MIC …</b></span><span class="lvl" aria-hidden="true"><i id="micLvl"></i></span>
+    </div>
+    <div class="side">
+      <button class="btn" id="bSize" title="ზედა: ტერმინალი — 1/3 ეკრანი, მერე მთელი ეკრანი, მერე ისევ 2 ხაზი"></button>
+      <button class="btn dn" id="bDay" title="შუა: დღე / ღამე">☾</button>
+      <button class="btn" id="bHide" title="ქვედა: ავტომატური დამალვა — სცენაზე დაჭერისას ტერმინალი ჩადის, ქვედა კიდეზე მაუსით ამოდის"></button>
+    </div>
+  </div>
+  <div class="field" id="field"><div id="lines"></div><div class="atts" id="atts"></div><div class="inrow"><span>&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="ბრძანება"><button class="clip" id="bClip" title="ფაილის მიმაგრება (სურათი, PDF, ტექსტი) — ან ჩასვი Ctrl+V-ით" aria-label="ფაილის მიმაგრება"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="file" id="fpick" multiple hidden></div></div>
+  <button class="enter" id="bEnter" aria-label="Enter"><svg viewBox="0 -1.5 26 20" aria-hidden="true"><path d="M22 2v8H6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5 5 10l5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id),term=$('term'),cmd=$('cmd'),lines=$('lines'),field=$('field');
+const hist=[];let hi=0,size=0,hidden=false;
+/* one written line: the command, then its result — ok green · error red · conversation blue */
+function line(text,res,kind){const d=document.createElement('div');d.className='ln';d.textContent='> '+text;
+  if(res){const r=document.createElement('span');r.className=kind;r.textContent='  '+res;d.appendChild(r)}lines.appendChild(d);field.scrollTop=field.scrollHeight}
+/* every command goes through one place; the SNARK core will be attached here later */
+/* a line that ends with ';' is a command; anything else is free talk with the LLM */
+window.SNARK={exec(t){t=t.trim();if(!t&&!ATT.length)return;if(t){hist.push(t);hi=hist.length}
+  if(!t.endsWith(';')){talk(t);return}
+  const r=answer(t.replace(/;+$/,'').trim());line(/^key\s+(?!off)/i.test(t)?'KEY •••;':t,r.text,r.kind);if(/^key\s/i.test(t))hist.pop()}};
+function answer(t){const w=t.toUpperCase().replace(/\s+/g,' ');
+  if(w==='HELP')return{text:'HELP; CLEAR; SIZE; DAY; NIGHT; HIDE; KEY <გასაღები>; KEY OFF; MODEL <სახელი>; '+(window.SNARK_SCENE&&SNARK_SCENE.help?SNARK_SCENE.help(false):'')+' — ბრძანება მთავრდება ;-ით, დანარჩენი საუბარია',kind:'ok'};
+  if(w==='KEY OFF'){try{localStorage.removeItem(KEYN)}catch(e){}return{text:'გასაღები წაიშალა',kind:'ok'}}
+  if(w.startsWith('KEY ')){try{localStorage.setItem(KEYN,t.slice(4).trim())}catch(e){return{text:'ვერ შევინახე',kind:'er'}}return{text:'ok — გასაღები მხოლოდ ამ ბრაუზერშია',kind:'ok'}}
+  if(w.startsWith('MODEL ')){try{localStorage.setItem(MODN,t.slice(6).trim())}catch(e){}return{text:'ok',kind:'ok'}}
+  if(w==='CLEAR'){lines.textContent='';return{text:'ok',kind:'ok'}}
+  if(w==='SIZE'){nextSize();return{text:'ok',kind:'ok'}}
+  if(w==='DAY'){setDay(true);return{text:'ok',kind:'ok'}}
+  if(w==='NIGHT'){setDay(false);return{text:'ok',kind:'ok'}}
+  if(w==='HIDE'){setAuto(true);setHidden(true);return{text:'ok',kind:'ok'}}
+  if(window.SNARK_SCENE&&SNARK_SCENE.cmd){const i=w.indexOf('('),hd=(i<0?w:w.slice(0,i)).replace(/\./g,' '),r=SNARK_SCENE.cmd((hd+(i<0?'':w.slice(i))).replace(/\s*\(\s*/,'(').replace(/\s+/g,' ').trim());if(r)return r}
+  return{text:'ბირთვი ჯერ არ არის მიერთებული',kind:'er'}}
+function send(){window.SNARK.exec(cmd.value);cmd.value='';cmd.focus()}
+$('bEnter').addEventListener('click',send);
+cmd.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();send()}
+  else if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);cmd.value=hist[hi]}
+  else if(e.key==='ArrowDown'&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||''}
+  else if(e.key==='Escape'&&size){size=2;nextSize()}});
+field.addEventListener('click',e=>{if((e.target===field||e.target.closest('#lines'))&&!getSelection().toString())cmd.focus()});   /* after the button is let go: a dragged selection stays, to copy */
+
+/* top button: 2 lines -> one third of the screen -> full screen -> 2 lines */
+function nextSize(){size=(size+1)%3;term.classList.toggle('third',size===1);term.classList.toggle('full',size===2);$('bSize').setAttribute('aria-pressed',String(size>0));field.scrollTop=field.scrollHeight;cmd.focus()}
+$('bSize').addEventListener('click',nextSize);
+
+/* bottom button: slide down out of sight (7 frames); the mouse at the bottom edge brings it back */
+let auto=false,hideT=0;
+function setHidden(v){clearTimeout(hideT);const ch=hidden!==v;hidden=v;term.classList.toggle('hidden',v);if(ch)window.dispatchEvent(new CustomEvent('snark-term',{detail:{hidden:v}}));if(!v)cmd.focus()}   /* the screen takes the terminal's place while it is away */
+function setAuto(v){auto=v;$('bHide').setAttribute('aria-pressed',String(v));if(!v)setHidden(false)}
+/* enlarged -> first press makes it two lines again; next press hides it (auto mode); pressed in auto mode -> auto off */
+$('bHide').addEventListener('click',()=>{if(size){size=2;nextSize()}else if(auto)setAuto(false);else{setAuto(true);setHidden(true)}});
+document.addEventListener('mousedown',e=>{if(!auto||term.contains(e.target))return;clearTimeout(hideT);hideT=setTimeout(()=>{if(document.activeElement!==cmd||!term.contains(document.activeElement))setHidden(true)},400)});
+document.addEventListener('mousemove',e=>{if(auto&&hidden&&e.clientY>=innerHeight-6)setHidden(false)});
+
+/* middle button: day / night for the terminal and the scene */
+function setDay(v){document.documentElement.classList.toggle('day',v);$('bDay').textContent=v?'☀':'☾';try{localStorage.setItem('snark-day',v?'1':'0')}catch(e){}window.dispatchEvent(new Event('snark-day'))}
+$('bDay').addEventListener('click',()=>setDay(!document.documentElement.classList.contains('day')));
+try{setDay(localStorage.getItem('snark-day')==='1')}catch(e){}
+/* microphone: is there one in the system? if yes, ask for permission at once — on screen and by voice */
+const MIC={has:false,perm:'?'};window.SNARK.mic=MIC;
+function note(t,kind){const d=document.createElement('div');d.className='ln';const r=document.createElement('span');r.className=kind;r.textContent=t;d.appendChild(r);lines.appendChild(d);field.scrollTop=field.scrollHeight}
+function micShow(t,cls){$('micState').textContent=t;$('oled').classList.toggle('on',cls==='on');$('oled').classList.toggle('no',cls==='no')}
+let spoken=false;
+function say(){ /* the browser lets a page speak only after the first click or key press */
+  if(spoken||!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();
+  const ka=vs.find(v=>/^ka/i.test(v.lang));
+  const u=new SpeechSynthesisUtterance(ka?'გთხოვთ, მისცეთ მიკროფონის ნებართვა.':'Please allow microphone access.');
+  if(ka){u.voice=ka;u.lang=ka.lang}else u.lang='en-US';
+  speechSynthesis.speak(u);spoken=true}
+function sayLater(){say();if(!spoken){const f=()=>{say();if(spoken){removeEventListener('pointerdown',f,true);removeEventListener('keydown',f,true)}};addEventListener('pointerdown',f,true);addEventListener('keydown',f,true)}}
+async function micCheck(first){
+  const md=navigator.mediaDevices;
+  if(!md||!md.enumerateDevices){MIC.has=false;micShow('NO MIC','no');if(first)note('მიკროფონი: ბრაუზერი მიკროფონს არ უშვებს (საჭიროა https)','er');return}
+  let devs=[];try{devs=await md.enumerateDevices()}catch(e){}
+  MIC.has=devs.some(d=>d.kind==='audioinput');
+  if(!MIC.has){micShow('NO MIC','no');if(first)note('მიკროფონი: სისტემაში მიკროფონი ვერ ვიპოვე','er');return}
+  let st='prompt';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}
+  if(st==='granted'){MIC.perm='granted';micShow('MIC OK','on');vOpen().catch(()=>{});return}
+  if(st==='denied'){MIC.perm='denied';micShow('MIC OFF','no');if(first)note('მიკროფონი: ნებართვა უარყოფილია — ჩართე ბრაუზერის მისამართის ზოლში','er');return}
+  if(!first)return;
+  micShow('MIC ?','');note('მიკროფონი: ნაპოვნია — გთხოვ, მისცე ნებართვა','ai');sayLater();
+  try{await vOpen();   /* the permission, and the microphone stays open: Space does not ask again. Nothing is kept or sent unless Space is held */
+    MIC.perm='granted';micShow('MIC OK','on');note('მიკროფონი: ნებართვა მიღებულია','ok')}
+  catch(e){MIC.perm='denied';micShow('MIC OFF','no');note('მიკროფონი: ნებართვა არ მოგვცა ('+e.name+')','er')}}
+
+/* ---------- free talk with the LLM (Gemini). The key is never in this file: KEY <key>; keeps it in this browser only ---------- */
+const KEYN='snark00.geminiKey',MODN='snark00.relisModel';
+const SYS0='შენ ხარ SNARK-ის ტერმინალის თანამოსაუბრე. SNARK არის 3D რედაქტორი, რომელიც ჯერ შენების პროცესშია: ეკრანი ერთი 3D სცენაა, ტერმინალი ერთადერთი HTML ინტერფეისია. '+
+ 'ტერმინალში ";"-ით დამთავრებული სტრიქონი ბრძანებაა და შენამდე არ მოდის; ყველაფერი, რაც შენთან მოდის, თავისუფალი საუბარია. '+
+ 'შენ რედაქტორს მართავ ბრძანებებით (სია ქვემოთაა). ჯერ მიხვდი, რას გთხოვენ: რედაქტორში მოქმედებას, კითხვას რედაქტორზე, თუ ზოგად რამეს. '+
+ 'მოქმედებისთვის დაწერე ბრძანებები commands-ში — მხოლოდ სიიდან, ზუსტად იმ ფორმით, ;-ის გარეშეც შეიძლება; ისინი მაშინვე შესრულდება თანმიმდევრობით და ერთი Undo ყველას ერთად დააბრუნებს. '+
+ 'ობიექტების სახელები აიღე სცენის აღწერიდან. „ეს“, „აი ეს“, „აქ“ — ის, რაზეც მაუსით დააწკაპუნა ან რაზეც მაუსი იდგა ამ სიტყვის თქმისას (ტელემეტრიაში დროა Space-ზე დაჭერიდან, აუდიოს დრო იგივეა); თუ ასეთი არაფერია — მონიშნული. '+
+ 'მხარეები LightWave-ის წესით: წინა=FRONT (−Z, Face ხედისკენ), უკანა=BACK (+Z), მარცხენა=LEFT (−X), მარჯვენა=RIGHT (+X), ზედა=TOP (+Y), ქვედა=BOTTOM (−Y). ზომები მმ-ში, კუთხეები გრადუსებში. '+
+ 'თუ ორაზროვანია — commands ცარიელი დატოვე და ერთი მოკლე კითხვა დასვი. Lathe, Mirror და Knife ხმით ჯერ არ კეთდება (მაუსის დაწკაპუნება სჭირდება) — თქვი, რომელ ღილაკს დააჭიროს. '+
+ 'ახალი ფიგურის შემოტანისას, თუ ზომა არ უთქვამს, ზომები არ ჩაწერო (OBJECT.ADD.CUBE) — მაშინ Create Size-ის ზომით შემოვა. მონიშვნის წესი: როცა რამე მონიშნულია, ახლის მოსანიშნად ან SELECT ADD/FACE ADD გამოიყენე, ან ჯერ DESELECT. '+
+ 'ზოგად კითხვაზე commands ცარიელია. ზოგად კითხვაზე უპასუხე როგორც ჩვეულებრივი ასისტენტი; რაც იცვლება (ამინდი, სიახლეები, ფასები, კურსები) — მოძებნე Google-ში და ნუ გამოიცნობ; თუ ადგილი საჭიროა და არ იციან, იკითხე. '+
+ 'შეიძლება მოგაწოდონ სურათი ან ფაილი — გამოიყენე პასუხში. reply-ში მოკლედ თქვი, რას აკეთებ ან რა იპოვე. '+
+ 'უპასუხე იმ ენაზე, რომელზეც მოგმართეს, მოკლედ და ზუსტად, ტერმინალის სტილში, მარკდაუნის გარეშე. თუ არ იცი, თქვი რომ არ იცი.';
+const UIMAP='ეკრანი: ზემოთ ჩანართები Objects, Modify, Smoothing, Material, Tools, Display; მარცხნივ არჩეული ჩანართის ღილაკების სვეტი; შუაში ოთხი ხედი — Top (ზემოდან), Perspective, Face (წინიდან), Left (გვერდიდან); ქვემოთ ზოლი — Points / Edges / Faces / Volume (რას ნიშნავს კლიკი), Grid, Quantize, Cut, Copy, Paste, Redo, Undo; ყველაზე ქვემოთ ტერმინალი, მარცხნივ მიკროფონის ღილაკი და მისი დონის ზოლი.\n'+
+ 'Objects: Create — Box (კლავიში X), Ball (O), Disc (ცილინდრი); Create Size — ახალი ფიგურის ზომა; Object Size X/Y/Z და Center X/Y/Z — მონიშნულის ზომა და ცენტრი (დააწკაპუნე ველზე და აკრიფე; Shift+დაწკაპუნება ველებს აერთიანებს; Center სათაურზე ორმაგი დაწკაპუნება — ცენტრი 0 0 0-ზე); Collision — შეჯახების შემოწმება; Manipulator.\n'+
+ 'Modify: Transform Array — Move, Rotate, Size (ასლების მწკრივი/რგოლი, ზომა %); Align faces, Attach faces (Faces რეჟიმში ორი გვერდი); Merge — ერთ სხეულად / დაშლა; Extrude (E), Lathe (L), Mirror (V), Knife (K) — Enter ასრულებს, Esc აუქმებს; Delete.\n'+
+ 'Smoothing: Fillet, Chamfer და mm ველი — Edges რეჟიმში მონიშნულ წიბოებზე. Tools: Boolean — Union, Subtract, Intersect (მონიშნული ობიექტი + მონიშნული ინსტრუმენტი; არაფერი ნადგურდება, ორივე რჩება ერთ სხეულად). Material, Display — მასალა და ხედის პარამეტრები.\n'+
+ 'მანიპულატორი (მარჯვენა კლიკი მონიშნულზე რთავს/თიშავს): ისრები — გადატანა ღერძზე; კვადრატები — ზომა (Shift — სამივე ერთად); რკალები — მობრუნება (Shift — 15°-ით); თეთრი ბურთი — თავისუფალი გადატანა, ორმაგი დაწკაპუნება — ობიექტი ⇄ ინსტრუმენტი; ნარინჯისფერი ისარი — Extrude; კლიკი სახელურზე — რიცხვის ველი; Alt გაწევისას — ასლი.\n'+
+ 'მონიშვნა: მარცხენა კლიკი; Shift+კლიკი — დამატება; კლიკი მონიშნულზე — მოხსნა; როცა რამე მონიშნულია, მოუნიშნავი Shift-ის გარეშე არ ინიშნება; პანელის ცარიელ ადგილზე ან ცარიელ ხედზე კლიკი — მოხსნა; ნაწილების რეჟიმში მარჯვენა ღილაკით შემოხაზვა; რუხი ხაზები — გადაბმები, არ ინიშნება.\n'+
+ 'კლავიშები: A — ყველაფერი ხედებში, Shift+A — მონიშნული; R / Shift+R — 90° / 45° ხედის ღერძზე; E, L, V, K; Delete; ისრები — ხედის გადაწევა, Alt+ისრები — მონიშნულის ჩოჩება; Numpad 5 / 7 / 9 / 1 / 3 — ერთი ხედი დიდად; Ctrl+C / X / V; Ctrl+Z / Ctrl+Y; Space — მიკროფონი (ტერმინალშიც, თუ ხაზი ცარიელია); მარჯვენა კლიკი ღილაკზე — მისი ახსნა. File, Sketch, Text, Pen ჯერ არ მუშაობს.';
+const TEACH0='\n\nსწავლება: თუ გთხოვენ აჩვენო ან ასწავლო, როგორ კეთდება რამე („მაჩვენე“, „როგორ ...“, „მასწავლე“), commands ცარიელი დატოვე და დაწერე steps: [{\"say\": რას აკეთებ — რომელ ღილაკს აჭერ ან რომელ კლავიშს, ერთი-ორი მოკლე წინადადება, მასწავლებელივით; \"cmd\": ერთი ბრძანება ან \"\"}, ...]. '+
+ 'ყოველ ნაბიჯზე შესაბამისი ღილაკი წითლად აციმციმდება, შენი სიტყვები გაისმის და მერე ბრძანება შესრულდება; ადამიანის ნებისმიერ მოქმედებაზე ჩვენება წყდება. reply — ერთი შესავალი წინადადება. ახლად შექმნილს მოიხსენიე LAST (ბოლო) და LAST2 (მის წინა). '+
+ 'ახალი ფიგურა სცენის შუაში ჩნდება; თუ შუა დაკავებულია და Collision ჩართულია, ის სხვა ფენაში გადადის — ამიტომ ერთმანეთში ჩასადგმელად ჯერ COLLISION OFF, ბოლოს COLLISION ON.\n'+
+ 'მაგალითი — „მაჩვენე ხვრელის ამოჭრა“: steps: [{\"say\":\"ჯერ ფირფიტა: Objects ჩანართში ვაჭერ Box-ს — ან კლავიში X.\",\"cmd\":\"OBJECT.ADD.CUBE(120,120,120)\"},{\"say\":\"გავაბრტყელოთ: Object Size-ში Y ავიღოთ 20 მილიმეტრი.\",\"cmd\":\"SIZE(*,20,*)\"},'+
+ '{\"say\":\"ცილინდრმა ფირფიტაში უნდა შევიდეს, ამიტომ Collision-ს ვთიშავ.\",\"cmd\":\"COLLISION OFF\"},{\"say\":\"ახლა ცილინდრი — ღილაკი Disc.\",\"cmd\":\"OBJECT.ADD.CYLINDER\"},{\"say\":\"დავავიწროოთ: დიამეტრი 30, და გავწელოთ სიმაღლეში — 60, რომ ფირფიტა გაჭრას.\",\"cmd\":\"SIZE(30,60,30)\"},'+
+ '{\"say\":\"ცილინდრს ინსტრუმენტად ვაქცევ — მანიპულატორის ცენტრის თეთრ ბურთზე ორმაგი დაწკაპუნებით; ნახევრად გამჭვირვალე გახდა.\",\"cmd\":\"TOOL\"},{\"say\":\"ვნიშნავ ორივეს — ფირფიტას და ინსტრუმენტს.\",\"cmd\":\"SELECT(LAST,LAST2)\"},'+
+ '{\"say\":\"Tools ჩანართში ვაჭერ Subtract-ს. ხვრელი მზადაა, ცილინდრი კი არ გამქრალა — სხეულშია და Merge-ით დაიშლება.\",\"cmd\":\"SUBTRACT\"},{\"say\":\"Collision-ს ისევ ვრთავ.\",\"cmd\":\"COLLISION ON\"}].\n'+
+ 'მაგალითი — „მაჩვენე წიბოს მომრგვალება“: steps: [{\"say\":\"ვიღებ კუბს — Box.\",\"cmd\":\"OBJECT.ADD.CUBE\"},{\"say\":\"ქვედა ზოლში Edges, ვნიშნავ ზედა წინა წიბოს.\",\"cmd\":\"EDGE(LAST,TOP,FRONT)\"},{\"say\":\"Shift-ით ვამატებ ზედა მარჯვენას.\",\"cmd\":\"EDGE ADD(LAST,TOP,RIGHT)\"},{\"say\":\"Smoothing ჩანართში mm ველში 5 და Fillet.\",\"cmd\":\"FILLET(5)\"}].';
+const SYS=()=>{const d=new Date();let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}const S=window.SNARK_SCENE;
+  return SYS0+' ახლა არის '+d.toLocaleString('ka-GE',{dateStyle:'full',timeStyle:'short'})+(tz?' (დროის ზონა '+tz+')':'')+'.'+'\n\nეკრანი და ღილაკები:\n'+UIMAP+TEACH0+(S&&S.help?'\n\nრედაქტორის ბრძანებები:\n'+S.help(true)+'\n\nსცენა ახლა:\n'+S.state():'')};
+const TSYS=()=>SYS()+'\n\nუპასუხე მხოლოდ ერთი JSON ობიექტით, სხვა ტექსტის გარეშე: {"reply": შენი პასუხი, "commands": [ბრძანებები, ან ცარიელი], "steps": [ჩვენების ნაბიჯები, ან ცარიელი]}.';
+/* the LLM's JSON, read leniently; plain text = only words */
+function readJ(txt){try{const m=/\{[\s\S]*\}/.exec(txt);const a=JSON.parse(m?m[0]:txt);return {heard:a.heard||'',reply:String(a.reply||''),commands:Array.isArray(a.commands)?a.commands.map(String):[],steps:Array.isArray(a.steps)?a.steps.filter(x=>x&&typeof x==='object'):[]}}catch(e){return {heard:'',reply:txt,commands:[],steps:[]}}}
+/* ---------- showing and explaining, as a teacher: a step = the button blinks red, the words are spoken, then the command.
+   Any action of the person (a click, a key, the wheel) stops it at once — the voice too. ---------- */
+const TEACH={tok:null};
+function teachStop(){const t=TEACH.tok;if(t){t.dead=true;TEACH.tok=null;for(const [k,f] of t.ls)removeEventListener(k,f,true);if(t.batch){t.batch=false;const S=window.SNARK_SCENE;S&&S.batch.end()}}   /* what was shown so far = one Undo, at once */if(V.src){try{V.src.stop()}catch(e){}V.src=null}const S=window.SNARK_SCENE;S&&S.flashOff&&S.flashOff();if(!V.rec)state(null)}
+function teachBegin(){teachStop();const tok={dead:false,ls:[]};TEACH.tok=tok;
+  setTimeout(()=>{if(tok.dead)return;const f=e=>{if(e.type==='keydown'&&(e.key==='Shift'||e.key==='Control'))return;
+    if(e.type!=='keydown'){const S=window.SNARK_SCENE,v=S&&S.views.find(v=>v.persp&&v.rect);if(v){const [x,y,w,h]=v.rect;if(e.clientX>=x&&e.clientX<x+w&&e.clientY>=y&&e.clientY<y+h&&e.target&&e.target.tagName==='CANVAS'){tok.persp=true;return}}}   /* turning or zooming the perspective: the show goes on */
+    teachStop()};for(const k of ['pointerdown','keydown','wheel']){addEventListener(k,f,true);tok.ls.push([k,f])}},350);return tok}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function runSteps(steps,intro){const tok=teachBegin(),S=window.SNARK_SCENE;if(S){S.batch.begin();tok.batch=true}
+  try{if(intro){note(intro,'ok');await speak(intro,tok)}
+    for(const st of steps){if(tok.dead)break;const c=String(st.cmd||'').trim().replace(/;+$/,'');if(c&&S)S.flashCmd(c);if(st.say){note('👉 '+st.say,'ok');await speak(String(st.say),tok)}if(tok.dead)break;
+      if(c){await wait(250);const r=answer(c);line(c+';',r.text,r.kind);if(r.kind==='er'){note('ჩვენება შეწყდა — '+c+': '+r.text,'er');break}S&&S.ensureVisible(!!tok.persp)}await wait(600)}}
+  finally{if(tok.batch){tok.batch=false;S&&S.batch.end()}if(TEACH.tok===tok)teachStop()}}
+/* a right click on a button: the teacher explains it (an action of the person stops it) */
+async function explain(I){const tok=teachBegin();state('think');
+  try{const q='ადამიანმა მარჯვენა ღილაკით დააწკაპუნა '+(I.head?'სათაურზე':'ღილაკზე')+' «'+I.label+'» (ჩანართი '+I.tab+(I.key?', კლავიში '+I.key:'')+(I.off?', ახლა არააქტიურია — თქვი, რატომ შეიძლება იყოს':'')+'). '+
+      'აუხსენი მასწავლებელივით: რას აკეთებს, როდის გამოიყენება, რა უნდა იყოს მონიშნული, მისი კლავიში თუ აქვს, და ერთი პატარა მაგალითი. 3–5 მოკლე წინადადება, უბრალო ტექსტი, JSON-ის გარეშე.';
+    const {txt}=await gemini([{role:'user',parts:[{text:q}]}]);if(tok.dead)return;note('ℹ '+I.label+': '+(txt||'—'),'ok');if(txt)await speak(txt,tok)}
+  catch(e){if(!tok.dead)note('ახსნა: '+e.message,'er')}finally{if(TEACH.tok===tok)teachStop()}}
+window.SNARK.explain=explain;window.SNARK.runSteps=runSteps;
+/* the commands written into the terminal one by one, as if typed; the first error stops the rest; all of them = one Undo */
+function runCmds(L){if(!L.length)return null;const S=window.SNARK_SCENE;S&&S.batch.begin();let bad=null;
+  try{for(let c of L){c=c.trim().replace(/;+$/,'');if(!c)continue;const r=answer(c);line(c+';',r.text,r.kind);if(r.kind==='er'){bad=c+': '+r.text;break}}}finally{S&&S.batch.end();S&&S.ensureVisible&&S.ensureVisible()}return bad}
+const SEARCH=[{google_search:{}}];   /* Gemini looks up what changes: weather, news */
+const chat=[];
+const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+async function gemini(contents,extra,model){
+  model=model||lsGet(MODN,'gemini-flash-latest');const key=lsGet(KEYN,'');
+  if(!key)throw Error('გასაღები არ არის — ჩაწერე: KEY შენი_გასაღები;');
+  const body=JSON.stringify(Object.assign({contents},extra||{system_instruction:{parts:[{text:SYS()}]},tools:SEARCH,generationConfig:{temperature:0.5}}));
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);
+  let r,d;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+    d=await r.json().catch(()=>({}))}catch(e){throw Error(e.name==='AbortError'?'45 წამში პასუხი არ მოვიდა':e.message)}finally{clearTimeout(to)}
+  if(!r.ok)throw Error((d.error&&d.error.message)||'HTTP '+r.status);
+  const c=d.candidates&&d.candidates[0];return {c,txt:c&&c.content&&c.content.parts?c.content.parts.map(x=>x.text||'').join('').trim():''}}
+/* the reply line: "> what was said" then, while the LLM thinks, three running dots */
+function askLine(t){const d=document.createElement('div');d.className='ln';d.textContent='> '+t;const r=document.createElement('span');r.className='ai wait';r.textContent='  ';d.appendChild(r);lines.appendChild(d);field.scrollTop=field.scrollHeight;return {d,r}}
+async function talk(t){
+  const at=attTake(),{d,r}=askLine(t);attShow(d,at);state('think');
+  chat.push({role:'user',parts:attParts(at).concat([{text:t||'(მიმაგრებული ფაილი)'}])});
+  try{const {c,txt}=await gemini(chat.slice(-20),{system_instruction:{parts:[{text:TSYS()}]},tools:SEARCH,generationConfig:{temperature:0.3}});if(!txt)throw Error('ცარიელი პასუხი'+(c&&c.finishReason?' ('+c.finishReason+')':''));
+    const a=readJ(txt);chat.push({role:'model',parts:[{text:JSON.stringify({reply:a.reply,commands:a.commands})}]});r.className='ai';r.textContent='  '+a.reply;
+    if(a.steps.length){runSteps(a.steps,'');return}const bad=runCmds(a.commands);if(bad)note('ვერ შესრულდა — '+bad,'er')}
+  catch(e){chat.pop();r.className='er';r.textContent='  '+e.message}
+  state(null);field.scrollTop=field.scrollHeight}
+window.SNARK.talk=talk;window.SNARK.note=note;
+/* ---------- files for the LLM: pasted (Ctrl+V in the terminal) or opened with the paper clip — straight from the computer, no extra page.
+   A square for each above the input line (a picture shows itself), × takes it away; they go with the next words or voice.
+   Pictures and PDF go as they are; text files as text. Later the library will be opened to the LLM the same way. */
+const ATT=[],ATT_MAX=15*1024*1024,ATT_IN=/^(image\/(png|jpeg|webp|heic|heif)|application\/pdf)$/,ATT_TXT=/\.(txt|md|csv|tsv|json|xml|html?|css|js|mjs|py|c|h|cpp|ino|gcode|nc|ngc|tap|svg|log|ini|cfg|yaml|yml)$/i;
+function attDraw(){const box=$('atts');box.textContent='';term.classList.toggle('hasatt',ATT.length>0);
+  ATT.forEach((a,i)=>{const s=document.createElement('div');s.className='att';s.title=a.name+' · '+(a.size/1024).toFixed(0)+' KB';
+    if(a.url){const im=document.createElement('img');im.src=a.url;im.alt=a.name;s.appendChild(im)}
+    else{const e=document.createElement('b');e.textContent=(/\.([^.]+)$/.exec(a.name)||[,'?'])[1].slice(0,4).toUpperCase();const n=document.createElement('i');n.textContent=a.name;s.append(e,n)}
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='მოხსნა';x.setAttribute('aria-label','მოხსნა: '+a.name);
+    x.addEventListener('click',ev=>{ev.stopPropagation();ATT.splice(i,1);attDraw();cmd.focus()});s.appendChild(x);box.appendChild(s)});field.scrollTop=field.scrollHeight}
+function attAdd(files){for(const f of files){const mime=f.type||'',name=f.name||'ფაილი';
+    if(f.size>ATT_MAX){note('ფაილი: '+name+' — 15 MB-ზე დიდია','er');continue}
+    const txt=!ATT_IN.test(mime)&&(mime.startsWith('text/')||ATT_TXT.test(name));
+    if(!txt&&!ATT_IN.test(mime)){note('ფაილი: '+name+' — ამ ტიპს ინტელექტი ვერ წაიკითხავს (სურათი, PDF ან ტექსტი)','er');continue}
+    const rd=new FileReader(),a={name,mime:txt?'text/plain':mime,size:f.size,url:mime.startsWith('image/')?URL.createObjectURL(f):null,data:null,text:null};
+    rd.onload=()=>{if(txt)a.text=String(rd.result).slice(0,200000);else a.data=String(rd.result).split(',')[1];attDraw()};rd.onerror=()=>note('ფაილი: '+name+' — ვერ წავიკითხე','er');
+    if(txt)rd.readAsText(f);else rd.readAsDataURL(f);ATT.push(a)}attDraw()}
+const attTake=()=>{const at=ATT.filter(a=>a.data||a.text!=null);ATT.length=0;attDraw();return at};
+const attParts=at=>at.map(a=>a.text!=null?{text:'ფაილი «'+a.name+'»:\n'+a.text}:{inlineData:{mimeType:a.mime,data:a.data}});
+function attShow(d,at){if(!at.length)return;const r=d.lastChild;for(const a of at){let e;if(a.url){e=document.createElement('img');e.className='th';e.src=a.url;e.alt=a.name}else{e=document.createElement('span');e.className='fn';e.textContent='['+a.name+']'}d.insertBefore(e,r)}}
+cmd.addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(!fs.length)return;e.preventDefault();attAdd(fs)});   /* text still pastes as text */
+$('bClip').addEventListener('click',()=>$('fpick').click());   /* the computer's own open-file window, at once */
+$('fpick').addEventListener('change',e=>{attAdd([...e.target.files]);e.target.value='';cmd.focus()});
+window.SNARK.attach=attAdd;
+
+/* ---------- the ESP32 screen: microphone · thinking · speaker ---------- */
+const ICON={
+  mic:'<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  think:'<svg class="spin" viewBox="0 0 20 24" aria-hidden="true"><circle cx="10" cy="12" r="7" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2.4"/><path d="M10 5a7 7 0 0 1 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  speak:'<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 9h4l5-4v14l-5-4H2z" fill="currentColor"/><path class="w1" d="M13.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="w2" d="M15.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'};
+let vst=null;
+function state(st){vst=st;const o=$('oled');o.querySelector('svg').outerHTML=ICON[st==='think'?'think':st==='speak'?'speak':'mic'];
+  o.classList.toggle('rec',st==='rec');
+  if(st==='rec')micShow('REC','no');else if(st==='think')micShow('…','');else if(st==='speak')micShow('SPEAK','on');
+  else micShow(MIC.perm==='granted'?'MIC OK':!MIC.has?'NO MIC':MIC.perm==='denied'?'MIC OFF':'MIC ?',MIC.perm==='granted'?'on':MIC.perm==='?'?'':'no')}
+
+/* ---------- voice: when the terminal line is NOT focused (a click on the scene or on this screen), hold Space and speak ---------- */
+const V={stream:null,ctx:null,buf:[],rec:false,t0:0,src:null,rate:48000};
+async function vOpen(){if(V.stream)return;const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  V.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+  V.ctx=ctx;if(ctx.state!=='running')await ctx.resume().catch(()=>{});V.rate=ctx.sampleRate;
+  const src=ctx.createMediaStreamSource(V.stream),node=ctx.createScriptProcessor(4096,1,1);
+  node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);if(V.rec)V.buf.push(new Float32Array(d));let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];
+    const db=20*Math.log10(Math.sqrt(q/d.length)+1e-9);$('micLvl').style.width=Math.max(0,Math.min(100,(db+60)/50*100)).toFixed(0)+'%'};   /* −60 dB … −10 dB */src.connect(node);node.connect(ctx.destination);
+  MIC.perm='granted';const go=()=>{if(V.ctx&&V.ctx.state!=='running')V.ctx.resume().catch(()=>{})};addEventListener('pointerdown',go,{once:true,capture:true});addEventListener('keydown',go,{once:true,capture:true})}   /* sound starts with the first touch of the page */
+function wav16(chunks,rate){let n=0;for(const c of chunks)n+=c.length;const all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  const R=16000,k=rate/R,m=Math.floor(n/k),pcm=new Int16Array(m);for(let i=0;i<m;i++){const x=Math.max(-1,Math.min(1,all[Math.floor(i*k)]));pcm[i]=x<0?x*0x8000:x*0x7fff}
+  const b=new ArrayBuffer(44+m*2),v=new DataView(b),w=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,m*2,true);
+  new Int16Array(b,44).set(pcm);let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return {b64:btoa(s),sec:m/R}}
+function hush(){if(V.src){try{V.src.onended=null;V.src.stop()}catch(e){}V.src=null}}
+const typing=()=>{const a=document.activeElement;return a&&(a===cmd||a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)};
+addEventListener('keydown',async e=>{
+  if(e.code==='Space'&&V.rec){e.preventDefault();return}   /* while the mic is on, a held Space types nothing */
+  if(e.code!=='Space'||e.repeat||(typing()&&!(document.activeElement===cmd&&cmd.value===''))||window.SNARK_EDITING||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();
+  if(V.rec)return;hush();
+  if(!MIC.has){note('მიკროფონი: სისტემაში მიკროფონი ვერ ვიპოვე','er');return}
+  try{await vOpen();if(V.ctx.state!=='running')await V.ctx.resume()}catch(err){note('მიკროფონი: '+(err.name==='NotAllowedError'?'ნებართვა არ არის':err.message),'er');state(null);return}
+  V.buf=[];V.rec=true;V.t0=performance.now();V.tel=[];const S=window.SNARK_SCENE;if(S&&S.pointInfo)V.tel.push('0.0 წმ: მაუსი — '+S.pointInfo(MXY.x,MXY.y)+'; მონიშნულია: '+S.selShort());state('rec')});
+/* while Space is held, every click is written down with its time from the press: what was under it and what is picked after it */
+const MXY={x:-1,y:-1};addEventListener('pointermove',e=>{MXY.x=e.clientX;MXY.y=e.clientY},true);
+addEventListener('pointerup',e=>{if(!V.rec||!V.tel)return;const t=((performance.now()-V.t0)/1000).toFixed(1),x=e.clientX,y=e.clientY,bt=e.button===2?'მარჯვენა ':'',sh=e.shiftKey?'Shift+':'';
+  setTimeout(()=>{const S=window.SNARK_SCENE;if(!S||!V.tel)return;V.tel.push(t+' წმ: '+sh+bt+'კლიკი — '+S.pointInfo(x,y)+'; მონიშნულია: '+S.selShort())},0)},true);
+addEventListener('keyup',e=>{if(e.code!=='Space'||!V.rec)return;e.preventDefault();V.rec=false;
+  if(performance.now()-V.t0<300){state(null);return}   /* too short to be speech */
+  hear(wav16(V.buf,V.rate),V.tel||[]);V.tel=null});
+addEventListener('blur',()=>{if(V.rec){V.rec=false;state(null)}});
+$('oled').addEventListener('mousedown',e=>{e.preventDefault();if(document.activeElement)document.activeElement.blur()});   /* a click on the screen frees Space for the voice */
+const VSYS=()=>SYS()+'\n\nეს ხმოვანი საუბარია: ჩანაწერში ადამიანი გელაპარაკება (ძირითადად ქართულად). პასუხი ხმამაღლა წაიკითხება — 1–3 მოკლე წინადადება, სიმბოლოების და სიების გარეშე. '+
+ 'უპასუხე მხოლოდ ერთი JSON ობიექტით, სხვა ტექსტის გარეშე: {"heard": რაც გაიგონე, ქართული ასოებით; "reply": შენი პასუხი; "commands": [ბრძანებები, ან ცარიელი]; "steps": [ჩვენების ნაბიჯები, ან ცარიელი]}. თუ ვერ გაიგე, reply-ში მოკლედ სთხოვე გაიმეოროს.';
+async function hear(w,tel){tel=tel||[];const tt=tel.length?[{text:'ტელემეტრია (დრო Space-ზე დაჭერიდან):\n'+tel.join('\n')}]:[];
+  const at=attTake(),{d,r}=askLine('🎤 '+w.sec.toFixed(1)+' წმ');attShow(d,at);state('think');
+  try{
+    const {c,txt}=await gemini(chat.slice(-20).concat([{role:'user',parts:attParts(at).concat(tt,[{inlineData:{mimeType:'audio/wav',data:w.b64}}])}]),
+      {system_instruction:{parts:[{text:VSYS()}]},tools:SEARCH,generationConfig:{temperature:0.4}});
+    if(!txt)throw Error('ცარიელი პასუხი'+(c&&c.finishReason?' ('+c.finishReason+')':''));
+    let a;try{const m=/\{[\s\S]*\}/.exec(txt);a=JSON.parse(m?m[0]:txt)}catch(e){a={heard:'',reply:txt}}d.firstChild.textContent='> '+(a.heard||'?');r.className='ai';r.textContent='  '+a.reply;field.scrollTop=field.scrollHeight;
+    chat.push({role:'user',parts:attParts(at).concat(tt,[{text:a.heard||'(ხმა)'}])},{role:'model',parts:[{text:JSON.stringify({reply:a.reply,commands:a.commands||[]})}]});
+    if(Array.isArray(a.steps)&&a.steps.length){state(null);await runSteps(a.steps.filter(x=>x&&typeof x==='object'),a.reply);return}
+    const cm=Array.isArray(a.commands)?a.commands.map(String):[],bad=runCmds(cm);if(bad)note('ვერ შესრულდა — '+bad,'er');
+    await speak(bad?'ვერ შევასრულე: '+bad.replace(/^[^:]*:\s*/,''):a.reply)}
+  catch(e){r.className='er';r.textContent='  '+e.message}
+  if(!V.rec)state(null)}
+/* the answer spoken by Gemini TTS (it knows Georgian); the speaker on the screen while it talks */
+function pcmWav(u8,rate){const b=new ArrayBuffer(44+u8.length),v=new DataView(b),w=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+u8.length,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,u8.length,true);new Uint8Array(b,44).set(u8);return b}
+async function speak(text,tok){if(tok&&tok.dead)return;
+  try{const {c}=await gemini([{parts:[{text}]}],{generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}},lsGet('snark00.voiceTts','gemini-3.8-flash-lite-tts'));
+    const part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData||x.inline_data);if(!part)throw Error('პასუხში ხმა არ არის');
+    const inl=part.inlineData||part.inline_data,bin=atob(inl.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const rate=+((/rate=(\d+)/.exec(inl.mimeType||inl.mime_type||'')||[])[1]||24000);
+    const C=V.ctx||(V.ctx=new AudioContext());const buf=await C.decodeAudioData(bin.startsWith('RIFF')?u8.buffer:pcmWav(u8,rate));
+    if(V.rec||(tok&&tok.dead))return;state('speak');
+    await new Promise(res=>{const s=C.createBufferSource();s.buffer=buf;s.connect(C.destination);s.onended=res;V.src=s;s.start()});V.src=null}
+  catch(e){note('🔊 ხმა: '+e.message,'er')}}
+window.SNARK.voice=V;window.SNARK.hear=hear;window.SNARK.speak=speak;
+micCheck(true);
+navigator.mediaDevices&&navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',()=>micCheck(false));
+cmd.focus();
+}
+</script>
+
+<style>
+#board{position:fixed;top:8px;right:8px;z-index:20;background:#5c5c5c;border:1px solid #d6d6d6;box-shadow:1px 1px 0 #2a2a2a;padding:6px 8px;font:13px Arial;color:#ececec;display:none;min-width:150px}
+#board .r{display:flex;align-items:center;gap:5px;margin:3px 0}
+#board b{width:14px;text-align:right;font-weight:700}
+#board input[type=text]{width:74px;font:13px Arial;background:#3d3d3d;color:#ffe680;border:1px solid #8c8c8c;padding:1px 4px;outline:none}
+#board .nm{font-weight:700;color:#fff;margin-bottom:2px}
+#board label{display:flex;gap:5px;align-items:center;margin-top:4px}
+#tools{position:fixed;top:8px;left:8px;z-index:20;width:108px;background:#9a9a92;border:2px outset #c8c8c0;padding:3px;display:flex;flex-direction:column;gap:2px}
+#tools .sec{font:bold 10px Arial;color:#2e2e28;text-transform:uppercase;letter-spacing:.5px;margin:4px 2px 1px;border-bottom:1px solid #6b6b60;padding-bottom:1px}
+#tools button{width:100%;padding:4px 7px;font:bold 12px Arial;color:#1c1c18;background:linear-gradient(#bcbcb2,#9e9e94);border:2px outset #cfcfc6;cursor:pointer;text-align:left;border-radius:2px}
+#tools button:active{border-style:inset;background:#8e8e84}
+:root.day #board{background:#e8e8e8;color:#222;border-color:#999}
+:root.day #board input[type=text]{background:#fff;color:#222;border-color:#aaa}
+:root.day #board .nm{color:#000}
+</style>
+<div id="tools">
+ <div class="sec">Create</div>
+ <button data-c="RECT;">▭ Rect</button>
+ <button data-c="CIRCLE;">◯ Circle</button>
+ <button data-c="WASHER;">◎ Washer</button>
+ <div class="sec">Construct</div>
+ <button data-c="LASSO;">➰ Lasso</button>
+ <div class="sec">Detail</div>
+ <button data-c="DIMMODE;">↔ Dim</button>
+ <div class="sec">Export</div>
+ <button data-c="EXPORT(SVG);">⇩ SVG</button>
+ <button data-c="EXPORT(DXF);">⇩ DXF</button>
+</div>
+<div id="board">
+ <div class="nm" id="bdName">—</div>
+ <div class="r"><b>X</b><input type="text" id="bX"><span>mm</span></div>
+ <div class="r"><b>Y</b><input type="text" id="bY"><span>mm</span></div>
+ <div class="r"><b>W</b><input type="text" id="bW"><span>mm</span></div>
+ <div class="r"><b>H</b><input type="text" id="bH"><span>mm</span></div>
+ <div class="r" id="bNr"><b>N</b><input type="text" id="bN"><span>გვ.</span></div>
+ <label><input type="checkbox" id="bT"> ინსტრუმენტი</label>
+</div>
+<script>
+{
+/* ============ Snark2D v01 — ზუსტი სიბრტყული რედაქტორი Canvas2D-ზე ============ */
+const cv=document.getElementById('scene'),g=cv.getContext('2d');
+const V={cx:0,cy:0,px:4};            /* ხედის ცენტრი (მმ) და px/mm */
+let OBJ=[],SEL=new Set(),UNDO=[],REDO=[],Q=1;
+const COUNT={RECT:0,CIRCLE:0,WASHER:0,PART:0,DIM:0};let DIMPICK=null;let DS={first:10,step:8};
+const day=()=>document.documentElement.classList.contains('day');
+const S2W=(sx,sy)=>[V.cx+(sx-innerWidth/2)/V.px, V.cy-(sy-(innerHeight-46)/2)/V.px];
+const W2S=(x,y)=>[innerWidth/2+(x-V.cx)*V.px, (innerHeight-46)/2-(y-V.cy)*V.px];
+const snap=v=>Math.round(v/Q)*Q, rnd=v=>+(+v).toFixed(3);
+const descOf=o=>JSON.parse(JSON.stringify(o));
+const remember=()=>{UNDO.push(JSON.stringify(OBJ));if(UNDO.length>200)UNDO.shift();REDO.length=0};
+const restore=s=>{OBJ=JSON.parse(s);SEL.clear();board();draw()};
+/* --- კუთხეების/წრეების ამოღება ობიექტიდან ლასოსთვის: წრეები (r=0 — წვერო) --- */
+function circlesOf(o){
+  if(o.kind==='DIM')return [];
+  if(o.kind==='CIRCLE'&&o.n<3)return [{x:o.x,y:o.y,r:o.d/2}];
+  if(o.kind==='WASHER')return [{x:o.x,y:o.y,r:o.D/2}];
+  if(o.kind==='CIRCLE')return polyPts(o).map(p=>({x:p[0],y:p[1],r:0}));
+  if(o.kind==='RECT')return polyPts(o).map(p=>({x:p[0],y:p[1],r:0}));
+  if(o.kind==='PART'){const L=[];for(const e of o.loops[0])if(e.a)L.push({x:e.cx,y:e.cy,r:e.r});else L.push({x:e.x1,y:e.y1,r:0},{x:e.x2,y:e.y2,r:0});return L}
+  return [{x:o.x,y:o.y,r:0}]}
+function polyPts(o){const P=[];const rot=(o.rot||0)*Math.PI/180;
+  if(o.kind==='RECT'){const w=o.w/2,h=o.h/2,C=[[-w,-h],[w,-h],[w,h],[-w,h]];for(const [a,b] of C)P.push([o.x+a*Math.cos(rot)-b*Math.sin(rot),o.y+a*Math.sin(rot)+b*Math.cos(rot)])}
+  else{const n=o.n,R=o.d/2;for(let i=0;i<n;i++){const t=rot+Math.PI/2+i*2*Math.PI/n;P.push([o.x+R*Math.cos(t),o.y+R*Math.sin(t)])}}
+  return P}
+/* --- ამოზნექილი გარსი წრეებზე: მხარდაჭერის ფუნქციით სიარული, ზუსტი მხებები --- */
+function hullCircles(C){
+  C=C.filter((c,i)=>!C.some((d,j)=>j!==i&&(d.r>c.r+1e-9||(Math.abs(d.r-c.r)<1e-9&&j<i))&&Math.hypot(c.x-d.x,c.y-d.y)<=d.r-c.r+1e-9));
+  if(!C.length)return null;
+  const sup=t=>{const u=[Math.cos(t),Math.sin(t)];let bi=0,bv=-1e18;C.forEach((c,i)=>{const v=c.x*u[0]+c.y*u[1]+c.r;if(v>bv+1e-9){bv=v;bi=i}});return bi};
+  /* θ, სადაც j უსწრებს i-ს: (ci−cj)·u(θ) = rj−ri */
+  const cross=(i,j,t0)=>{const A=C[i].x-C[j].x,B=C[i].y-C[j].y,D=C[j].r-C[i].r,R=Math.hypot(A,B);if(R<1e-12)return null;
+    if(Math.abs(D)>R+1e-12)return null;const base=Math.atan2(B,A),d=Math.acos(Math.max(-1,Math.min(1,D/R)));
+    const cand=[base+d,base-d].map(t=>{while(t<=t0+1e-9)t+=2*Math.PI;return t});return Math.min(...cand)};
+  let t=0,cur=sup(0);const segs=[];let guard=0;
+  const start=cur,tStart=t;
+  do{let bt=tStart+2*Math.PI,bj=-1;
+    for(let j=0;j<C.length;j++){if(j===cur)continue;const tc=cross(cur,j,t);if(tc!=null&&tc<bt-1e-9&&sup(tc+1e-6)===j){bt=tc;bj=j}}
+    if(bj<0){segs.push({i:cur,t0:t,t1:tStart+2*Math.PI});break}
+    segs.push({i:cur,t0:t,t1:bt});cur=bj;t=bt;guard++}while((cur!==start||t<tStart+2*Math.PI-1e-6)&&guard<200);
+  /* სეგმენტები → კონტური: რკალი თითო წრეზე + მხები გადასვლებზე */
+  const loop=[];const pt=(c,t)=>[c.x+c.r*Math.cos(t),c.y+c.r*Math.sin(t)];
+  for(let k=0;k<segs.length;k++){const s=segs[k],c=C[s.i];
+    if(c.r>1e-9)loop.push({a:1,cx:c.x,cy:c.y,r:c.r,t0:s.t0,t1:s.t1});
+    const n=segs[(k+1)%segs.length],c2=C[n.i];const p1=pt(c,s.t1);
+    const q=pt(c2,s.t1);
+    if(Math.hypot(p1[0]-q[0],p1[1]-q[1])>1e-6)loop.push({x1:p1[0],y1:p1[1],x2:q[0],y2:q[1]})}
+  let SQ=segs.map(x=>C[x.i]);if(SQ.length>1&&SQ[0]===SQ[SQ.length-1])SQ=SQ.slice(0,-1);loop.seq=SQ;return loop}
+/* --- ობიექტები --- */
+function add(kind,p){remember();const o=Object.assign({kind,x:0,y:0,rot:0,tool:false,name:kind+'_'+(++COUNT[kind])},p);OBJ.push(o);SEL.clear();SEL.add(o.name);board();draw();return o}
+const byName=n=>OBJ.find(o=>o.name.toUpperCase()===String(n).toUpperCase().trim());
+const selObjs=()=>OBJ.filter(o=>SEL.has(o.name));
+function bboxEx(o){let a=1e18,b=1e18,c=-1e18,d=-1e18;const E={xmin:null,xmax:null,ymin:null,ymax:null};
+  const put=(x,y)=>{if(x<a){a=x;E.xmin=[x,y]}if(x>c){c=x;E.xmax=[x,y]}if(y<b){b=y;E.ymin=[x,y]}if(y>d){d=y;E.ymax=[x,y]}};
+  if(o.kind==='DIM'){if(o._lab){put(o._lab[0]-o._lab[2],o._lab[1]-o._lab[3]);put(o._lab[0]+o._lab[2],o._lab[1]+o._lab[3])}else put(o.x,o.y)}
+  else if(o.kind==='PART'){for(const e of o.loops[0]){if(e.a){put(e.cx+e.r*Math.cos(e.t0),e.cy+e.r*Math.sin(e.t0));put(e.cx+e.r*Math.cos(e.t1),e.cy+e.r*Math.sin(e.t1));
+      const lo=Math.min(e.t0,e.t1),hi=Math.max(e.t0,e.t1);
+      for(let k=-4;k<=4;k++){const t=k*Math.PI/2;if(t>=lo&&t<=hi)put(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t))}}
+      else{put(e.x1,e.y1);put(e.x2,e.y2)}}}
+  else if(o.kind==='RECT'||(o.kind==='CIRCLE'&&o.n>=3)){for(const q of polyPts(o))put(q[0],q[1])}
+  else{const r=(o.D||o.d)/2;put(o.x-r,o.y);put(o.x+r,o.y);put(o.x,o.y-r);put(o.x,o.y+r)}
+  E.box=[a,b,c,d];return E}
+function bboxOf(o){return bboxEx(o).box}
+function inside(o,x,y){
+  if(o.kind==='DIM'){if(o._lab&&Math.abs(x-o._lab[0])<=o._lab[2]&&Math.abs(y-o._lab[1])<=o._lab[3])return true;
+    if(o._line){const [lx,ly,mx2,my2]=o._line,vx=mx2-lx,vy=my2-ly,L2=vx*vx+vy*vy||1;let t=((x-lx)*vx+(y-ly)*vy)/L2;t=Math.max(0,Math.min(1,t));
+      return Math.hypot(x-(lx+vx*t),y-(ly+vy*t))<=6/V.px}return false}
+
+  if(o.kind==='CIRCLE'&&o.n<3)return Math.hypot(x-o.x,y-o.y)<=o.d/2;
+  if(o.kind==='WASHER'){const h=Math.hypot(x-o.x,y-o.y);return h<=o.D/2&&h>=o.d/2}
+  if(o.kind==='PART'){const [a,b,c,d]=bboxOf(o);return x>=a&&y>=b&&x<=c&&y<=d&&inLoop(o.loops[0],x,y)&&!o.loops.slice(1).some(L=>inLoop(L,x,y))}
+  const P=polyPts(o);return inPoly(P,x,y)}
+function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function loopPoly(L,N=24){const P=[];for(const e of L){if(e.a){let d=e.t1-e.t0;for(let k=0;k<=N;k++){const t=e.t0+d*k/N;P.push([e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t)])}}else P.push([e.x1,e.y1],[e.x2,e.y2])}return P}
+const inLoop=(L,x,y)=>inPoly(loopPoly(L),x,y);
+/* --- ხატვა --- */
+function grid(){const d=day(),bg=d?'#f2f3f5':'#2b2f36';g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);
+  const steps=[1,2,5,10,20,50,100,200,500];let st=steps.find(s=>s*V.px>=18)||500;
+  g.lineWidth=1;const [x0,y0]=S2W(0,innerHeight-46),[x1,y1]=S2W(innerWidth,0);
+  g.strokeStyle=d?'#dadee3':'#363b44';g.beginPath();
+  for(let x=Math.floor(x0/st)*st;x<=x1;x+=st){const [sx]=W2S(x,0);g.moveTo(sx,0);g.lineTo(sx,cv.height)}
+  for(let y=Math.floor(y0/st)*st;y<=y1;y+=st){const [,sy]=W2S(0,y);g.moveTo(0,sy);g.lineTo(cv.width,sy)}g.stroke();
+  g.strokeStyle=d?'#9aa2ad':'#5a6472';g.beginPath();const [ax,ay]=W2S(0,0);
+  g.moveTo(ax,0);g.lineTo(ax,cv.height);g.moveTo(0,ay);g.lineTo(cv.width,ay);g.stroke();
+  g.fillStyle=d?'#777':'#8b96a5';g.font='11px Arial';g.fillText(st+' mm',8,innerHeight-56)}
+function shapePath(o){g.beginPath();
+  if(o.kind==='CIRCLE'&&o.n<3){const [sx,sy]=W2S(o.x,o.y);g.arc(sx,sy,o.d/2*V.px,0,2*Math.PI)}
+  else if(o.kind==='WASHER'){const [sx,sy]=W2S(o.x,o.y);g.arc(sx,sy,o.D/2*V.px,0,2*Math.PI);g.moveTo(sx+o.d/2*V.px,sy);g.arc(sx,sy,o.d/2*V.px,0,2*Math.PI,true)}
+  else if(o.kind==='PART'){for(const L of o.loops){let first=1;for(const e of L){if(e.a){const [cx,cy]=W2S(e.cx,e.cy);if(first){const p=W2S(e.cx+e.r*Math.cos(e.t0),e.cy+e.r*Math.sin(e.t0));g.moveTo(p[0],p[1]);first=0}
+          g.arc(cx,cy,e.r*V.px,-e.t0,-e.t1,e.t1>e.t0)}
+        else{const p1=W2S(e.x1,e.y1),p2=W2S(e.x2,e.y2);if(first){g.moveTo(p1[0],p1[1]);first=0}else g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1])}}g.closePath()}}
+  else{const P=polyPts(o).map(p=>W2S(p[0],p[1]));g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]);g.closePath()}}
+function draw(){cv.width=innerWidth;cv.height=innerHeight;grid();
+  for(const p of OBJ)if(p.kind==='PART'&&p.live)rebuildPart(p);
+  const GH=new Set();for(const p of OBJ)if(p.kind==='PART'&&p.live)for(const nm of p.members)GH.add(nm);
+  for(const o of OBJ){if(o.kind==='DIM')continue;const sel=SEL.has(o.name),gh=GH.has(o.name)&&!sel;shapePath(o);
+    if(gh){g.lineWidth=1;g.strokeStyle=o.tool?'rgba(255,77,77,.5)':day()?'rgba(47,95,168,.45)':'rgba(207,224,255,.4)';g.setLineDash([4,4]);g.stroke();g.setLineDash([]);
+      const [sx,sy]=W2S(o.x,o.y);g.fillStyle=g.strokeStyle;g.fillRect(sx-2,sy-2,4,4);g.font='10px Arial';g.fillText(o.name,sx+5,sy-5);continue}
+    g.fillStyle=o.tool?'rgba(255,77,77,.25)':sel?'rgba(255,214,46,.35)':day()?'rgba(90,120,170,.25)':'rgba(120,160,220,.22)';
+    g.fill('evenodd');
+    g.lineWidth=sel?2:1.4;g.strokeStyle=o.broken?'#ff4d4d':o.tool?'#ff4d4d':sel?'#ffd62e':day()?'#2f5fa8':'#cfe0ff';g.stroke();
+    const [sx,sy]=W2S(o.x,o.y);g.fillStyle=g.strokeStyle;g.fillRect(sx-2,sy-2,4,4);
+    g.font='11px Arial';g.fillText(o.name,sx+6,sy-6)}
+  drawDims();
+  if(SEL.size===1&&!LAS.pts){const o=selObjs()[0];if(o&&o.kind!=='DIM'){const [sx,sy]=W2S(o.x,o.y);
+    const ar=(x2,y2,c)=>{g.strokeStyle=c;g.fillStyle=c;g.lineWidth=2;g.beginPath();g.moveTo(sx,sy);g.lineTo(x2,y2);g.stroke();
+      const a=Math.atan2(y2-sy,x2-sx);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-10*Math.cos(a-0.4),y2-10*Math.sin(a-0.4));g.lineTo(x2-10*Math.cos(a+0.4),y2-10*Math.sin(a+0.4));g.closePath();g.fill()};
+    ar(sx+64,sy,'#ff5151');ar(sx,sy-64,'#38c26c');
+    g.strokeStyle='#4c97ff';g.lineWidth=2;g.beginPath();g.arc(sx,sy,42,-Math.PI*0.05,-Math.PI*0.45,true);g.stroke();
+    const te=-Math.PI*0.45;g.fillStyle='#4c97ff';g.beginPath();g.moveTo(sx+42*Math.cos(te),sy+42*Math.sin(te));g.lineTo(sx+50*Math.cos(te+0.25),sy+50*Math.sin(te+0.25));g.lineTo(sx+34*Math.cos(te+0.25),sy+34*Math.sin(te+0.25));g.closePath();g.fill();
+    g.fillStyle='#f5fbff';g.beginPath();g.arc(sx,sy,6,0,2*Math.PI);g.fill();g.strokeStyle='#223';g.lineWidth=1;g.stroke()}}
+  if(LAS.pts){g.strokeStyle='#2f7dff';g.setLineDash([7,5]);g.lineWidth=1.5;g.beginPath();LAS.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke();g.setLineDash([])}}
+/* --- დაფა (Corel-ის მანერა: ცენტრი + ზომა) --- */
+const bd=id=>document.getElementById(id);
+function board(){const L=selObjs(),b=bd('board');if(L.length!==1){b.style.display='none';return}
+  const o=L[0];b.style.display='block';bd('bdName').textContent=o.name+(o.kind==='PART'?' ('+(o.src||[]).length+' წყარო)':'');
+  bd('bX').value=rnd(o.x);bd('bY').value=rnd(o.y);
+  const [a,c,e,f]=bboxOf(o);bd('bW').value=rnd(e-a);bd('bH').value=rnd(f-c);
+  bd('bNr').style.display=o.kind==='CIRCLE'?'flex':'none';if(o.kind==='CIRCLE')bd('bN').value=o.n<3?'0':o.n;
+  bd('bT').checked=!!o.tool}
+function boardApply(){const L=selObjs();if(L.length!==1)return;const o=L[0];remember();
+  const X=+bd('bX').value,Y=+bd('bY').value;if(Number.isFinite(X))moveTo(o,X,o.y);if(Number.isFinite(Y))moveTo(o,o.x,Y);
+  const [a,c,e,f]=bboxOf(o),W=+bd('bW').value,H=+bd('bH').value;
+  if(o.kind==='RECT'){if(W>0)o.w=W;if(H>0)o.h=H}
+  else if(o.kind==='CIRCLE'){if(W>0)o.d=W;const n=Math.round(+bd('bN').value||0);o.n=n>=3?n:0}
+  else if(o.kind==='WASHER'){if(W>0){const k=W/o.D;o.D=W;o.d=Math.min(o.d,o.D-0.1)}}
+  o.tool=bd('bT').checked;board();draw()}
+for(const id of ['bX','bY','bW','bH','bN'])bd(id).addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')boardApply()});
+bd('bT').addEventListener('change',boardApply);
+function moveTo(o,X,Y){if(o.kind==='DIM')return;const dx=X-o.x,dy=Y-o.y;o.x=X;o.y=Y;
+  if(o.kind==='PART'){for(const L of o.loops)for(const e of L){if(e.a){e.cx+=dx;e.cy+=dy}else{e.x1+=dx;e.y1+=dy;e.x2+=dx;e.y2+=dy}}
+    if(o.live)for(const nm of o.members){const m=byName(nm);if(m&&m!==o)moveTo(m,rnd(m.x+dx),rnd(m.y+dy))}}}
+/* --- მაუსი --- */
+const LAS={pts:null};let drag=null,mq=null;
+cv.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const [x,y]=S2W(e.clientX,e.clientY);
+  if(e.button===2){LAS.pts=[[e.clientX,e.clientY]];cv.setPointerCapture(e.pointerId);return}
+  if(e.button!==0)return;
+  {const cand=[...OBJ].reverse();
+  if(DIMPICK){const pk=o=>o.kind==='WASHER'?Math.hypot(x-o.x,y-o.y)<=o.D/2:inside(o,x,y);
+    const t=cand.find(o=>o.kind!=='PART'&&o.kind!=='DIM'&&pk(o))||cand.find(o=>o.kind!=='DIM'&&inside(o,x,y));
+    if(t){DIMPICK.push(t.name);
+      if(DIMPICK.length===1){SEL.clear();SEL.add(t.name);board()}
+      if(DIMPICK.length===2){remember();const [a,b2]=DIMPICK;const dia=a===b2;
+        if(dia&&!['CIRCLE','WASHER'].includes(byName(a).kind)){note2('⌀ მხოლოდ წრეზე/შაიბაზე');DIMPICK=null;draw();return}
+        const d={kind:'DIM',name:'DIM_'+(++COUNT.DIM),a,b:dia?null:b2,dia,x:0,y:0,tool:false};OBJ.push(d);
+        DIMPICK=null;SEL.clear();SEL.add(d.name);note2('ზომა: '+d.name+(dia?' ⌀'+a:' '+a+'↔'+b2)+' — ორმაგი კლიკი რიცხვზე = შეცვლა');board();draw()}
+      else note2('ზომა: მეორე ობიექტი აირჩიე (იგივე = დიამეტრი)');return}
+    return}
+  }
+  if(SEL.size===1){const o=selObjs()[0];if(o&&o.kind!=='DIM'){const [sx,sy]=W2S(o.x,o.y),dx=e.clientX-sx,dy=e.clientY-sy,d=Math.hypot(dx,dy);
+    let gz=null;
+    if(d<=9)gz='free';
+    else if(Math.abs(dy)<=8&&dx>9&&dx<=74)gz='x';
+    else if(Math.abs(dx)<=8&&dy<-9&&dy>=-74)gz='y';
+    else if(d>=32&&d<=52&&dx>0&&dy<0)gz='rot';
+    if(gz){remember();drag={x,y,moved:false,gz,a0:Math.atan2(y-o.y,x-o.x),r0:o.rot||0};cv.setPointerCapture(e.pointerId);return}}}
+  const cand=[...OBJ].reverse();
+  const hit=cand.find(o=>o.kind==='DIM'&&inside(o,x,y))||cand.find(o=>o.kind!=='PART'&&o.kind!=='DIM'&&inside(o,x,y))||cand.find(o=>inside(o,x,y));
+  if(hit){if(e.shiftKey){SEL.has(hit.name)?SEL.delete(hit.name):SEL.add(hit.name)}else if(!SEL.has(hit.name)){SEL.clear();SEL.add(hit.name)}
+    remember();drag=hit.kind==='DIM'?{dim:hit,moved:false,onLab:!!(hit._lab&&Math.abs(x-hit._lab[0])<=hit._lab[2]&&Math.abs(y-hit._lab[1])<=hit._lab[3])}:{x,y,moved:false};cv.setPointerCapture(e.pointerId)}
+  else{mq={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,add:e.shiftKey}}
+  board();draw()});
+cv.addEventListener('pointermove',e=>{
+  if(LAS.pts){const q=LAS.pts[LAS.pts.length-1];if(Math.hypot(e.clientX-q[0],e.clientY-q[1])>3){LAS.pts.push([e.clientX,e.clientY]);draw()}return}
+  if(drag){const [x,y]=S2W(e.clientX,e.clientY);
+    if(drag.dim){const o=drag.dim,R=dimRef(o);if(!R)return;const A=o.dia?byName(o.a):R.A;
+      if(o.dia){o.la=Math.atan2(y-A.y,x-A.x)*180/Math.PI;o.ll=Math.max(4,Math.hypot(x-A.x,y-A.y)-dimVal(o)/2)}
+      else if(o.g){const bb=R.E.box;
+        if(o.g==='W')o.off=+((y>(bb[1]+bb[3])/2?y-bb[3]:y-bb[1])).toFixed(2);
+        else o.off=+((x<(bb[0]+bb[2])/2?bb[0]-x:bb[2]-x)).toFixed(2)}
+      else{const B=R.B;const ux0=B.x-A.x,uy0=B.y-A.y,Lw=Math.hypot(ux0,uy0)||1;
+        o.off=+(((x-A.x)*(-uy0/Lw)+(y-A.y)*(ux0/Lw))).toFixed(2)}
+      drag.moved=true;draw();return}
+    if(drag.gz==='rot'){const o=selObjs()[0];if(o){const a=(Math.atan2(y-o.y,x-o.x)-drag.a0)*180/Math.PI;let na=drag.r0+a;na=Math.round(na/5)*5;if(na!==o.rot){o.rot=na;drag.moved=true;board();draw()}}return}
+    let dx=snap(x-drag.x),dy=snap(y-drag.y);
+    if(drag.gz==='x')dy=0;else if(drag.gz==='y')dx=0;
+    if(dx||dy){for(const o of selObjs())moveTo(o,rnd(o.x+dx),rnd(o.y+dy));drag.x+=dx;drag.y+=dy;drag.moved=true;board();draw()}return}
+  if(mq){mq.x1=e.clientX;mq.y1=e.clientY;draw();g.strokeStyle='#2f7dff';g.setLineDash([5,4]);g.strokeRect(Math.min(mq.x0,mq.x1),Math.min(mq.y0,mq.y1),Math.abs(mq.x1-mq.x0),Math.abs(mq.y1-mq.y0));g.setLineDash([])}});
+addEventListener('pointerup',e=>{
+  if(LAS.pts){const pts=LAS.pts;LAS.pts=null;if(pts.length>8)lassoGo(pts);else draw();return}
+  if(drag){const dd=drag;drag=null;if(!dd.moved){UNDO.pop();if(dd.dim&&dd.onLab)dimEdit(dd.dim,e.clientX,e.clientY)}return}
+  if(mq){const a=S2W(Math.min(mq.x0,mq.x1),Math.max(mq.y0,mq.y1)),b=S2W(Math.max(mq.x0,mq.x1),Math.min(mq.y0,mq.y1));
+    if(!mq.add)SEL.clear();for(const o of OBJ){const [l,lo,r,hi]=bboxOf(o);if(l>=a[0]&&lo>=a[1]&&r<=b[0]&&hi<=b[1])SEL.add(o.name)}
+    mq=null;board();draw()}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('dblclick',e=>{const [x,y]=S2W(e.clientX,e.clientY);const cand=[...OBJ].reverse();
+  const dm=cand.find(o=>o.kind==='DIM'&&inside(o,x,y));if(dm){dimEdit(dm,e.clientX,e.clientY);return}
+  const hit=cand.find(o=>o.kind!=='PART'&&o.kind!=='DIM'&&inside(o,x,y))||cand.find(o=>inside(o,x,y));if(hit&&hit.kind!=='DIM'){remember();hit.tool=!hit.tool;board();draw()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const [wx,wy]=S2W(e.clientX,e.clientY);const f=Math.exp(-e.deltaY*0.0012);
+  V.px=Math.max(0.05,Math.min(200,V.px*f));const [nx,ny]=S2W(e.clientX,e.clientY);V.cx+=wx-nx;V.cy+=wy-ny;draw()},{passive:false});
+addEventListener('keydown',e=>{const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;
+  if(e.key==='Escape'&&DIMPICK){DIMPICK=null;note2('ზომის რეჟიმი გაუქმდა')}
+  if(e.key==='Delete'){delSel()}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(dir&&SEL.size){e.preventDefault();const st=Q*(e.shiftKey?10:1);remember();for(const o of selObjs())moveTo(o,rnd(o.x+dir[0]*st),rnd(o.y+dir[1]*st));board();draw()}
+  if(e.code==='KeyR'&&SEL.size&&!e.ctrlKey&&!e.metaKey){e.preventDefault();remember();for(const o of selObjs())o.rot=(o.rot||0)+(e.shiftKey?45:90);board();draw()}
+  if(e.code==='KeyT'&&SEL.size&&!e.ctrlKey&&!e.metaKey){e.preventDefault();remember();const all=selObjs().every(o=>o.tool);for(const o of selObjs())o.tool=!all;note2(all?'აღარ არის ინსტრუმენტი':'ინსტრუმენტი: '+[...SEL].join(', '));board();draw()}
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();if(UNDO.length){REDO.push(JSON.stringify(OBJ));restore(UNDO.pop())}}
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();if(REDO.length){UNDO.push(JSON.stringify(OBJ));restore(REDO.pop())}}});
+function delSel(){if(!SEL.size)return;remember();const gone=new Set(SEL);OBJ=OBJ.filter(o=>!SEL.has(o.name));
+  for(const p of OBJ)if(p.kind==='PART'&&p.live&&p.members.some(n=>gone.has(n)))p.live=false;
+  SEL.clear();board();draw()}
+/* --- ლასო: შემოხაზულები → გარსი; ინსტრუმენტები → ხვრელი --- */
+function lassoGo(scr){const poly=scr.map(p=>S2W(p[0],p[1]));
+  beltMake(poly,scr)}
+/* --- ქამარი: წირის რელაქსაცია დისკებზე, მერე ზუსტი აღდგენა --- */
+function beltMake(poly,scr){
+  const discs=[];for(const o of OBJ){if(o.tool||(o.kind==='PART'&&o.live))continue;circlesOf(o).forEach((c,ci)=>{if(c.r>1e-6)discs.push({...c,o,ci})})}
+  /* წირის გამკვრივება */
+  const resample=(P0,st)=>{const out=[];for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/st));
+    for(let k=0;k<n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return out};
+  let P=resample(poly,4);
+  if(P.length<8){draw();return}
+  /* რელაქსაცია: ვამოკლებთ, დისკებში შესვლას ვკრძალავთ; დროდადრო თავიდან ვკრეფთ წერტილებს */
+  for(let round=0;round<6;round++){
+    for(let it=0;it<1500;it++){const Np=P.length,Q2=new Array(Np);let mv=0;
+      for(let i=0;i<Np;i++){const a=P[(i-1+Np)%Np],b=P[(i+1)%Np];let x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+        for(const d of discs){const dx=x-d.x,dy=y-d.y,h=Math.hypot(dx,dy);if(h<d.r){const f=d.r/(h||1e-9);x=d.x+dx*f;y=d.y+dy*f}}
+        mv=Math.max(mv,Math.abs(x-P[i][0])+Math.abs(y-P[i][1]));Q2[i]=[x,y]}
+      P=Q2;if(mv<1e-4)break}
+    P=resample(P,4);if(P.length<8)break}
+  /* ორიენტაცია: ყოველთვის CCW */
+  {let area=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];area+=a[0]*b[1]-b[0]*a[1]}if(area<0)P.reverse()}
+  /* კონტაქტების მიმდევრობა ტრავერსის რიგით */
+  const seq=[];
+  for(let i=0;i<P.length;i++){const p=P[i];
+    let hit=null;for(const d of discs)if(Math.abs(Math.hypot(p[0]-d.x,p[1]-d.y)-d.r)<0.6){hit=d;break}
+    if(hit){const last=seq[seq.length-1];if(!last||last.d!==hit)seq.push({d:hit,pts:[]});seq[seq.length-1].pts.push(p)}}
+  if(seq.length>1&&seq[0].d===seq[seq.length-1].d){seq[0].pts=seq[seq.length-1].pts.concat(seq[0].pts);seq.pop()}
+  if(!seq.length){draw();note2('ლასო: ზონარი ვერაფერს მოედო');return}
+  /* მხარე: s=+1 — ზონარი წრეს CCW უვლის (გარედან ეკვრის), s=-1 — CW (როლიკია) */
+  for(const sgm of seq){let sg=0;const d=sgm.d;for(let k=0;k+1<sgm.pts.length;k++){const a=sgm.pts[k],b=sgm.pts[k+1];
+      sg+=(a[0]-d.x)*(b[1]-d.y)-(a[1]-d.y)*(b[0]-d.x)}sgm.s=sg>=0?1:-1}
+  /* ზუსტი მხებები: l̂·D = sB·rB − sA·rA; კონტაქტის ნორმალი = −s·l̂ */
+  const n=seq.length,loop=[];
+  const tangOf=(A,B)=>{const D=[B.d.x-A.d.x,B.d.y-A.d.y],L=Math.hypot(...D);if(L<1e-9)return null;
+    const k=B.s*B.d.r-A.s*A.d.r;if(Math.abs(k)>L)return null;
+    const a=k/L,b=Math.sqrt(Math.max(0,1-a*a)),dx=D[0]/L,dy=D[1]/L;
+    const l=[a*dx+b*(-dy),a*dy+b*dx];
+    return {outA:Math.atan2(-A.s*l[1],-A.s*l[0]),inB:Math.atan2(-B.s*l[1],-B.s*l[0])}};
+  if(n===1){const A=seq[0];loop.push({a:1,cx:A.d.x,cy:A.d.y,r:A.d.r,t0:0,t1:A.s>0?2*Math.PI:-2*Math.PI})}
+  else{
+    for(let i=0;i<n;i++){const Pv=seq[(i-1+n)%n],A=seq[i],B=seq[(i+1)%n];
+      const tIn=tangOf(Pv,A),tOut=tangOf(A,B);if(!tIn||!tOut){draw();note2('ლასო: გეომეტრია ვერ ჩაიკეტა');return}
+      let t0=tIn.inB,t1=tOut.outA;
+      if(A.s>0){while(t1<t0-1e-9)t1+=2*Math.PI}else{while(t1>t0+1e-9)t1-=2*Math.PI}
+      loop.push({a:1,cx:A.d.x,cy:A.d.y,r:A.d.r,t0,t1});
+      const p1=[A.d.x+A.d.r*Math.cos(t1),A.d.y+A.d.r*Math.sin(t1)];
+      const p2=[B.d.x+B.d.r*Math.cos(tOut.inB),B.d.y+B.d.r*Math.sin(tOut.inB)];
+      if(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])>1e-6)loop.push({x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1]})}}
+  /* ვინ მოჰყვა: კონტაქტები + მთლიანად შიგნით მყოფები; წყაროები რჩებიან */
+  const touched=new Set(seq.map(x=>x.d.o));
+  const LP=loopPoly(loop);
+  const IN=OBJ.filter(o=>o.kind==='DIM'?false:(o.kind!=='PART'||!o.live)?(touched.has(o)||(circlesOf(o).length>0&&circlesOf(o).every(c=>inPoly(LP,c.x,c.y)))):false);
+  if(!IN.length){draw();note2('ლასო: ცარიელი');return}
+  const entries=seq.map(x=>({name:x.d.o.name,ci:x.d.ci,s:x.s}));
+  makeLivePart(entries,IN.map(o=>o.name),scr)}
+const note2=t=>{window.SNARK&&SNARK.note&&SNARK.note(t,'ok')};
+/* --- ზომები: საინჟინრო განზომილება, რიცხვი მართავს გეომეტრიას --- */
+function addGDim(nm,gax){const d={kind:'DIM',name:'DIM_'+(++COUNT.DIM),a:nm,b:null,dia:false,g:gax,x:0,y:0,tool:false};
+  autoPlaceDim(d);OBJ.push(d);return d}
+function dimScope(d){const names=new Set([d.a,d.b].filter(Boolean));const boxes=[];
+  for(const p of OBJ)if(p.kind==='PART'&&p.members&&p.members.some(m=>names.has(m)))boxes.push(bboxOf(p));
+  for(const nm of names){const o=byName(nm);if(o)boxes.push(bboxOf(o))}
+  let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const [x0,y0,x1,y1] of boxes){a=Math.min(a,x0);b=Math.min(b,y0);c=Math.max(c,x1);e=Math.max(e,y1)}
+  return [a,b,c,e]}
+function autoPlaceDim(d){if(d.g){let off=d.g==='W'?-DS.first:DS.first;
+    const same=OBJ.filter(x=>x.kind==='DIM'&&x!==d&&x.g===d.g&&x.a===d.a);
+    let ch=true,gd=0;while(ch&&gd++<60){ch=false;for(const t of same){const to=t.off??(d.g==='W'?-DS.first:DS.first);
+      if(Math.sign(to)===Math.sign(off)&&Math.abs(to-off)<DS.step*0.8){off+=off>=0?DS.step:-DS.step;ch=true}}}
+    d.off=+off.toFixed(2);return}
+  const A=byName(d.a);if(!A)return;const [x0,y0,x1,y1]=dimScope(d);
+  if(d.dia){const cx=(x0+x1)/2,cy=(y0+y1)/2;let ang=Math.atan2(A.y-cy,A.x-cx);if(!isFinite(ang)||(Math.abs(A.x-cx)<1e-6&&Math.abs(A.y-cy)<1e-6))ang=Math.PI/4;
+    d.la=ang*180/Math.PI;const R=(dimVal(d)||0)/2,dx=Math.cos(ang),dy=Math.sin(ang);const cand=[];
+    if(dx>1e-9)cand.push((x1-A.x)/dx);if(dx<-1e-9)cand.push((x0-A.x)/dx);
+    if(dy>1e-9)cand.push((y1-A.y)/dy);if(dy<-1e-9)cand.push((y0-A.y)/dy);
+    const cs=cand.filter(v=>isFinite(v)&&v>0);const t=cs.length?Math.min(...cs):0;d.ll=Math.max(6,t-R+DS.first)}
+  else{const B=byName(d.b);if(!B)return;const ux=B.x-A.x,uy=B.y-A.y,L=Math.hypot(ux,uy)||1;
+    const nx=-uy/L,ny=ux/L,mx=(A.x+B.x)/2,my=(A.y+B.y)/2;let pmin=0,pmax=0;
+    for(const [qx,qy] of [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]){const pr=(qx-mx)*nx+(qy-my)*ny;pmin=Math.min(pmin,pr);pmax=Math.max(pmax,pr)}
+    let off=(Math.abs(pmax)<=Math.abs(pmin))?pmax+DS.first:pmin-DS.first;
+    const tw2=OBJ.filter(x=>x.kind==='DIM'&&!x.g&&!x.dia&&x!==d&&((x.a===d.a&&x.b===d.b)||(x.a===d.b&&x.b===d.a)));
+    let ch=true,gd=0;while(ch&&gd++<60){ch=false;for(const t of tw2){const to=t.off??12;
+      if(Math.sign(to)===Math.sign(off)&&Math.abs(to-off)<DS.step*0.8){off+=off>=0?DS.step:-DS.step;ch=true}}}
+    d.off=+off.toFixed(2)}}
+function dimRef(o){const A=byName(o.a);if(!A)return null;
+  if(o.g){const E=bboxEx(A);const [x0,y0,x1,y1]=E.box;
+    return o.g==='W'?{A:{x:x0,y:E.xmin[1]},B:{x:x1,y:E.xmax[1]},E}:{A:{x:E.ymin[0],y:y0},B:{x:E.ymax[0],y:y1},E}}
+  if(o.dia)return {A,B:A};
+  const B=byName(o.b);return B?{A,B}:null}
+function dimVal(o){const A=byName(o.a);if(!A)return null;
+  if(o.g){const bb=bboxOf(A);return o.g==='W'?bb[2]-bb[0]:bb[3]-bb[1]}
+  if(o.dia)return (A.kind==='WASHER'?A.D:A.kind==='CIRCLE'?A.d:null);
+  const B=byName(o.b);if(!B)return null;return Math.hypot(B.x-A.x,B.y-A.y)}
+function dimSet(o,v){if(!(v>0))return;remember();const A=byName(o.a);
+  if(o.g){if(A.kind==='RECT'){if(o.g==='W')A.w=v;else A.h=v}
+    else if(A.kind==='CIRCLE')A.d=v;
+    else if(A.kind==='WASHER'){if(v>A.d+0.1)A.D=v;else{note2('⌀ შიდაზე მეტი უნდა იყოს');UNDO.pop();return}}
+    else{note2(A.name+'-ის გაბარიტი საჩვენებელია — შეცვალე წყაროები და თვითონ გადაითვლება');UNDO.pop();return}
+    board();draw();return}
+  if(o.dia){if(A.kind==='CIRCLE')A.d=v;else if(A.kind==='WASHER'){if(v>A.d+0.1)A.D=v;else{note2('⌀ შიდაზე მეტი უნდა იყოს');UNDO.pop();return}}}
+  else{const B=byName(o.b);let dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);if(L<1e-9){dx=1;dy=0;L=1}
+    moveTo(B,rnd(A.x+dx/L*v),rnd(A.y+dy/L*v))}
+  board();draw()}
+function drawDims(){const col=day()?'#333':'#d9e4f5';
+  const mm=v=>v*V.px, AR=Math.max(6,mm(3.5)), FS=Math.max(10,Math.min(26,mm(3.5)));
+  for(const o of OBJ){if(o.kind!=='DIM')continue;const R=dimRef(o),A=R&&(o.dia?byName(o.a):R.A),B=R&&R.B;
+    if(!A||!B){o._lab=null;continue}const v=dimVal(o);if(v==null){o._lab=null;continue}
+    const sel=SEL.has(o.name);g.strokeStyle=sel?'#ffd62e':col;g.fillStyle=g.strokeStyle;g.lineWidth=1;
+    const txt=(o.dia?'⌀':'')+(+v.toFixed(2));g.font=FS+'px Arial';const tw=g.measureText(txt).width;
+    if(o.dia){const r=v/2,t=(o.la??45)*Math.PI/180,ll=o.ll??14;
+      const px=A.x+r*Math.cos(t),py=A.y+r*Math.sin(t);
+      const ex=A.x+(r+ll)*Math.cos(t),ey=A.y+(r+ll)*Math.sin(t);
+      const [sx,sy]=W2S(px,py),[qx,qy]=W2S(ex,ey);const dirx=Math.cos(t)>=0?1:-1;
+      g.beginPath();g.moveTo(sx,sy);g.lineTo(qx,qy);g.lineTo(qx+dirx*(tw+8),qy);g.stroke();
+      arrowS(sx,sy,Math.atan2(sy-qy,sx-qx),AR);
+      g.fillText(txt,dirx>0?qx+4:qx-tw-4,qy-mm(1));
+      const lcx=qx+dirx*(tw/2+4);const [wx,wy]=S2W(lcx,qy-mm(1)-FS/2);
+      o.x=wx;o.y=wy;o._lab=[wx,wy,(tw/2+8)/V.px,(FS/2+4)/V.px];o._line=[px,py,ex,ey];continue}
+    let ux,uy,nx,ny,off1,off2;
+    if(o.g==='W'){ux=1;uy=0;nx=0;ny=1;const off=o.off??-DS.first;const bb=R.E.box;
+      const Ll=(off>=0?bb[3]:bb[1])+off;off1=Ll-A.y;off2=Ll-B.y}
+    else if(o.g==='H'){ux=0;uy=1;nx=-1;ny=0;const off=o.off??DS.first;const bb=R.E.box;
+      const Ll=(off>=0?bb[0]:bb[2])-off;off1=A.x-Ll;off2=B.x-Ll}
+    else{const ux0=B.x-A.x,uy0=B.y-A.y,Lw=Math.hypot(ux0,uy0)||1;ux=ux0/Lw;uy=uy0/Lw;nx=-uy;ny=ux;off1=off2=o.off??12}
+    const pAw=[A.x+nx*off1,A.y+ny*off1],pBw=[B.x+nx*off2,B.y+ny*off2];
+    const [p1x,p1y]=W2S(pAw[0],pAw[1]),[p2x,p2y]=W2S(pBw[0],pBw[1]);
+    const s1=off1>=0?1:-1,s2=off2>=0?1:-1;
+    /* გამოტანილი ხაზები: კონტურიდან 1მმ დაშორებით იწყება, ზომის ხაზს 2მმ-ით გადის */
+    const e1=[W2S(A.x+nx*s1*1,A.y+ny*s1*1),W2S(pAw[0]+nx*s1*2,pAw[1]+ny*s1*2)];
+    const e2=[W2S(B.x+nx*s2*1,B.y+ny*s2*1),W2S(pBw[0]+nx*s2*2,pBw[1]+ny*s2*2)];
+    g.beginPath();g.moveTo(e1[0][0],e1[0][1]);g.lineTo(e1[1][0],e1[1][1]);g.moveTo(e2[0][0],e2[0][1]);g.lineTo(e2[1][0],e2[1][1]);g.stroke();
+    g.beginPath();g.moveTo(p1x,p1y);g.lineTo(p2x,p2y);g.stroke();
+    const dpx=Math.hypot(p2x-p1x,p2y-p1y),aIn=dpx>2*AR+mm(2);
+    const da=Math.atan2(p2y-p1y,p2x-p1x);
+    if(aIn){arrowS(p1x,p1y,da,AR);arrowS(p2x,p2y,da+Math.PI,AR)}
+    else{arrowS(p1x,p1y,da+Math.PI,AR);arrowS(p2x,p2y,da,AR);
+      g.beginPath();g.moveTo(p1x-Math.cos(da)*AR*1.6,p1y-Math.sin(da)*AR*1.6);g.lineTo(p1x,p1y);
+      g.moveTo(p2x,p2y);g.lineTo(p2x+Math.cos(da)*AR*1.6,p2y+Math.sin(da)*AR*1.6);g.stroke()}
+    const mx=(p1x+p2x)/2,my=(p1y+p2y)/2;
+    g.save();g.translate(mx,my);let ang=da;if(ang>Math.PI/2+1e-9||ang<-Math.PI/2+1e-9)ang+=Math.PI;g.rotate(ang);
+    g.fillText(txt,-tw/2,-mm(1.2));g.restore();
+    const [wx,wy]=S2W(mx,my);o.x=wx;o.y=wy;o._lab=[wx,wy,(tw/2+8)/V.px,(FS/2+6)/V.px];o._line=[pAw[0],pAw[1],pBw[0],pBw[1]]}}
+function arrowS(x,y,a,L){L=L||9;g.beginPath();g.moveTo(x,y);g.lineTo(x+L*Math.cos(a-0.26),y+L*Math.sin(a-0.26));g.lineTo(x+L*Math.cos(a+0.26),y+L*Math.sin(a+0.26));g.closePath();g.fill()}
+function dimEdit(o,cx,cy){const v=dimVal(o);if(v==null)return;
+  const w=document.createElement('div');w.style.cssText='position:fixed;z-index:60;display:flex;gap:4px;align-items:center;background:#5c5c5c;border:1px solid #d6d6d6;padding:3px 6px;font:13px Arial;color:#eee;left:'+(cx+10)+'px;top:'+(cy-14)+'px';
+  w.innerHTML='<span>'+(o.dia?'⌀':'L')+'</span><input style="width:70px;font:13px Arial;background:#3d3d3d;color:#ffe680;border:1px solid #8c8c8c;padding:1px 4px;outline:none"><span>mm</span>';
+  const inp=w.querySelector('input');inp.value=+v.toFixed(3);document.body.appendChild(w);setTimeout(()=>{inp.focus();inp.select()},0);
+  const off=()=>{w.remove()};
+  inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){off()}
+    if(ev.key==='Enter'){const nv=parseFloat(inp.value.replace(',','.'));off();if(Number.isFinite(nv))dimSet(o,nv)}});
+  inp.addEventListener('blur',()=>setTimeout(off,0))}
+/* --- ცოცხალი ნაწილი: კონტაქტების სია {name,ci,s} → ზუსტი კონტური --- */
+function buildLoop(entries){
+  const C=[];for(const e of entries){const o=byName(e.name);if(!o)return null;const cs=circlesOf(o);
+    const c=cs[e.ci]??cs[cs.length-1];if(!c)return null;C.push({x:c.x,y:c.y,r:c.r,s:e.s})}
+  const n=C.length;if(!n)return null;
+  if(n===1){const A=C[0];const l=[{a:1,cx:A.x,cy:A.y,r:A.r,t0:0,t1:A.s>0?2*Math.PI:-2*Math.PI}];return l}
+  const tangOf=(A,B)=>{const D=[B.x-A.x,B.y-A.y],L=Math.hypot(...D);if(L<1e-9)return null;
+    const k=B.s*B.r-A.s*A.r;if(Math.abs(k)>L)return null;
+    const a=k/L,b=Math.sqrt(Math.max(0,1-a*a)),dx=D[0]/L,dy=D[1]/L,l=[a*dx-b*dy,a*dy+b*dx];
+    return {outA:Math.atan2(-A.s*l[1],-A.s*l[0]),inB:Math.atan2(-B.s*l[1],-B.s*l[0])}};
+  const loop=[];
+  for(let i=0;i<n;i++){const Pv=C[(i-1+n)%n],A=C[i],B=C[(i+1)%n];
+    const tIn=tangOf(Pv,A),tOut=tangOf(A,B);if(!tIn||!tOut)return null;
+    let t0=tIn.inB,t1=tOut.outA;
+    if(A.s>0){while(t1<t0-1e-9)t1+=2*Math.PI}else{while(t1>t0+1e-9)t1-=2*Math.PI}
+    loop.push({a:1,cx:A.x,cy:A.y,r:A.r,t0,t1});
+    const p1=[A.x+A.r*Math.cos(t1),A.y+A.r*Math.sin(t1)];
+    const p2=[B.x+B.r*Math.cos(tOut.inB),B.y+B.r*Math.sin(tOut.inB)];
+    if(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])>1e-6)loop.push({x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1]})}
+  return loop}
+function composeLoops(p,loop){const loops=[loop];
+  for(const nm of p.members){const o=byName(nm);if(!o||o.tool)continue;
+    if(o.kind==='WASHER')loops.push([{a:1,cx:o.x,cy:o.y,r:o.d/2,t0:0,t1:2*Math.PI}]);
+    if(o.kind==='PART')for(const L of o.loops.slice(1))loops.push(JSON.parse(JSON.stringify(L)))}
+  const tc=[];for(const nm of p.members){const o=byName(nm);if(o&&o.tool)tc.push(...circlesOf(o))}
+  if(tc.length){const h=hullCircles(tc);if(h)loops.push(h)}
+  return loops}
+function rebuildPart(p){if(!p.live)return;const l=buildLoop(p.entries);
+  if(!l){p.broken=true;return}p.broken=false;p.loops=composeLoops(p,l);
+  const LP=loopPoly(l);p.x=rnd(LP.reduce((t,q)=>t+q[0],0)/LP.length);p.y=rnd(LP.reduce((t,q)=>t+q[1],0)/LP.length)}
+function makeLivePart(entries,memberNames,scr){
+  const mk=()=>{remember();
+    const p={kind:'PART',name:'PART_'+(++COUNT.PART),x:0,y:0,rot:0,tool:false,live:true,members:memberNames,entries,loops:[[]]};
+    OBJ.push(p);rebuildPart(p);if(p.broken){OBJ.pop();COUNT.PART--;UNDO.pop();note2('ლასო: გეომეტრია ვერ ჩაიკეტა');draw();return}
+    SEL.clear();SEL.add(p.name);board();draw();
+    note2('LASSO: '+p.name+' ← '+memberNames.join(', ')+' (ცოცხალი — წყაროები ამოძრავე)')};
+  if(!scr){mk();return}
+  const l0=buildLoop(entries);if(!l0){note2('ლასო: გეომეტრია ვერ ჩაიკეტა');draw();return}
+  const tgt=loopPoly(l0,12).map(q=>W2S(q[0],q[1]));let k=0;const anim=scr.map(q=>[...q]);
+  const near=q=>{let b2=tgt[0],bd2=1e18;for(const t of tgt){const d2=(t[0]-q[0])**2+(t[1]-q[1])**2;if(d2<bd2){bd2=d2;b2=t}}return b2};
+  const step=()=>{k++;draw();g.strokeStyle='#2f7dff';g.lineWidth=1.5;g.setLineDash([7,5]);g.beginPath();
+    anim.forEach((q,i)=>{const t2=near(q),f=k/7,x=q[0]+(t2[0]-q[0])*f,y=q[1]+(t2[1]-q[1])*f;i?g.lineTo(x,y):g.moveTo(x,y)});
+    g.closePath();g.stroke();g.setLineDash([]);if(k<7)requestAnimationFrame(step);else mk()};
+  requestAnimationFrame(step)}
+/* --- ექსპორტი --- */
+const degN=t=>{let d=t*180/Math.PI;while(d<0)d+=360;while(d>=360)d-=360;return d};
+function loopsAll(){const out=[];for(const o of OBJ){
+  if(o.kind==='DIM')continue;
+  if(o.kind==='CIRCLE'&&o.n<3)out.push([{a:1,cx:o.x,cy:o.y,r:o.d/2,t0:0,t1:2*Math.PI}]);
+  else if(o.kind==='WASHER')out.push([{a:1,cx:o.x,cy:o.y,r:o.D/2,t0:0,t1:2*Math.PI}],[{a:1,cx:o.x,cy:o.y,r:o.d/2,t0:0,t1:2*Math.PI}]);
+  else if(o.kind==='PART')out.push(...o.loops);
+  else{const P=polyPts(o);out.push(P.map((p,i)=>({x1:p[0],y1:p[1],x2:P[(i+1)%P.length][0],y2:P[(i+1)%P.length][1]})))}}
+  return out}
+function expSVG(){let lo=[1e18,1e18],hi=[-1e18,-1e18];for(const o of OBJ){const b=bboxOf(o);lo[0]=Math.min(lo[0],b[0]);lo[1]=Math.min(lo[1],b[1]);hi[0]=Math.max(hi[0],b[2]);hi[1]=Math.max(hi[1],b[3])}
+  if(lo[0]>hi[0]){lo=[0,0];hi=[100,100]}const m=5,W=hi[0]-lo[0]+2*m,H=hi[1]-lo[1]+2*m;
+  let d='';for(const L of loopsAll()){let first=1,px,py;
+    for(const e of L){if(e.a){const full=Math.abs(e.t1-e.t0)>=2*Math.PI-1e-9;
+        const x0=e.cx+e.r*Math.cos(e.t0),y0=e.cy+e.r*Math.sin(e.t0);
+        if(full){d+='M'+rnd(e.cx-e.r)+' '+rnd(-e.cy)+'a'+rnd(e.r)+' '+rnd(e.r)+' 0 1 0 '+rnd(2*e.r)+' 0a'+rnd(e.r)+' '+rnd(e.r)+' 0 1 0 '+rnd(-2*e.r)+' 0';first=1;continue}
+        const x1=e.cx+e.r*Math.cos(e.t1),y1=e.cy+e.r*Math.sin(e.t1),big=Math.abs(e.t1-e.t0)>Math.PI?1:0,sw=e.t1>e.t0?0:1;
+        if(first){d+='M'+rnd(x0)+' '+rnd(-y0);first=0}
+        d+='A'+rnd(e.r)+' '+rnd(e.r)+' 0 '+big+' '+sw+' '+rnd(x1)+' '+rnd(-y1)}
+      else{if(first){d+='M'+rnd(e.x1)+' '+rnd(-e.y1);first=0}else d+='L'+rnd(e.x1)+' '+rnd(-e.y1);d+='L'+rnd(e.x2)+' '+rnd(-e.y2)}}
+    if(!first)d+='Z'}
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+rnd(W)+'mm" height="'+rnd(H)+'mm" viewBox="'+rnd(lo[0]-m)+' '+rnd(-hi[1]-m)+' '+rnd(W)+' '+rnd(H)+'"><path d="'+d+'" fill="none" stroke="black" stroke-width="0.2"/></svg>'}
+function expDXF(){const E=[];
+  for(const L of loopsAll())for(const e of L){
+    if(e.a){const full=Math.abs(e.t1-e.t0)>=2*Math.PI-1e-9;
+      if(full)E.push('0\nCIRCLE\n8\n0\n10\n'+rnd(e.cx)+'\n20\n'+rnd(e.cy)+'\n40\n'+rnd(e.r));
+      else E.push('0\nARC\n8\n0\n10\n'+rnd(e.cx)+'\n20\n'+rnd(e.cy)+'\n40\n'+rnd(e.r)+'\n50\n'+rnd(degN(Math.min(e.t0,e.t1)))+'\n51\n'+rnd(degN(Math.max(e.t0,e.t1))))}
+    else E.push('0\nLINE\n8\n0\n10\n'+rnd(e.x1)+'\n20\n'+rnd(e.y1)+'\n11\n'+rnd(e.x2)+'\n21\n'+rnd(e.y2))}
+  return '0\nSECTION\n2\nENTITIES\n'+E.join('\n')+'\n0\nENDSEC\n0\nEOF\n'}
+function dl(name,text,mime){const b=new Blob([text],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+/* --- ბრძანებები ტერმინალისთვის --- */
+const no=m=>{throw Error(m)};
+const num=(x,w)=>{if(x==null||x==='')return null;const v=parseFloat(x);if(!Number.isFinite(v))no((w||'რიცხვი')+'?');return v};
+const SC={
+ 'RECT':A=>{const w=num(A[0])??50,h=num(A[1])??w;add('RECT',{w,h});return 'OK · '+OBJ[OBJ.length-1].name+' '+w+'×'+h},
+ 'CIRCLE':A=>{const d=num(A[0])??50,n=Math.round(num(A[1])??0);add('CIRCLE',{d,n:n>=3?n:0});return 'OK · '+OBJ[OBJ.length-1].name+(n>=3?' '+n+'-კუთხედი':' ⌀'+d)},
+ 'WASHER':A=>{const D=num(A[0])??40,d=num(A[1])??D/2;if(d>=D)no('შიდა ⌀ გარეზე მეტია');add('WASHER',{D,d});return 'OK · '+OBJ[OBJ.length-1].name+' ⌀'+D+'/'+d},
+ 'SELECT':A=>{if(!A.length)no('რომელი?');SEL.clear();for(const n of A){const o=byName(n)||no('არ არის: '+n);SEL.add(o.name)}board();return 'მონიშნულია: '+[...SEL].join(', ')},
+ 'SELECT ADD':A=>{for(const n of A){const o=byName(n)||no('არ არის: '+n);SEL.add(o.name)}board();return [...SEL].join(', ')},
+ 'SELECT ALL':()=>{SEL.clear();OBJ.forEach(o=>SEL.add(o.name));board();return SEL.size+' ობიექტი'},
+ 'DESELECT':()=>{SEL.clear();board();return 'მოიხსნა'},
+ 'MOVE':A=>{const dx=num(A[0])||0,dy=num(A[1])||0;if(!SEL.size)no('არაფერია მონიშნული');remember();for(const o of selObjs())moveTo(o,rnd(o.x+dx),rnd(o.y+dy));board();return 'ok'},
+ 'POSITION':A=>{const x=num(A[0]),y=num(A[1]);if(!SEL.size)no('არაფერია მონიშნული');remember();for(const o of selObjs())moveTo(o,x??o.x,y??o.y);board();return 'ok'},
+ 'ROTATE':A=>{const a=num(A[0],'გრადუსი');if(!SEL.size)no('არაფერია მონიშნული');remember();for(const o of selObjs())o.rot=(o.rot||0)+a;draw();return a+'°'},
+ 'TOOL':()=>{if(!SEL.size)no('არაფერია მონიშნული');remember();const all=selObjs().every(o=>o.tool);for(const o of selObjs())o.tool=!all;board();return all?'აღარ არის ინსტრუმენტი':'ინსტრუმენტი'},
+ 'DIMMODE':()=>{const L=selObjs().filter(o=>o.kind!=='DIM');
+   if(L.length===1&&['CIRCLE','WASHER'].includes(L[0].kind)){return SC.DIM([L[0].name])}
+   if(L.length===1){remember();const a=addGDim(L[0].name,'W'),b=addGDim(L[0].name,'H');
+     SEL.clear();SEL.add(a.name);SEL.add(b.name);board();return 'OK · '+a.name+'+'+b.name+' (გაბარიტი '+L[0].name+')'}
+   if(L.length===2){return SC.DIM([L[0].name,L[1].name])}
+   no('მონიშნე ობიექტი (გაბარიტი/⌀) ან ორი (მანძილი) და მერე Dim')},
+ 'DIMSTEP':A=>{const f=num(A[0]),st=num(A[1]);if(f>0)DS.first=f;if(st>0)DS.step=st;
+   return 'პირველი გამოტანა '+DS.first+' მმ, რიგის ბიჯი '+DS.step+' მმ'},
+ 'DIMG':A=>{const a=byName(A[0])||no('არ არის: '+A[0]);const g=(A[1]||'W').toUpperCase()==='H'?'H':'W';
+   remember();const d=addGDim(a.name,g);SEL.clear();SEL.add(d.name);return 'OK · '+d.name},
+ 'DIM':A=>{if(!A.length)no('DIM(A,B) ან DIM(A)');const a=byName(A[0])||no('არ არის: '+A[0]);
+   const dia=A.length<2||A[0]===A[1];const b2=dia?null:(byName(A[1])||no('არ არის: '+A[1]));
+   if(dia&&!['CIRCLE','WASHER'].includes(a.kind))no('⌀ მხოლოდ წრეზე/შაიბაზე');
+   remember();const d={kind:'DIM',name:'DIM_'+(++COUNT.DIM),a:a.name,b:b2?b2.name:null,dia,x:0,y:0,tool:false};autoPlaceDim(d);OBJ.push(d);SEL.clear();SEL.add(d.name);return 'OK · '+d.name},
+ 'DIMSET':A=>{const d=byName(A[0])||no('არ არის');if(d.kind!=='DIM')no('ეს ზომა არ არის');const v=num(A[1],'მმ');dimSet(d,v);return 'ok'},
+ 'LASSO':()=>{const L=(SEL.size?selObjs():OBJ).filter(o=>o.kind!=='DIM'&&!(o.kind==='PART'&&o.live));if(!L.length)no('ცარიელია');
+   const arr=[];for(const o of L.filter(x=>!x.tool))circlesOf(o).forEach((c,ci)=>arr.push({...c,own:o.name,ci}));
+   if(!arr.length)no('ტანი არ არის');const h=hullCircles(arr);if(!h||!h.seq)no('ვერ შემოიჭიმა');
+   const entries=h.seq.map(c=>({name:c.own,ci:c.ci,s:1}));
+   makeLivePart(entries,L.map(o=>o.name),null);return 'ok'},
+ 'DELETE':()=>{if(!SEL.size)no('არაფერია მონიშნული');delSel();return 'ok'},
+ 'NEW':()=>{remember();OBJ=[];SEL.clear();board();return 'სცენა ცარიელია'},
+ 'UNDO':()=>{if(!UNDO.length)no('არაფერია');REDO.push(JSON.stringify(OBJ));restore(UNDO.pop());return 'ok'},
+ 'REDO':()=>{if(!REDO.length)no('არაფერია');UNDO.push(JSON.stringify(OBJ));restore(REDO.pop());return 'ok'},
+ 'QUANTIZE':A=>{const v=num(A[0],'მმ');if(!(v>0))no('0-ზე მეტი');Q=v;return Q+' მმ'},
+ 'EXPORT':A=>{const t=String(A[0]||'').toUpperCase();if(t==='SVG'){dl('snark2d.svg',expSVG(),'image/svg+xml');return 'SVG ჩამოიწერა'}
+   if(t==='DXF'){dl('snark2d.dxf',expDXF(),'application/dxf');return 'DXF ჩამოიწერა'}no('EXPORT(SVG) ან EXPORT(DXF)')},
+ 'FIT':()=>{if(!OBJ.length)return 'ცარიელია';let lo=[1e18,1e18],hi=[-1e18,-1e18];for(const o of OBJ){const b=bboxOf(o);lo[0]=Math.min(lo[0],b[0]);lo[1]=Math.min(lo[1],b[1]);hi[0]=Math.max(hi[0],b[2]);hi[1]=Math.max(hi[1],b[3])}
+   V.cx=(lo[0]+hi[0])/2;V.cy=(lo[1]+hi[1])/2;V.px=Math.min(innerWidth/(hi[0]-lo[0]+20),(innerHeight-46)/(hi[1]-lo[1]+20))*0.9;draw();return 'ok'},
+ 'LIST':()=>OBJ.map(o=>o.name+' '+(o.kind==='PART'?'ნაწილი':o.kind)+' ('+rnd(o.x)+','+rnd(o.y)+')'+(o.tool?' [ინსტრუმენტი]':'')).join('; ')||'ცარიელია'};
+function sceneCmd(w){let name=null,A=[];const p=/^([A-Z][A-Z ]*?)\s*\((.*)\)$/.exec(w);
+  if(p){name=p[1].trim();A=p[2].split(',').map(x=>x.trim()).filter(x=>x!=='')}
+  else{const W=w.split(/\s+/);for(let i=W.length;i>0;i--){const n=W.slice(0,i).join(' ');if(SC[n]){name=n;A=W.slice(i);break}}}
+  if(!name||!SC[name])return null;
+  try{const r=SC[name](A);draw();return {text:typeof r==='string'?r:'ok',kind:'ok'}}catch(e){return {text:e.message,kind:'er'}}}
+window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ:{},
+  help:l=>Object.keys(SC).map(k=>k+';').join(' '),
+  state:()=>'Snark2D სიბრტყე (XY, მმ). ობიექტები ('+OBJ.length+'): '+(SC.LIST()),
+  pointInfo:(x,y)=>{const [wx,wy]=S2W(x,y);const o=[...OBJ].reverse().find(o=>inside(o,wx,wy));return 'X '+rnd(wx)+' Y '+rnd(wy)+' მმ'+(o?', ქვეშ: '+o.name:'')},
+  selShort:()=>[...SEL].join(', ')||'არაფერი',
+  flashCmd:()=>{},flashOff:()=>{},ensureVisible:()=>{},
+  batch:{begin(){},end(){}}};
+document.querySelectorAll('#tools button').forEach(b=>b.addEventListener('click',()=>window.SNARK.exec(b.dataset.c)));
+addEventListener('resize',draw);addEventListener('snark-day',draw);
+V.px=4;draw();
+}
+</script>
+</body>
+</html>
