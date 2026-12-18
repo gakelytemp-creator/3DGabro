@@ -32,7 +32,7 @@ A small optional link to the GitHub-hosted testing version is planned for the la
 
 ## Snark-2D: exact 2D editor (December 2026)
 
-[`Snark-2D/`](Snark-2D/README.md) is an exact flat editor for laser, EDM and drawings, parallel to the 3D Snark format. Commands are the core, the LightWave look is only a skin, and the Georgian voice assistant uses the same commands. Current version: `Snark2D_40.html`. The README is in Georgian; decisions are in `Snark-2D/DECISIONS.md`.
+[`Snark-2D/`](Snark-2D/README.md) is an exact flat editor for laser, EDM and drawings, parallel to the 3D Snark format. Commands are the core, the LightWave look is only a skin, and the Georgian voice assistant uses the same commands. Current version: `Snark2D_41.html`. The README is in Georgian; decisions are in `Snark-2D/DECISIONS.md`.
 
 ## SNARK Release 00: a new isolated direction (December 2026)
 
