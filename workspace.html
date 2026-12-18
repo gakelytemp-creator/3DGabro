@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10171f">
+<title>SNARK — სამუშაო ოთახი</title>
+<style>
+:root{color-scheme:dark;--bg:#0e151c;--panel:#18222c;--line:#344451;--ink:#edf2f5;--muted:#a2b0bc;--orange:#ffab45;--blue:#78b8eb}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 51% -15%,#283d50 0,transparent 48%),var(--bg);min-height:100vh}
+a{color:inherit;text-decoration:none}button{font:inherit}
+.site{max-width:1240px;margin:auto;padding:0 30px}
+header{height:81px;border-bottom:1px solid #ffffff1c;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:13px;font-weight:850;letter-spacing:2.4px;font-size:21px}.logo{width:39px;height:39px;display:grid;place-items:center;background:#192e3d;border:1px solid #51718b;border-radius:11px}
+.tag{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.6px;font-weight:650}
+header .right{font-size:13px;color:var(--muted)}
+main{padding:64px 0 90px}
+.kicker{display:flex;align-items:center;gap:10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--orange);font-weight:760}
+.kicker:before{content:"";height:2px;width:27px;background:var(--orange)}
+h1{font-size:clamp(32px,4.5vw,58px);line-height:1.14;letter-spacing:-1.8px;margin:17px 0 15px;font-weight:750}
+.sub{color:var(--muted);font-size:16px;line-height:1.65;max-width:740px;margin:0 0 40px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.tool{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--panel);transition:border-color .2s,transform .2s,box-shadow .2s;outline-offset:6px}
+.tool:hover,.tool:focus-visible{border-color:#edaf68;transform:translateY(-3px);box-shadow:0 18px 36px #0005}
+.screen{height:278px;overflow:hidden;position:relative;background:#202a33;border-bottom:1px solid #41505c}
+.screen svg{width:100%;height:100%;display:block}
+.screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 70%,#111b2690)}
+.pill{position:absolute;top:17px;left:17px;z-index:1;font-size:12px;font-weight:760;letter-spacing:1.1px;border:1px solid #d8a5667a;background:#2c2823ee;color:#ffc07c;border-radius:7px;padding:8px 12px}
+.pill.b{background:#142b3aed;border-color:#5694c17a;color:#a6d9fa}
+.details{padding:27px 28px 25px;display:flex;flex-direction:column;flex:1}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{margin:0;font-size:27px;letter-spacing:-.6px}
+.version{font:12px ui-monospace,Consolas,monospace;color:#a7b5bf}
+.desc{color:var(--muted);line-height:1.6;font-size:14px;min-height:66px;margin:12px 0 20px}
+.foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff20;padding-top:18px;margin-top:auto;gap:12px;font-size:13px;color:#bcc9d0}
+.go{display:flex;align-items:center;gap:10px;color:#ffd29d;font-weight:750}
+.go.b{color:#a7dcff}
+.meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:27px}
+.meta span{font-size:12px;border:1px solid #ffffff25;color:#a4b2bb;padding:8px 11px;border-radius:7px}
+.note{margin-top:35px;padding:21px 24px;border-left:3px solid #d99b50;background:#17222c;color:#b9c7d1;font-size:14px;line-height:1.7}
+.note b{color:#eaf2f6}
+footer{border-top:1px solid #ffffff1b;padding:22px 0 30px;font-size:12px;color:#81939e;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:750px){.site{padding:0 17px}main{padding:43px 0 65px}.grid{grid-template-columns:1fr}.screen{height:230px}.details{padding:22px}.right{display:none}h1{letter-spacing:-1px}.desc{min-height:auto}}
+@media(prefers-reduced-motion:reduce){.tool{transition:none}}
+</style>
+</head>
+<body>
+<div class="site">
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="27" height="27" viewBox="0 0 32 32"><path d="M16 2 29 9 16 16 3 9Z" fill="#ffb347"/><path d="M3 9 16 16v14L3 23Z" fill="#247ddd"/><path d="M29 9 16 16v14l13-7Z" fill="#f28c1b"/></svg>
+    </div>
+    <span>SNARK</span>
+    <span class="tag">/ WORKSPACE</span>
+  </div>
+  <div class="right">საინჟინრო სამუშაო გარემო &nbsp; · &nbsp; საცდელი ვერსია</div>
+</header>
+<main>
+  <div class="kicker">GOOGULY · სამუშაო ოთახი</div>
+  <h1>აირჩიე სამუშაო ინსტრუმენტი</h1>
+  <p class="sub">ორი დამოუკიდებელი რედაქტორი, ერთი საინჟინრო მიმართულება. შედი 3D ან 2D სივრცეში, შეამოწმე ფუნქციები და იმუშავე. არჩევანი ნებისმიერ დროს შეგიძლია შეცვალო ამ გვერდზე დაბრუნებით.</p>
+  <div class="grid">
+    <a class="tool" href="./Snark_relis_75.html" aria-label="გახსენი SNARK 3D რედაქტორი">
+      <div class="screen">
+        <span class="pill">3D · CAD</span>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><pattern id="g3" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#68839a" stroke-width=".5" opacity=".32"/></pattern><linearGradient id="cube" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#95aebd"/><stop offset="1" stop-color="#496d83"/></linearGradient></defs>
+          <rect width="560" height="300" fill="#222f3a"/><rect width="560" height="300" fill="url(#g3)"/>
+          <path d="M0 250 270 120 560 248M0 210 270 105 560 212M65 300 270 105 486 300M160 300 270 105 390 300" fill="none" stroke="#64839a" stroke-opacity=".35"/>
+          <g transform="translate(29,-5)" stroke="#cce0ea" stroke-width="2" stroke-linejoin="round">
+            <path d="M145 114 284 63 403 121 266 173Z" fill="#adc5d1"/>
+            <path d="M145 114 266 173v94l-121-60Z" fill="#526f81"/>
+            <path d="M266 173 403 121v95l-137 51Z" fill="url(#cube)"/>
+            <path d="M196 129 253 109 291 127 234 147Z" fill="#203844" stroke="#d4e7f0"/>
+            <path d="M320 148 368 130l0 62-48 18Z" fill="#263d4d" stroke="#cbdee8"/>
+            <path d="M196 129v51l38 20v-53" fill="#658295"/>
+          </g>
+          <path d="M440 262h50M440 262v-49M440 262l-24 17" stroke-width="3" stroke-linecap="round" stroke="#7ebcf0" fill="none"/><text x="496" y="266" fill="#a2d8ff" font-size="12">X</text><text x="434" y="204" fill="#b9d7ee" font-size="12">Y</text>
+        </svg>
+      </div>
+      <div class="details">
+        <div class="hrow"><h2>SNARK 3D Editor</h2><span class="version">Release 75</span></div>
+        <p class="desc">სამგანზომილებიანი სცენა, ობიექტები და გეომეტრიული ოპერაციები. ტერმინალი და ხმოვანი ასისტენტი სამუშაო სივრცეში.</p>
+        <div class="foot"><span>სრულეკრანიანი 3D გარემო</span><span class="go">გახსენი რედაქტორი <span aria-hidden="true">↗</span></span></div>
+      </div>
+    </a>
+    <a class="tool" href="./Snark-2D/Snark2D_38.html" aria-label="გახსენი SNARK 2D რედაქტორი">
+      <div class="screen">
+        <span class="pill b">2D · DRAWING</span>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><pattern id="g2" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#7b99ad" stroke-width=".6" opacity=".4"/></pattern></defs>
+          <rect width="560" height="300" fill="#243440"/><rect width="560" height="300" fill="url(#g2)"/>
+          <g stroke="#9bd3ef" stroke-width="2.5" fill="#7596a31f">
+            <path d="M156 82H385V219H156Z"/>
+            <circle cx="196" cy="122" r="22" fill="#233743"/>
+            <circle cx="344" cy="122" r="22" fill="#233743"/>
+            <circle cx="196" cy="180" r="22" fill="#233743"/>
+            <circle cx="344" cy="180" r="22" fill="#233743"/>
+            <path d="M240 150a30 30 0 0 1 60 0v45h-60Z" fill="#1b303d"/>
+          </g>
+          <g stroke="#edb878" stroke-width="1.3" fill="none">
+            <path d="M156 68V52M385 68V52M156 58H385M162 54l-6 4 6 4M379 54l6 4-6 4"/>
+            <path d="M132 82H115M132 219H115M120 82V219M116 88l4-6 4 6M116 213l4 6 4-6"/>
+          </g>
+          <g font-size="13" font-family="monospace" fill="#ffc48d"><text x="252" y="50">120 mm</text><text transform="translate(107 172) rotate(-90)">72 mm</text></g>
+          <path d="M60 270H500" stroke="#668ca1" stroke-width="1.2" stroke-dasharray="5 6"/>
+        </svg>
+      </div>
+      <div class="details">
+        <div class="hrow"><h2>SNARK 2D Editor</h2><span class="version">Version 38</span></div>
+        <p class="desc">ზუსტი ბრტყელი კონტურები, ზომები, ინსტრუმენტები და ფენები. SVG/DXF ექსპორტი ლაზერის, EDM-ისა და ნახაზებისთვის.</p>
+        <div class="foot"><span>საინჟინრო 2D სამუშაო სივრცე</span><span class="go b">გახსენი რედაქტორი <span aria-hidden="true">↗</span></span></div>
+      </div>
+    </a>
+  </div>
+  <div class="meta"><span>3D მოდელირება</span><span>2D ზუსტი გეომეტრია</span><span>ხმოვანი ასისტენტი</span><span>ტერმინალის ბრძანებები</span></div>
+  <div class="note"><b>საცდელი სამუშაო ოთახი.</b> ეს გვერდი მხოლოდ რედაქტორებს შორის არჩევისთვისაა. პროექტების პირადი საცავი და ანგარიშით შესვლა მოგვიანებით დაემატება. ორივე რედაქტორი იხსნება პირდაპირ, რეგისტრაციის გარეშე.</div>
+</main>
+<footer><span>SNARK / GOOGULY · სამუშაო სივრცის საცდელი შესასვლელი</span><span>3D: Release 75 &nbsp; · &nbsp; 2D: Version 38</span></footer>
+</div>
+</body>
+</html>
