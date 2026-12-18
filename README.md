@@ -30,6 +30,10 @@ A small optional link to the GitHub-hosted testing version is planned for the la
 
 ---
 
+## Snark-2D: exact 2D editor (December 2026)
+
+[`Snark-2D/`](Snark-2D/README.md) is an exact flat editor for laser, EDM and drawings, parallel to the 3D Snark format. Commands are the core, the LightWave look is only a skin, and the Georgian voice assistant uses the same commands. Current version: `Snark2D_38.html`. The README is in Georgian; decisions are in `Snark-2D/DECISIONS.md`.
+
 ## SNARK Release 00: a new isolated direction (December 2026)
 
 [`Snark-Relis/`](Snark-Relis/README.md) is a new line of work, separate from the SNARK Editor and the hosted demo. The whole screen is one 3D scene and the terminal is the only HTML interface. The starting point, `Snark_relis_00.html`, holds the empty scene, the terminal with its ESP32-like control board, free conversation with Gemini (a line without `;`), and push-to-talk voice. The hosted demo stays as it is, for people to explore.
