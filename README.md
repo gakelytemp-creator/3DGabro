@@ -651,16 +651,16 @@ Where this project touches Noepedia mechanisms such as reconstruction, predictio
 
 The stable, version-independent launch URL is:
 
-**https://gakelytemp-creator.github.io/3DGabro/3d-online-editor.html**
+**https://gakelytemp-creator.github.io/3DGabro/3d_online_editor.html**
 
 This lightweight HTML redirect currently forwards to **`Snark_relis_75.html`** (release 0.75). The Googuly Admin product **"3D Online Editor"** should store the stable URL above, **not** a versioned release filename. The editor's actual version can be displayed inside the editor itself.
 
 **Publishing a new version:**
 1. Keep the existing numbered release HTML file for rollback/history.
 2. Upload the new release HTML file alongside it (for example, `Snark_relis_76.html`).
-3. In `3d-online-editor.html`, update **all three** references to the release filename: the `TARGET` constant used for JavaScript redirect, the meta-refresh fallback, and the visible manual-open link. Do not change the stable file name or the Googuly catalog URL.
+3. In `3d_online_editor.html`, update **all three** references to the release filename: the `TARGET` constant used for JavaScript redirect, the meta-refresh fallback, and the visible manual-open link. Do not change the stable file name or the Googuly catalog URL.
 4. Test the stable URL in a private browser tab and confirm the expected release opens. GitHub Pages publishing may take a short time.
 
-The previous `3d-editor.html` URL is retained only as a compatibility redirect to `3d-online-editor.html`. A future desktop editor will have its own separate distribution and identity.
+The previous `3d-editor.html` and `3d-online-editor.html` URLs are retained only as compatibility redirects to `3d_online_editor.html`. A future desktop editor will have its own separate distribution and identity.
 
 The URL is the product's **launch alias**; it is not a version selector or an update system. Separate release files remain accessible directly.
