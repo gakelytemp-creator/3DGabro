@@ -16,6 +16,8 @@ This project explores how natural language, mouse interaction, assistant guidanc
 
 ## Googuly platform concept — read before changing the site or admin
 
+**Governance under independent review:** [GOOGULY_GOVERNANCE_CHARTER_DRAFT.md](GOOGULY_GOVERNANCE_CHARTER_DRAFT.md) — draft charter for transparent finance, mandates, voting, disputes, and Git-like non-destructive change history. [GOOGULY_GOVERNANCE_LLM_REVIEW.md](GOOGULY_GOVERNANCE_LLM_REVIEW.md) — adversarial review assignment for external LLMs, including current best-practice research. Neither document is an enacted policy.
+
 **[GOOGULY_PLATFORM_CONCEPT.md](GOOGULY_PLATFORM_CONCEPT.md)** defines the intended user-centric Googuly architecture, the difference between projects, tools, interface styles and releases, and the distinction between agreed principles and unresolved choices. **Read it before changing Googuly's workspace, catalog, database, or admin panel.** Existing Plesk admin-v2 and workspace mockups are prototypes, not the platform's final product model.
 
 ---
