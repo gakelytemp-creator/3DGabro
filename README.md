@@ -14,6 +14,12 @@ This project explores how natural language, mouse interaction, assistant guidanc
 
 ---
 
+## Googuly platform concept — read before changing the site or admin
+
+**[GOOGULY_PLATFORM_CONCEPT.md](GOOGULY_PLATFORM_CONCEPT.md)** defines the intended user-centric Googuly architecture, the difference between projects, tools, interface styles and releases, and the distinction between agreed principles and unresolved choices. **Read it before changing Googuly's workspace, catalog, database, or admin panel.** Existing Plesk admin-v2 and workspace mockups are prototypes, not the platform's final product model.
+
+---
+
 ## Hosted Googuly 3D demonstration (December 2026)
 
 The Googuly 3D web demonstration has been deployed to a separate Plesk-hosted site:
