@@ -644,3 +644,21 @@ Noepedia's internal Daimonion multiplicity and parallel scheduling remain an imp
 ### Scientific context for shared Noepedia mechanisms
 
 Where this project touches Noepedia mechanisms such as reconstruction, prediction mismatch, active learning, meta-layers, decoupling, or model-based regulation, earlier scientific precedents and the differences from Noepedia are tracked centrally in [Noepedia — Scientific Context and References](https://github.com/gakelytemp-creator/Noepedia/blob/main/SCIENTIFIC_CONTEXT_AND_REFERENCES.md). This link is for historical and methodological context; it does not imply that those earlier works validate this domain project or Noepedia as a whole.
+
+---
+
+## Stable 3D Online Editor URL (Googuly product catalog)
+
+The stable, version-independent launch URL is:
+
+**https://gakelytemp-creator.github.io/3DGabro/3d-editor.html**
+
+This lightweight HTML redirect currently forwards to **`Snark_relis_75.html`** (release 0.75). The Googuly Admin product **"3D Online Editor"** should store the stable URL above, **not** a versioned release filename. The editor's actual version can be displayed inside the editor itself.
+
+**Publishing a new version:**
+1. Keep the existing numbered release HTML file for rollback/history.
+2. Upload the new release HTML file alongside it (for example, `Snark_relis_76.html`).
+3. In `3d-editor.html`, update **all three** references to the release filename: the `TARGET` constant used for JavaScript redirect, the meta-refresh fallback, and the visible manual-open link. Do not change the stable file name or the Googuly catalog URL.
+4. Test the stable URL in a private browser tab and confirm the expected release opens. GitHub Pages publishing may take a short time.
+
+The URL is the product's **launch alias**; it is not a version selector or an update system. Separate release files remain accessible directly.
