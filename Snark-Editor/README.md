@@ -22,6 +22,10 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 - **Build provenance:** source README says `SnarkScan_09.html` = `SnarkScan_08.html` + `correct09.js` + 31 replacements from `build09.py`. The build needs the earlier `SnarkScan_08.html` as input; this upload contains the self-contained 09 HTML and its source archive, not a new copy of 08.
 - **Reported verification:** source archive documents 61/61 checks and legacy 4/4 parity (22 Nov 2026); the uploaded HTML module also passed `node --check` here. Full UI/Playwright tests were not rerun during this upload.
 
+## Parallel experiment — SnarkAuto (different approach)
+
+- **[SnarkAuto/](SnarkAuto/README.md)** — fully automatic scan → engineering drawing by 2.5D layering (straighten, Z levels, section, contour → lines/arcs, holes/PCD, DXF; silhouette prisms → exact STEP for castings). Built by Gakely with his work Claude; latest `SnarkAuto_06.html` (2026-12-21). A separate line of work beside SnarkScan, not a replacement. Description and test notes in Georgian in its README.
+
 ## Versions
 
 | file | date | what is new |
