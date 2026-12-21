@@ -24,7 +24,7 @@ The list of the editor's core commands is in [COMMANDS.md](COMMANDS.md), grouped
 
 ## Parallel experiment — SnarkAuto (different approach)
 
-- **[SnarkAuto/](SnarkAuto/README.md)** — fully automatic scan → engineering drawing by 2.5D layering (straighten, Z levels, section, contour → lines/arcs, holes/PCD, DXF; silhouette prisms → exact STEP for castings). Built by Gakely with his work Claude; latest `SnarkAuto_06.html` (2026-12-21). A separate line of work beside SnarkScan, not a replacement. Description and test notes in Georgian in its README.
+- **[SnarkAuto/](SnarkAuto/README.md)** — fully automatic scan → engineering drawing by 2.5D layering (straighten, Z levels, section, contour → lines/arcs, holes/PCD, DXF; silhouette prisms → exact STEP for castings). Built by Gakely with his work Claude; latest `SnarkAuto_06.html` (2026-12-21). A separate line of work beside SnarkScan, not a replacement. Description and test notes in Georgian in its README. Both approaches were run on the same real scan (Adapter1 casting, 280 MB, not stored here); the side-by-side result is at the end of [SnarkAuto/README.md](SnarkAuto/README.md).
 
 ## Versions
 
