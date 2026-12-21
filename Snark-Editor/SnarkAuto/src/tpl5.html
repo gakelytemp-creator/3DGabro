@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ka"><head><meta charset="utf-8"><title>SnarkAuto_04 — ვიუერი + სკანი → ნახაზი</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui,Segoe UI,sans-serif;background:#16181d;color:#dde;display:flex;height:100vh;overflow:hidden}
+#side{width:340px;min-width:340px;background:#1e2128;padding:10px;overflow:auto;border-right:1px solid #333}
+#view{flex:1;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;background:#0f1115;cursor:grab}
+h1{font-size:15px;margin:0 0 8px}h2{font-size:12px;margin:12px 0 4px;color:#8ab;text-transform:uppercase;letter-spacing:.05em}
+button,label.btn{background:#2d6cdf;color:#fff;border:0;border-radius:5px;padding:7px 10px;margin:2px 2px 2px 0;cursor:pointer;font:inherit;display:inline-block}
+button.on{background:#e08a1e}button:disabled{background:#444;color:#888;cursor:default}label.btn input{display:none}
+select{background:#12141a;color:#dde;border:1px solid #445;border-radius:4px;padding:5px;width:100%}
+#log{white-space:pre-wrap;font:11px/1.35 ui-monospace,Consolas,monospace;color:#9c9;max-height:110px;overflow:auto;background:#12141a;padding:6px;border-radius:4px}
+#rep{white-space:pre-wrap;font:11px/1.4 ui-monospace,Consolas,monospace;color:#cdd}
+.ly{padding:4px 6px;margin:3px 0;background:#262a33;border-radius:4px}.ok{color:#7d7}.warn{color:#e96}
+#bar{height:4px;background:#333;border-radius:2px;margin:6px 0}#bar i{display:block;height:100%;width:0;background:#2d6cdf;border-radius:2px}
+#drop{border:1px dashed #556;padding:10px;text-align:center;border-radius:6px;color:#99a}
+#hint{position:absolute;right:10px;bottom:8px;color:#778;font-size:11px;pointer-events:none}
+</style></head><body>
+<div id="side">
+<h1>SnarkAuto_04 · ვიუერი + ანალიზი</h1>
+<div id="drop">გადმოათრიე .obj / .dxf / .step ან <label class="btn">აირჩიე<input id="file" type="file" accept=".obj,.dxf,.step,.stp" multiple></label></div>
+<div id="bar"><i id="barfill"></i></div>
+<div id="log">მზადაა.</div>
+<h2>ხედი</h2>
+<button id="vV" class="on">დათვალიერება</button><button id="v2" disabled>2D ნახაზი</button><button id="v3" disabled>3D კონტური</button>
+<div id="vopts">
+<button id="p_top">ზემოდან</button><button id="p_front">წინიდან</button><button id="p_right">მარჯვნიდან</button><button id="p_left">მარცხნიდან</button><button id="p_back">უკნიდან</button><button id="p_iso">იზო</button><button id="p_fit">მთლიანი</button><br>
+<label><input type="checkbox" id="gMesh" checked> OBJ</label> <label><input type="checkbox" id="gSolid" checked> სხეული</label> <label><input type="checkbox" id="gDxf" checked> DXF</label> <label><input type="checkbox" id="gPts"> წერტილები</label> <label><input type="checkbox" id="gPersp"> პერსპექტივა</label> <label><input type="checkbox" id="gBack"> უკანა წახნაგი ნარინჯისფერი</label>
+</div>
+<h2>ფაილები</h2><div id="files"><span style="color:#778">ცარიელია</span></div>
+<button id="bclear">ყველაფრის გათავისუფლება</button>
+<h2>ანალიზი</h2>
+<button id="banalyze" disabled>▶ ანალიზი (OBJ → ნახაზი)</button>
+<button id="bsolid" disabled>▶ ობიექტი (სილუეტები → სხეული, STEP/STL)</button>
+<div id="anl" style="display:none">
+<h2>ჭრის ღერძი (ნაწილის „ზემოდან“ მიმართულება)</h2>
+<select id="axis" disabled><option>—</option></select>
+<h2>ექსპორტი</h2>
+<button id="bdxf" disabled>DXF</button><button id="bstep" disabled>STEP</button><button id="bstl" disabled>STL</button><button id="bjson" disabled>JSON</button><button id="btxt" disabled>ანგარიში</button>
+<h2>ჩვენება</h2>
+<label><input type="checkbox" id="cScan" checked> სკანი (ნაცრისფერი)</label><br>
+<label><input type="checkbox" id="cVert" checked> წვეროები</label><br>
+<label><input type="checkbox" id="cDim" checked> ზომები Ø / R</label>
+<h2>ფენები (Z ინტერვალები)</h2><div id="layers"></div>
+<h2>ანგარიში</h2><div id="rep"></div>
+</div></div>
+<div id="view"><canvas id="cvg"></canvas><canvas id="cv" style="display:none"></canvas><canvas id="cv3" style="display:none"></canvas><div id="hint">მაუსი: მარცხენა — ტრიალი, მარჯვენა/Shift — გადაწევა, ბორბალი — ზუმი, ორმაგი კლიკი — მთლიანი</div></div>
+<script id="occtjs" type="text/plain">{{OCCTJS}}</script>
+<script id="occtwasm" type="text/plain">{{OCCTWASM}}</script>
+<script id="core" type="text/plain">{{CORE}}</script>
+<script>
+const coreSrc=document.getElementById('core').textContent;
+const workerSrc=coreSrc+`
+let GV=null,GF=null;
+const P=(m,f)=>self.postMessage({t:'log',m,f});
+function exec(axisIdx,feat){
+ let st=0;const opts={log:(...a)=>{st++;P(a.join(' '),Math.min(0.92,0.1+st*0.06));}};if(axisIdx!=null)opts.axisIdx=axisIdx;
+ const r=feat?ScanAuto.featureRun(GV,GF,opts):ScanAuto.run(GV,GF,opts);const dxf=ScanAuto.toDXF(r);
+ let sol=null,xfer=[];if(feat){P('სხეულის აგება…',0.95);const sh=ScanAuto.solidMesh(r);const ao=ScanAuto.shellsToArrays(sh,r.frame.R,r.c);const pos=Float64Array.from(ao.pos);const stl=ScanAuto.toSTL(sh,'solid');const step=ScanAuto.toSTEPExact(r.layers,'SnarkAuto_solid');let nt=0;for(const s of sh)nt+=s.idx.length/3;sol={pos,idx:ao.idx,stl,step,nt,bore:r.bore};xfer=[pos.buffer,ao.idx.buffer,stl];}
+ const diag=Math.hypot(r.bbox.x1-r.bbox.x0,r.bbox.y1-r.bbox.y0);
+ const lay=r.layers.map(ly=>{let n=ly.segs.length/4,step=Math.max(1,Math.floor(n/40000)),s=[];for(let i=0;i<n;i+=step)s.push(ly.segs[4*i],ly.segs[4*i+1],ly.segs[4*i+2],ly.segs[4*i+3]);
+  const strip=it=>({ents:it.ents,area:it.area||0,closed:it.closed});const polys=[],corn=[];
+  for(const it of ly.outer.concat(ly.holes,ly.open)){const pts=ScanAuto.sampleEnts(it.ents,Math.max(0.4,diag/500));polys.push(Float32Array.from([].concat(...pts)));
+   for(const e of it.ents){if(e.type==='CIRCLE'){for(let k=0;k<4;k++){const a=k*Math.PI/2;corn.push(e.c[0]+e.r*Math.cos(a),e.c[1]+e.r*Math.sin(a));}}else corn.push(e.p0[0],e.p0[1]);}}
+  return {z0:ly.z0,z1:ly.z1,res:ly.res,tol:ly.tol,mode:ly.mode,outer:ly.outer.map(strip),holes:ly.holes.map(strip),open:ly.open.map(strip),holeInfo:ly.holeInfo,check:ly.check,segs:Float32Array.from(s),polys,corn:Float32Array.from(corn)};});
+ self.postMessage({t:'done',res:{levels:r.levels,layers:lay,bbox:r.bbox,size:r.size,ms:r.ms,mode:r.frame.mode,conc:r.frame.conc,refinedDeg:r.refinedDeg||0,axisIdx:r.axisIdx,axisScores:r.axisScores||null,dirs:r.dirs.map(d=>({area:d.area,dir:d.dir})),Ps:r.Ps,feature:!!feat},dxf,sol},xfer);}
+self.onmessage=function(e){const d=e.data;try{
+ if(d.t==='load'){P('OBJ ვკითხულობ…',0.02);self.postMessage({t:'log',m:'ფაილი იკითხება…',f:0.03});(async()=>{try{const text=await d.file.text();P('ვშლი…',0.2);const o=ScanAuto.parseOBJ(text);GV=o.V;GF=o.F;const nV=GV.length/3;let lo=[1e300,1e300,1e300],hi=[-1e300,-1e300,-1e300];for(let i=0;i<GV.length;i+=3)for(let k=0;k<3;k++){const v=GV[i+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;}
+ const c=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];const pos=new Float32Array(GV.length);for(let i=0;i<GV.length;i+=3){pos[i]=GV[i]-c[0];pos[i+1]=GV[i+1]-c[1];pos[i+2]=GV[i+2]-c[2];}const idx=GF.slice();
+ P('წვეროები '+nV+', სამკუთხედები '+GF.length/3,0.9);self.postMessage({t:'mesh',name:d.file.name,c,lo:[lo[0]-c[0],lo[1]-c[1],lo[2]-c[2]],hi:[hi[0]-c[0],hi[1]-c[1],hi[2]-c[2]],pos,idx},[pos.buffer,idx.buffer]);}catch(err){self.postMessage({t:'err',m:String(err&&err.stack||err)});}})();}
+ else if(d.t==='setmesh'){GV=d.V;GF=d.F;}
+ else if(d.t==='analyze'){exec(null,false);}
+ else if(d.t==='solid'){exec(null,true);}
+ else if(d.t==='axis'){exec(d.k,false);}
+}catch(err){self.postMessage({t:'err',m:String(err&&err.stack||err)});}};`;
+const $=id=>document.getElementById(id);let R=null,DXF='',worker=null,fname='scan',mode='v';
+function log(m,f){$('log').textContent+='\n'+m;$('log').scrollTop=1e9;if(f!=null)$('barfill').style.width=(f*100)+'%';}
+function lock(b){['bdxf','bjson','btxt','axis','bstep','bstl'].forEach(i=>$(i).disabled=b);}
+$('axis').onchange=()=>{lock(true);$('barfill').style.width='5%';log('ღერძი '+($('axis').value));worker.postMessage({t:'axis',k:+$('axis').value});};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault()};dz.ondrop=e=>{e.preventDefault();loadFiles([...e.dataTransfer.files])};
+document.body.ondragover=e=>e.preventDefault();document.body.ondrop=e=>{e.preventDefault();loadFiles([...e.dataTransfer.files])};
+function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();}
+$('bdxf').onclick=()=>dl(fname+'_drawing.dxf',DXF,'application/dxf');
+$('bjson').onclick=()=>dl(fname+'_model.json',JSON.stringify(R,(k,v)=>(k==='segs'||k==='Ps'||k==='polys'||k==='corn')?undefined:v,1),'application/json');
+$('btxt').onclick=()=>dl(fname+'_report.txt',$('rep').textContent,'text/plain');
+let vis=[],cam={x:0,y:0,s:1},cv=$('cv'),ctx=cv.getContext('2d'),cv3=$('cv3'),c3=cv3.getContext('2d');
+const COL=['#4aa3ff','#5fd38d','#ffb347','#d07bff','#ff6b6b'];
+function fmt(e){if(e.type==='LINE')return 'ხაზი L='+Math.hypot(e.p1[0]-e.p0[0],e.p1[1]-e.p0[1]).toFixed(2)+(e.snapped?' ⟂':'');if(e.type==='ARC')return 'რკალი R='+e.r.toFixed(2)+' '+e.sweepDeg.toFixed(1)+'°';return 'წრე Ø'+(2*e.r).toFixed(2);}
+function setView(m){mode=m;$('vV').className=m==='v'?'on':'';$('v2').className=m==='2d'?'on':'';$('v3').className=m==='3d'?'on':'';cvg.style.display=m==='v'?'':'none';cv.style.display=m==='2d'?'':'none';cv3.style.display=m==='3d'?'':'none';$('vopts').style.display=m==='v'?'':'none';
+ $('hint').textContent=m==='v'?'მაუსი: მარცხენა — ტრიალი, მარჯვენა/Shift — გადაწევა, ბორბალი — ზუმი, ორმაგი კლიკი — მთლიანი':m==='2d'?'2D: ბორბალი — ზუმი, ხელით გადაწევა, ორმაგი კლიკი — მთლიანი':'3D: გადაათრიე — ტრიალი, ბორბალი — ზუმი, ორმაგი კლიკი — საწყისი';resize();if(m==='3d')reset3();}
+$('vV').onclick=()=>setView('v');$('v2').onclick=()=>setView('2d');$('v3').onclick=()=>setView('3d');
+function setup(){vis=R.layers.map(()=>true);const L=$('layers');L.innerHTML='';
+ const A=$('axis');A.innerHTML='';R.dirs.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent='ღერძი '+(i+1)+'  ['+d.dir.map(v=>v.toFixed(2)).join(', ')+']  ფართობი '+Math.round(d.area)+(R.axisScores&&R.axisScores[i]!=null?'  ქულა '+Math.round(R.axisScores[i]):'');A.appendChild(o);});A.value=R.axisIdx;
+ R.layers.forEach((ly,i)=>{const d=document.createElement('div');d.className='ly';const c=ly.check,good=c&&c.within015>0.9;
+  d.innerHTML='<label><input type="checkbox" checked data-i="'+i+'"> <b style="color:'+COL[i%COL.length]+'">Z '+ly.z0.toFixed(2)+' … '+ly.z1.toFixed(2)+'</b> (სისქე '+(ly.z1-ly.z0).toFixed(2)+')</label><br>რეჟიმი: '+ly.mode+' · კონტური: '+ly.outer.length+', ხვრელი: '+ly.holes.length+', ღია: '+ly.open.length+'<br>'+(c?'<span class="'+(good?'ok':'warn')+'">გადახრა სკანიდან: მედიანა '+c.median.toFixed(3)+', p95 '+c.p95.toFixed(3)+', ≤0.15მმ: '+(c.within015*100).toFixed(0)+'%</span>':'<span class="warn">ამ ფენაში კონტური ვერ ავაგე — სცადე სხვა ღერძი</span>');
+  L.appendChild(d);});
+ L.querySelectorAll('input').forEach(x=>x.onchange=()=>{vis[+x.dataset.i]=x.checked;draw();});
+ let t='ნაწილის ზომა (გასწორებული): '+R.size.map(v=>v.toFixed(2)).join(' × ')+' მმ\nკარკასი: '+R.mode+' (კონც. '+R.conc.toFixed(2)+(R.refinedDeg?'; დაზუსტება '+R.refinedDeg.toFixed(2)+'°':'')+')\nარჩეული ღერძი: '+(R.axisIdx+1)+'\nZ დონეები: '+R.levels.map(l=>l.z.toFixed(2)).join(', ')+'\n';
+ R.layers.forEach((ly,i)=>{t+='\n== ფენა '+(i+1)+': Z '+ly.z0.toFixed(2)+'…'+ly.z1.toFixed(2)+' ['+ly.mode+'] ==\n';ly.outer.forEach((o,k)=>{t+='გარე კონტური '+(k+1)+' (ფართობი '+o.area.toFixed(1)+'):\n';o.ents.forEach(e=>t+='  '+fmt(e)+'\n');});
+  ly.open.forEach((o,k)=>{t+=(o.closed?'დახურული':'ღია')+' ჯაჭვი '+(k+1)+':\n';o.ents.forEach(e=>t+='  '+fmt(e)+'\n');});
+  ly.holeInfo.forEach(g=>{t+='ხვრელები: '+g.n+' × Ø'+g.d.toFixed(2)+' (სტანდ. '+g.std.toFixed(2)+')'+(g.pcd?'  PCD Ø'+(2*g.pcd.r).toFixed(2)+' ცენტრი ('+g.pcd.c[0].toFixed(2)+', '+g.pcd.c[1].toFixed(2)+')':'')+'\n';g.centers.forEach(c=>t+='    ('+c[0].toFixed(2)+', '+c[1].toFixed(2)+')\n');});
+  ly.holes.forEach(h=>{if(h.ents.length>1||h.ents[0].type!=='CIRCLE'){t+='ფორმიანი ხვრელი (ფართობი '+Math.abs(h.area).toFixed(1)+'):\n';h.ents.forEach(e=>t+='  '+fmt(e)+'\n');}});});
+ $('rep').textContent=t;$('anl').style.display='';$('v2').disabled=false;$('v3').disabled=false;setView(mode==='v'?'2d':mode);fit();reset3();}
+function fit(){const b=R.bbox,W=cv.clientWidth,H=cv.clientHeight;cam.s=Math.min(W/(b.x1-b.x0+20),H/(b.y1-b.y0+20));cam.x=(b.x0+b.x1)/2;cam.y=(b.y0+b.y1)/2;draw();}
+function resize(){for(const c of [cv,cv3,cvg]){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;}if(mode==='v')drawGL();else if(R)draw();}
+addEventListener('resize',resize);
+const X=x=>(x-cam.x)*cam.s*devicePixelRatio+cv.width/2,Y=y=>-(y-cam.y)*cam.s*devicePixelRatio+cv.height/2;
+function draw(){if(mode==='v')return drawGL();if(mode==='3d')return draw3();ctx.clearRect(0,0,cv.width,cv.height);if(!R)return;const dp=devicePixelRatio;
+ R.layers.forEach((ly,i)=>{if(!vis[i])return;const col=COL[i%COL.length];
+  if($('cScan').checked){ctx.strokeStyle='#666';ctx.lineWidth=1;ctx.beginPath();const s=ly.segs;for(let k=0;k<s.length;k+=4){ctx.moveTo(X(s[k]),Y(s[k+1]));ctx.lineTo(X(s[k+2]),Y(s[k+3]));}ctx.stroke();}
+  ctx.strokeStyle=col;ctx.lineWidth=1.6*dp;ctx.fillStyle=col;ctx.font=(11*dp)+'px sans-serif';
+  for(const it of ly.outer.concat(ly.holes,ly.open))for(const e of it.ents){ctx.beginPath();
+   if(e.type==='LINE'){ctx.moveTo(X(e.p0[0]),Y(e.p0[1]));ctx.lineTo(X(e.p1[0]),Y(e.p1[1]));ctx.stroke();}
+   else if(e.type==='ARC'){const r=e.r*cam.s*dp;ctx.arc(X(e.c[0]),Y(e.c[1]),r,-e.a0,-e.a1,true);ctx.stroke();if($('cDim').checked&&cam.s>1)ctx.fillText('R'+e.r.toFixed(1),X(e.c[0])+4,Y(e.c[1])-4);}
+   else{ctx.arc(X(e.c[0]),Y(e.c[1]),e.r*cam.s*dp,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(X(e.c[0])-4,Y(e.c[1]));ctx.lineTo(X(e.c[0])+4,Y(e.c[1]));ctx.moveTo(X(e.c[0]),Y(e.c[1])-4);ctx.lineTo(X(e.c[0]),Y(e.c[1])+4);ctx.stroke();
+    if($('cDim').checked)ctx.fillText('Ø'+(2*e.r).toFixed(2),X(e.c[0])+e.r*cam.s*dp*0.7+3,Y(e.c[1])-e.r*cam.s*dp*0.7-3);}
+   if($('cVert').checked&&e.type!=='CIRCLE'){ctx.fillStyle='#fff';ctx.fillRect(X(e.p0[0])-2,Y(e.p0[1])-2,4,4);ctx.fillStyle=col;}}});}
+['cScan','cVert','cDim'].forEach(i=>$(i).onchange=draw);
+let drag=null;cv.onmousedown=e=>{drag=[e.clientX,e.clientY,cam.x,cam.y];cv.style.cursor='grabbing'};addEventListener('mouseup',()=>{drag=null;drag3=null;cv.style.cursor='grab'});
+addEventListener('mousemove',e=>{if(drag){cam.x=drag[2]-(e.clientX-drag[0])/cam.s;cam.y=drag[3]+(e.clientY-drag[1])/cam.s;draw();}
+ if(drag3){cam3.yaw=drag3[2]+(e.clientX-drag3[0])*0.008;cam3.pitch=Math.max(-1.55,Math.min(1.55,drag3[3]+(e.clientY-drag3[1])*0.008));draw3();}});
+cv.onwheel=e=>{e.preventDefault();const k=Math.exp(-e.deltaY*0.0015);const rect=cv.getBoundingClientRect(),mx=(e.clientX-rect.left)*devicePixelRatio,my=(e.clientY-rect.top)*devicePixelRatio;
+ const wx=(mx-cv.width/2)/(cam.s*devicePixelRatio)+cam.x,wy=-(my-cv.height/2)/(cam.s*devicePixelRatio)+cam.y;cam.s*=k;cam.x=wx-(mx-cv.width/2)/(cam.s*devicePixelRatio);cam.y=wy+(my-cv.height/2)/(cam.s*devicePixelRatio);draw();};
+cv.ondblclick=fit;
+/* ---- 3D orbit view ---- */
+let cam3={yaw:-0.6,pitch:0.5,s:1},drag3=null;
+function reset3(){if(!R)return;const b=R.bbox,z0=R.levels.length?R.levels[0].z:0,z1=R.levels.length?R.levels[R.levels.length-1].z:0;const d=Math.hypot(b.x1-b.x0,b.y1-b.y0,z1-z0);cam3={yaw:-0.6,pitch:0.5,s:Math.min($('view').clientWidth,$('view').clientHeight)/d*0.9,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,cz:(z0+z1)/2};if(mode==='3d')draw3();}
+cv3.onmousedown=e=>{drag3=[e.clientX,e.clientY,cam3.yaw,cam3.pitch];cv3.style.cursor='grabbing'};cv3.ondblclick=reset3;
+cv3.onwheel=e=>{e.preventDefault();cam3.s*=Math.exp(-e.deltaY*0.0015);draw3();};
+function draw3(){c3.clearRect(0,0,cv3.width,cv3.height);if(!R)return;const dp=devicePixelRatio,W=cv3.width,H=cv3.height;
+ const cy=Math.cos(cam3.yaw),sy=Math.sin(cam3.yaw),cp=Math.cos(cam3.pitch),sp=Math.sin(cam3.pitch),sc=cam3.s*dp;
+ const pr=(x,y,z)=>{x-=cam3.cx;y-=cam3.cy;z-=cam3.cz;const x1=x*cy-y*sy,y1=x*sy+y*cy;return [W/2+x1*sc,H/2-(z*cp+y1*sp)*sc];};
+ if($('cScan').checked){c3.fillStyle='rgba(150,150,160,0.55)';const P=R.Ps;for(let i=0;i<P.length;i+=3){const q=pr(P[i],P[i+1],P[i+2]);c3.fillRect(q[0],q[1],1.3*dp,1.3*dp);}}
+ R.layers.forEach((ly,i)=>{if(!vis[i])return;c3.strokeStyle=COL[i%COL.length];c3.lineWidth=1.5*dp;
+  for(const z of [ly.z0,ly.z1])for(const p of ly.polys){c3.beginPath();for(let k=0;k<p.length;k+=2){const q=pr(p[k],p[k+1],z);k?c3.lineTo(q[0],q[1]):c3.moveTo(q[0],q[1]);}c3.stroke();}
+  c3.beginPath();const c=ly.corn;for(let k=0;k<c.length;k+=2){const a=pr(c[k],c[k+1],ly.z0),b=pr(c[k],c[k+1],ly.z1);c3.moveTo(a[0],a[1]);c3.lineTo(b[0],b[1]);}c3.stroke();});
+ // axes
+ c3.lineWidth=2*dp;[['#f55',1,0,0],['#5f5',0,1,0],['#58f',0,0,1]].forEach(a=>{const o=pr(cam3.cx,cam3.cy,cam3.cz),q=pr(cam3.cx+a[1]*20,cam3.cy+a[2]*20,cam3.cz+a[3]*20);c3.strokeStyle=a[0];c3.beginPath();c3.moveTo(o[0],o[1]);c3.lineTo(q[0],q[1]);c3.stroke();});}
+/* ================= SnarkAuto_04: WebGL viewer (OBJ + DXF) ================= */
+const cvg=$('cvg');let gl=null,GLP=null,GLL=null;
+const VS=`#version 300 es
+in vec3 p;in vec3 nn;uniform mat4 uV,uP;uniform vec3 uT;uniform float uPS;out vec3 vv;out vec3 vn;
+void main(){vec4 q=uV*vec4(p+uT,1.0);vv=q.xyz;vn=mat3(uV)*nn;gl_Position=uP*q;gl_PointSize=uPS;}`;
+const FS=`#version 300 es
+precision highp float;in vec3 vv;in vec3 vn;uniform vec3 uC;uniform int uMode;uniform int uBack;uniform int uSm;out vec4 o;
+void main(){if(uMode==1){o=vec4(uC,1.0);return;}
+ if(uMode==2){o=vec4(uC*0.9,1.0);return;}
+ vec3 n=uSm==1?normalize(vn):normalize(cross(dFdx(vv),dFdy(vv)));float d=abs(n.z);
+ float l=0.22+0.62*d+0.16*pow(d,24.0);vec3 c=uC;
+ if(uBack==1&&!gl_FrontFacing)c=vec3(1.0,0.45,0.1);
+ o=vec4(c*l,1.0);}`;
+function mkprog(){const mk=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+ const pg=gl.createProgram();gl.attachShader(pg,mk(gl.VERTEX_SHADER,VS));gl.attachShader(pg,mk(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pg,0,'p');gl.bindAttribLocation(pg,1,'nn');gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));
+ pg.u={};['uV','uP','uT','uC','uMode','uBack','uPS','uSm'].forEach(n=>pg.u[n]=gl.getUniformLocation(pg,n));return pg;}
+function initGL(){if(gl)return true;try{gl=cvg.getContext('webgl2',{antialias:true,preserveDrawingBuffer:false});if(!gl)throw new Error('WebGL2 არ არის');GLP=mkprog();gl.enable(gl.DEPTH_TEST);return true;}catch(e){log('WebGL შეცდომა: '+e.message);gl=null;return false;}}
+const G={mesh:null,dxf:null,org:null,yaw:-2.2,pitch:0.5,zoom:1,tx:0,ty:0,tz:0,R:100,persp:false,showMesh:true,showSolid:true,solid:null,showDxf:true,points:false,back:false};
+function ensureOrg(c){if(!G.org)G.org=c.slice();}
+function sceneBox(){let lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30],any=false;
+ for(const o of [G.mesh,G.dxf]){if(!o)continue;any=true;for(let k=0;k<3;k++){const c=o.c[k]-G.org[k];lo[k]=Math.min(lo[k],c+o.lo[k]);hi[k]=Math.max(hi[k],c+o.hi[k]);}}
+ return any?{lo,hi}:null;}
+function fitG(){const b=sceneBox();if(!b)return;G.tx=(b.lo[0]+b.hi[0])/2;G.ty=(b.lo[1]+b.hi[1])/2;G.tz=(b.lo[2]+b.hi[2])/2;G.R=Math.max(1e-3,Math.hypot(b.hi[0]-b.lo[0],b.hi[1]-b.lo[1],b.hi[2]-b.lo[2])/2);G.zoom=1;drawGL();}
+function preset(n){const P={top:[-Math.PI/2,Math.PI/2-0.0005],front:[-Math.PI/2,0],right:[0,0],left:[Math.PI,0],back:[Math.PI/2,0],iso:[-2.2,0.5]}[n];G.yaw=P[0];G.pitch=P[1];drawGL();}
+const m4={
+ look(e,t,u){let f=[t[0]-e[0],t[1]-e[1],t[2]-e[2]];const fl=Math.hypot(...f);f=f.map(v=>v/fl);
+  let s=[f[1]*u[2]-f[2]*u[1],f[2]*u[0]-f[0]*u[2],f[0]*u[1]-f[1]*u[0]];const sl=Math.hypot(...s);s=s.map(v=>v/sl);
+  const uu=[s[1]*f[2]-s[2]*f[1],s[2]*f[0]-s[0]*f[2],s[0]*f[1]-s[1]*f[0]];
+  return new Float32Array([s[0],uu[0],-f[0],0, s[1],uu[1],-f[1],0, s[2],uu[2],-f[2],0, -(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]),-(uu[0]*e[0]+uu[1]*e[1]+uu[2]*e[2]),f[0]*e[0]+f[1]*e[1]+f[2]*e[2],1]);},
+ ortho(hw,hh,n,f){return new Float32Array([1/hw,0,0,0, 0,1/hh,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1]);},
+ persp(fov,a,n,f){const t=1/Math.tan(fov/2);return new Float32Array([t/a,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]);}};
+function camMats(){const W=cvg.width,H=cvg.height,a=W/H,cp=Math.cos(G.pitch),d=[cp*Math.cos(G.yaw),cp*Math.sin(G.yaw),Math.sin(G.pitch)];
+ const dist=G.R*4,e=[G.tx+d[0]*dist,G.ty+d[1]*dist,G.tz+d[2]*dist];
+ const V=m4.look(e,[G.tx,G.ty,G.tz],Math.abs(d[2])>0.99999?[0,1,0]:[0,0,1]);
+ let P;if(G.persp){const fov=0.6;const dd=dist/G.zoom;const e2=[G.tx+d[0]*dd,G.ty+d[1]*dd,G.tz+d[2]*dd];P=m4.persp(fov,a,G.R*0.02,dd+G.R*4);return {V:m4.look(e2,[G.tx,G.ty,G.tz],Math.abs(d[2])>0.99999?[0,1,0]:[0,0,1]),P,hh:Math.tan(fov/2)*dd};}
+ const hh=G.R*1.15/G.zoom;P=m4.ortho(hh*a,hh,dist-G.R*3,dist+G.R*3);return {V,P,hh};}
+function drawGL(){if(mode!=='v'||!gl)return;const W=cvg.width,H=cvg.height;gl.viewport(0,0,W,H);gl.clearColor(0.06,0.067,0.082,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ if(!sceneBox())return;const {V,P}=camMats();gl.useProgram(GLP);gl.uniformMatrix4fv(GLP.u.uV,false,V);gl.uniformMatrix4fv(GLP.u.uP,false,P);gl.uniform1i(GLP.u.uBack,G.back?1:0);gl.uniform1i(GLP.u.uSm,0);gl.uniform1f(GLP.u.uPS,1.5);
+ const m=G.mesh;if(m&&G.showMesh){gl.uniform3f(GLP.u.uT,m.c[0]-G.org[0],m.c[1]-G.org[1],m.c[2]-G.org[2]);gl.bindVertexArray(m.vao);
+  if(G.points){gl.uniform1i(GLP.u.uMode,2);gl.uniform3f(GLP.u.uC,0.75,0.8,0.9);gl.drawArrays(gl.POINTS,0,m.nV);}
+  else{gl.uniform1i(GLP.u.uMode,0);gl.uniform1i(GLP.u.uSm,m.smooth?1:0);gl.uniform3f(GLP.u.uC,0.62,0.7,0.82);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawElements(gl.TRIANGLES,m.nI,gl.UNSIGNED_INT,0);gl.disable(gl.POLYGON_OFFSET_FILL);}}
+ const sl=G.solid;if(sl&&G.showSolid){gl.uniform3f(GLP.u.uT,sl.c[0]-G.org[0],sl.c[1]-G.org[1],sl.c[2]-G.org[2]);gl.bindVertexArray(sl.vao);gl.uniform1i(GLP.u.uMode,0);gl.uniform1i(GLP.u.uSm,0);gl.uniform3f(GLP.u.uC,0.95,0.6,0.25);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawElements(gl.TRIANGLES,sl.nI,gl.UNSIGNED_INT,0);gl.disable(gl.POLYGON_OFFSET_FILL);}
+ const d=G.dxf;if(d&&G.showDxf){gl.uniform3f(GLP.u.uT,d.c[0]-G.org[0],d.c[1]-G.org[1],d.c[2]-G.org[2]);gl.uniform1i(GLP.u.uMode,1);
+  for(const L of d.layers){if(!L.on||!L.n)continue;gl.uniform3f(GLP.u.uC,L.rgb[0],L.rgb[1],L.rgb[2]);gl.bindVertexArray(L.vao);gl.drawArrays(gl.LINES,0,L.n);}}
+ // triad
+ gl.disable(gl.DEPTH_TEST);gl.uniform1i(GLP.u.uMode,1);gl.uniform3f(GLP.u.uT,0,0,0);const r=G.R*0.18/G.zoom;
+ [[1,0.3,0.3,r,0,0],[0.3,1,0.3,0,r,0],[0.4,0.6,1,0,0,r]].forEach(a=>{const o=[G.tx,G.ty,G.tz];const vb=gl.createBuffer(),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([o[0],o[1],o[2],o[0]+a[3],o[1]+a[4],o[2]+a[5]]),gl.STREAM_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.uniform3f(GLP.u.uC,a[0],a[1],a[2]);gl.drawArrays(gl.LINES,0,2);gl.deleteBuffer(vb);gl.deleteVertexArray(va);});
+ gl.enable(gl.DEPTH_TEST);}
+function mkVAO(pos,idx,nrm){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);let nb=null;if(nrm){nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,nrm,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);}let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}gl.bindVertexArray(null);return {vao,vb,ib,nb};}
+function freeMesh(){freeSolid();if(G.mesh){const m=G.mesh;gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);if(m.nb)gl.deleteBuffer(m.nb);gl.deleteVertexArray(m.vao);G.mesh=null;}if(worker){worker.terminate();worker=null;}R=null;DXF='';GV_loaded=false;resetAnalysisUI();afterFiles();}
+function freeDxf(){if(G.dxf){for(const L of G.dxf.layers){gl.deleteBuffer(L.vb);gl.deleteVertexArray(L.vao);}G.dxf=null;}afterFiles();}
+function freeAll(){if(gl){freeMesh();freeDxf();}G.org=null;$('log').textContent='გასუფთავებულია. მზადაა.';$('barfill').style.width='0';if(mode!=='v')setView('v');drawGL();}
+function resetAnalysisUI(){$('bsolid').disabled=true;$('anl').style.display='none';$('v2').disabled=true;$('v3').disabled=true;if(mode!=='v')setView('v');$('banalyze').disabled=true;}
+function afterFiles(){if(!G.mesh&&!G.dxf)G.org=null;const F=$('files');F.innerHTML='';
+ if(G.mesh){const d=document.createElement('div');d.className='ly';d.innerHTML='<b>'+G.mesh.kind+'</b> '+G.mesh.name+'<br>'+G.mesh.nV.toLocaleString()+' წვერო, '+(G.mesh.nI/3).toLocaleString()+' სამკუთხედი<br>ზომა: '+G.mesh.size.map(v=>v.toFixed(1)).join(' × ')+' მმ ';const b=document.createElement('button');b.textContent='გათავისუფლება';b.onclick=()=>{freeMesh();drawGL();};d.appendChild(b);F.appendChild(d);}
+ if(G.dxf){const d=document.createElement('div');d.className='ly';d.innerHTML='<b>DXF</b> '+G.dxf.name+'<br>'+G.dxf.info+'<br>';const b=document.createElement('button');b.textContent='გათავისუფლება';b.onclick=()=>{freeDxf();drawGL();};d.appendChild(b);
+  const ll=document.createElement('div');for(const L of G.dxf.layers){const lb=document.createElement('label');lb.style.display='block';const cb=document.createElement('input');cb.type='checkbox';cb.checked=L.on;cb.onchange=()=>{L.on=cb.checked;drawGL();};lb.appendChild(cb);const sp=document.createElement('span');sp.style.color='rgb('+L.rgb.map(v=>Math.round(v*255)).join(',')+')';sp.textContent=' '+L.name+' ('+L.cnt+')';lb.appendChild(sp);ll.appendChild(lb);}d.appendChild(ll);F.appendChild(d);}
+ $('banalyze').disabled=!G.mesh;$('bsolid').disabled=!G.mesh;}
+/* --- DXF parser (ASCII) --- */
+const ACI={1:'#ff0000',2:'#ffff00',3:'#00ff00',4:'#00ffff',5:'#4a7dff',6:'#ff00ff',7:'#ffffff',8:'#808080',9:'#c0c0c0',30:'#ff7f00',40:'#ffbf00',140:'#007fff',150:'#0066cc',250:'#333333',251:'#505050',252:'#696969',253:'#828282',254:'#bebebe',255:'#ffffff'};
+function aci(n){n=Math.abs(n|0);if(ACI[n])return ACI[n];if(n>=10&&n<250){const h=((n-10)/10|0)*15,v=n%2?0.65:1,s=((n-10)%10)<2?1:0.5;const f=(k)=>{const a=(k+h/60)%6;return v*(1-s*Math.max(0,Math.min(a,4-a,1)));};const c=[f(5),f(3),f(1)];return '#'+c.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');}return '#ffffff';}
+function hexRGB(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+function parseDXF(text){const ln=text.split(/\r?\n/);if(ln.length<10||/^SQLite|^AutoCAD Binary/.test(ln[0]))throw new Error('DXF ბინარულია ან ცარიელი — შეინახე ASCII DXF-ად');
+ const pairs=[];for(let i=0;i+1<ln.length;i+=2)pairs.push([parseInt(ln[i],10),ln[i+1].trim()]);
+ let i=0;const N=pairs.length;const layerCol={},blocks={};let sec='';const ents=[];let curBlock=null;
+ const readEnt=(type)=>{const e={type,v:[]};i++;while(i<N&&pairs[i][0]!==0){e.v.push(pairs[i]);i++;}return e;};
+ while(i<N){const [c,v]=pairs[i];if(c===0&&v==='SECTION'){i++;sec=pairs[i][1];i++;continue;}if(c===0&&v==='ENDSEC'){sec='';i++;continue;}
+  if(sec==='TABLES'&&c===0&&v==='LAYER'){const e=readEnt('LAYER');let nm='',col=7;for(const [g,x] of e.v){if(g===2)nm=x;if(g===62)col=parseInt(x,10);}layerCol[nm]=col;continue;}
+  if(sec==='BLOCKS'&&c===0&&v==='BLOCK'){const e=readEnt('BLOCK');let nm='';for(const [g,x] of e.v)if(g===2){nm=x;break;}curBlock=blocks[nm]={ents:[],base:[0,0,0]};for(const [g,x] of e.v){if(g===10)curBlock.base[0]=+x;if(g===20)curBlock.base[1]=+x;if(g===30)curBlock.base[2]=+x;}continue;}
+  if(sec==='BLOCKS'&&c===0&&v==='ENDBLK'){curBlock=null;i++;continue;}
+  if((sec==='ENTITIES'||(sec==='BLOCKS'&&curBlock))&&c===0){const t=v;const e=readEnt(t);if(t==='POLYLINE'){const verts=[];while(i<N&&pairs[i][0]===0&&pairs[i][1]==='VERTEX'){verts.push(readEnt('VERTEX'));}if(i<N&&pairs[i][1]==='SEQEND')readEnt('SEQEND');e.verts=verts;}
+   (curBlock?curBlock.ents:ents).push(e);continue;}
+  i++;}
+ return {ents,blocks,layerCol};}
+function tessDXF(D){const layers={};const seg=(ly,col,a,b)=>{const L=layers[ly]||(layers[ly]={name:ly,col,pts:[],cnt:0});L.pts.push(a[0],a[1],a[2],b[0],b[1],b[2]);};
+ const cnt=(ly)=>{layers[ly].cnt++;};let nEnt=0;
+ const val=(e,g,d=0)=>{for(const [k,x] of e.v)if(k===g)return +x;return d;};const str=(e,g,d='0')=>{for(const [k,x] of e.v)if(k===g)return x;return d;};
+ const arcPts=(cx,cy,cz,r,a0,a1,tr)=>{let da=a1-a0;if(da<=0)da+=Math.PI*2;const n=Math.max(8,Math.ceil(da/(Math.PI/90)));const o=[];for(let k=0;k<=n;k++){const a=a0+da*k/n;o.push(tr([cx+r*Math.cos(a),cy+r*Math.sin(a),cz]));}return o;};
+ const bulgeArc=(p,q,bg,tr)=>{const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy);if(d<1e-12)return [tr(p),tr(q)];const th=4*Math.atan(bg),h=d/(2*Math.tan(th/2)),R=Math.abs(d/(2*Math.sin(th/2))),cx=(p[0]+q[0])/2-dy/d*h,cy=(p[1]+q[1])/2+dx/d*h,a0=Math.atan2(p[1]-cy,p[0]-cx),n=Math.max(4,Math.ceil(Math.abs(th)/(Math.PI/90))),o=[];for(let k=0;k<=n;k++){const a=a0+th*k/n;o.push(tr([cx+R*Math.cos(a),cy+R*Math.sin(a),p[2]+(q[2]-p[2])*k/n]));}return o;};
+ const lc=(l)=>D.layerCol[l]!=null?D.layerCol[l]:7;
+ const emit=(ents,tr,depth)=>{for(const e of ents){const ly=str(e,8,'0');const col=(()=>{const c=val(e,62,256);return (c===256||c===0)?lc(ly):c;})();const key=ly;const add=(pts,closed)=>{if(!layers[key])layers[key]={name:key,col,pts:[],cnt:0};cnt(key);for(let k=0;k+1<pts.length;k++)seg(key,col,pts[k],pts[k+1]);if(closed&&pts.length>2)seg(key,col,pts[pts.length-1],pts[0]);nEnt++;};
+  switch(e.type){
+   case 'LINE':add([tr([val(e,10),val(e,20),val(e,30)]),tr([val(e,11),val(e,21),val(e,31)])]);break;
+   case 'CIRCLE':add(arcPts(val(e,10),val(e,20),val(e,30),val(e,40),0,Math.PI*2-1e-9,tr));break;
+   case 'ARC':add(arcPts(val(e,10),val(e,20),val(e,30),val(e,40),val(e,50)*Math.PI/180,val(e,51)*Math.PI/180,tr));break;
+   case 'ELLIPSE':{const cx=val(e,10),cy=val(e,20),cz=val(e,30),mx=val(e,11),my=val(e,21),mz=val(e,31),ra=val(e,40,1),t0=val(e,41,0),t1=val(e,42,Math.PI*2);const ml=Math.hypot(mx,my,mz),mn=[-my*ra,mx*ra,0];const o=[];let dt=t1-t0;if(dt<=0)dt+=Math.PI*2;for(let k=0;k<=96;k++){const t=t0+dt*k/96;o.push(tr([cx+mx*Math.cos(t)+mn[0]*Math.sin(t),cy+my*Math.cos(t)+mn[1]*Math.sin(t),cz+mz*Math.cos(t)]));}add(o);break;}
+   case 'LWPOLYLINE':{const fl=val(e,70,0),el=val(e,38,0);const V=[];let cur=null;for(const [g,x] of e.v){if(g===10){cur={x:+x,y:0,b:0};V.push(cur);}else if(g===20&&cur)cur.y=+x;else if(g===42&&cur)cur.b=+x;}
+    const out=[];const n=V.length;const closed=(fl&1)===1;for(let k=0;k<(closed?n:n-1);k++){const p=[V[k].x,V[k].y,el],q=[V[(k+1)%n].x,V[(k+1)%n].y,el];if(Math.abs(V[k].b)>1e-9){const a=bulgeArc(p,q,V[k].b,tr);if(k===0)out.push(...a);else out.push(...a.slice(1));}else{if(k===0)out.push(tr(p));out.push(tr(q));}}
+    if(n===1)break;add(out,false);break;}
+   case 'POLYLINE':{const fl=val(e,70,0);if(fl&16||fl&64)break;const out=[];for(const vt of e.verts||[]){if((val(vt,70,0)&128)&&!(val(vt,70,0)&64))continue;out.push(tr([val(vt,10),val(vt,20),val(vt,30)]));}add(out,(fl&1)===1);break;}
+   case '3DFACE':{const p=[0,1,2,3].map(k=>tr([val(e,10+k),val(e,20+k),val(e,30+k)]));add([p[0],p[1],p[2],p[3]],true);break;}
+   case 'SPLINE':{const fit=[],ctl=[];let cx=null;for(const [g,x] of e.v){if(g===10){cx=[+x,0,0];ctl.push(cx);}else if(g===20&&cx)cx[1]=+x;else if(g===30&&cx)cx[2]=+x;}const f2=[];let fc=null;for(const [g,x] of e.v){if(g===11){fc=[+x,0,0];f2.push(fc);}else if(g===21&&fc)fc[1]=+x;else if(g===31&&fc)fc[2]=+x;}const P=(f2.length?f2:ctl).map(tr);if(P.length>1)add(P);break;}
+   case 'POINT':{const p=[val(e,10),val(e,20),val(e,30)],r=0.3;add([tr([p[0]-r,p[1],p[2]]),tr([p[0]+r,p[1],p[2]])]);add([tr([p[0],p[1]-r,p[2]]),tr([p[0],p[1]+r,p[2]])]);break;}
+   case 'INSERT':{if(depth>4)break;const B=D.blocks[str(e,2,'')];if(!B)break;const ix=val(e,10),iy=val(e,20),iz=val(e,30),sx=val(e,41,1),sy=val(e,42,1),sz=val(e,43,1),ang=val(e,50,0)*Math.PI/180,ca=Math.cos(ang),sa=Math.sin(ang);
+     const t2=(p)=>{const x=(p[0]-B.base[0])*sx,y=(p[1]-B.base[1])*sy,z=(p[2]-B.base[2])*sz;return tr([ix+x*ca-y*sa,iy+x*sa+y*ca,iz+z]);};emit(B.ents,t2,depth+1);break;}
+  }}};
+ emit(D.ents,p=>p,0);return {layers,nEnt};}
+function loadDXF(file,text){let D;try{D=parseDXF(text);}catch(e){log('DXF შეცდომა: '+e.message);return;}
+ const T=tessDXF(D);const names=Object.keys(T.layers);if(!names.length){log('DXF-ში გამოსაჩენი ელემენტი ვერ ვიპოვე');return;}
+ let lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(const n of names){const p=T.layers[n].pts;for(let k=0;k<p.length;k+=3)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[k+j]);hi[j]=Math.max(hi[j],p[k+j]);}}
+ const c=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];if(!initGL())return;freeDxf();ensureOrg(c);
+ const layers=[];for(const n of names){const L=T.layers[n],pos=new Float32Array(L.pts.length);for(let k=0;k<pos.length;k+=3){pos[k]=L.pts[k]-c[0];pos[k+1]=L.pts[k+1]-c[1];pos[k+2]=L.pts[k+2]-c[2];}
+  const b=mkVAO(pos,null);layers.push({name:n,rgb:hexRGB(aci(L.col)),vao:b.vao,vb:b.vb,n:pos.length/3,on:true,cnt:L.cnt});}
+ G.dxf={name:file.name,c,lo:lo.map((v,k)=>v-c[k]),hi:hi.map((v,k)=>v-c[k]),layers,info:T.nEnt+' ელემენტი, '+names.length+' ფენა; ზომა '+[0,1,2].map(k=>(hi[k]-lo[k]).toFixed(1)).join(' × ')};
+ afterFiles();fitG();log('DXF ჩაიტვირთა: '+G.dxf.info);}
+function onMesh(d){if(!initGL())return;if(G.mesh){const m=G.mesh;gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao);G.mesh=null;}
+ ensureOrg(d.c);const b=mkVAO(d.pos,d.idx,d.nrm||null);G.mesh={kind:d.kind||'OBJ',smooth:!!d.nrm,nb:b.nb,name:d.name,c:d.c,lo:d.lo,hi:d.hi,vao:b.vao,vb:b.vb,ib:b.ib,nV:d.pos.length/3,nI:d.idx.length,size:[0,1,2].map(k=>d.hi[k]-d.lo[k])};
+ GV_loaded=true;afterFiles();fitG();}
+let GV_loaded=false;let SOL=null;
+function freeSolid(){if(G.solid){const s=G.solid;gl.deleteBuffer(s.vb);gl.deleteBuffer(s.ib);gl.deleteVertexArray(s.vao);G.solid=null;}SOL=null;$('bstep').disabled=true;$('bstl').disabled=true;}
+function onSolid(s){freeSolid();if(!s||!G.mesh)return;const c=G.mesh.c,n=s.pos.length/3,p=new Float32Array(s.pos.length);for(let i=0;i<n;i++){p[3*i]=s.pos[3*i]-c[0];p[3*i+1]=s.pos[3*i+1]-c[1];p[3*i+2]=s.pos[3*i+2]-c[2];}
+ const b=mkVAO(p,s.idx,null);G.solid={vao:b.vao,vb:b.vb,ib:b.ib,nI:s.idx.length,c:c};SOL=s;$('bstep').disabled=false;$('bstl').disabled=false;G.showSolid=true;$('gSolid').checked=true;G.showMesh=false;$('gMesh').checked=false;
+ log('სხეული მზადაა: '+s.nt+' სამკუთხედი'+(s.bore?', გასვლითი ხვრელი Ø'+(2*s.bore.r).toFixed(2):'')+' — „OBJ“ ჩამრთე, რომ სკანიც გაჩნდეს');drawGL();}
+function startWorker(){if(worker)worker.terminate();worker=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})));
+ worker.onmessage=e=>{const d=e.data;if(d.t==='log')log(d.m,d.f);else if(d.t==='err'){log('შეცდომა: '+d.m);lock(false);$('banalyze').disabled=!G.mesh;$('bsolid').disabled=!G.mesh;}
+  else if(d.t==='mesh'){$('barfill').style.width='100%';log('OBJ ჩაიტვირთა — დაატრიალე, გასინჯე, დააჭირე „ანალიზს“');onMesh(d);}
+  else if(d.t==='done'){R=d.res;DXF=d.dxf;onSolid(d.sol);$('barfill').style.width='100%';log('ანალიზი მზადაა '+R.ms+' ms');lock(false);$('bstep').disabled=!SOL;$('bstl').disabled=!SOL;$('banalyze').disabled=false;$('bsolid').disabled=false;setup();}};}
+async function loadFiles(files){for(const f of files){const n=f.name.toLowerCase();
+  if(n.endsWith('.dxf')){log('DXF: '+f.name+' ('+(f.size/1e6).toFixed(1)+' MB)');loadDXF(f,await f.text());}
+  else if(n.endsWith('.obj')){fname=f.name.replace(/\.obj$/i,'');$('log').textContent='OBJ: '+f.name+' ('+(f.size/1e6).toFixed(1)+' MB)';$('barfill').style.width='1%';
+   if(G.mesh)freeMesh();else resetAnalysisUI();R=null;startWorker();worker.postMessage({t:'load',file:f});}
+  else if(/\.(step|stp)$/i.test(n)){fname=f.name.replace(/\.(step|stp)$/i,'');$('log').textContent='STEP: '+f.name+' ('+(f.size/1e6).toFixed(1)+' MB)';$('barfill').style.width='10%';if(G.mesh)freeMesh();else resetAnalysisUI();R=null;await loadSTEP(f);}
+  else log('უცნობი ფორმატი: '+f.name+' (მხარდაჭერილია .obj, .dxf, .step/.stp)');}}
+$('file').onchange=e=>{loadFiles([...e.target.files]);e.target.value='';};
+$('banalyze').onclick=()=>{if(!worker||!G.mesh)return;lock(true);$('banalyze').disabled=true;$('barfill').style.width='5%';log('ანალიზი იწყება…');worker.postMessage({t:'analyze'});};
+$('bsolid').onclick=()=>{if(!worker||!G.mesh)return;lock(true);$('banalyze').disabled=true;$('bsolid').disabled=true;$('barfill').style.width='5%';log('ობიექტის აგება იწყება…');worker.postMessage({t:'solid'});};
+$('bstep').onclick=()=>{if(SOL)dl(fname+'_solid.step',SOL.step,'application/step');};
+$('bstl').onclick=()=>{if(SOL)dl(fname+'_solid.stl',SOL.stl,'model/stl');};
+$('gSolid').onchange=e=>{G.showSolid=e.target.checked;drawGL();};
+$('bclear').onclick=freeAll;
+['top','front','right','left','back','iso'].forEach(n=>$('p_'+n).onclick=()=>preset(n));$('p_fit').onclick=fitG;
+$('gMesh').onchange=e=>{G.showMesh=e.target.checked;drawGL();};$('gDxf').onchange=e=>{G.showDxf=e.target.checked;drawGL();};$('gPts').onchange=e=>{G.points=e.target.checked;drawGL();};$('gPersp').onchange=e=>{G.persp=e.target.checked;drawGL();};$('gBack').onchange=e=>{G.back=e.target.checked;drawGL();};
+let dragG=null;cvg.onmousedown=e=>{dragG={x:e.clientX,y:e.clientY,yaw:G.yaw,pitch:G.pitch,tx:G.tx,ty:G.ty,tz:G.tz,pan:e.button===2||e.button===1||e.shiftKey};e.preventDefault();};
+cvg.oncontextmenu=e=>e.preventDefault();cvg.ondblclick=fitG;
+addEventListener('mouseup',()=>{dragG=null;});
+addEventListener('mousemove',e=>{if(!dragG)return;const dx=e.clientX-dragG.x,dy=e.clientY-dragG.y;
+ if(dragG.pan){const {hh}=camMats();const k=2*hh/cvg.clientHeight,cp=Math.cos(G.pitch),sp=Math.sin(G.pitch),cy=Math.cos(G.yaw),sy=Math.sin(G.yaw);
+  const rx=sy,ry=-cy,rz=0,ux=-sp*cy,uy=-sp*sy,uz=cp;G.tx=dragG.tx+(-dx*rx+dy*ux)*k;G.ty=dragG.ty+(-dx*ry+dy*uy)*k;G.tz=dragG.tz+(-dx*rz+dy*uz)*k;}
+ else{G.yaw=dragG.yaw-dx*0.008;G.pitch=Math.max(-Math.PI/2+0.0005,Math.min(Math.PI/2-0.0005,dragG.pitch+dy*0.008));}drawGL();});
+cvg.onwheel=e=>{e.preventDefault();G.zoom=Math.max(0.05,Math.min(500,G.zoom*Math.exp(-e.deltaY*0.0015)));drawGL();};
+let tch=null;cvg.addEventListener('touchstart',e=>{tch=[...e.touches].map(t=>[t.clientX,t.clientY]);tch.yaw=G.yaw;tch.pitch=G.pitch;tch.zoom=G.zoom;e.preventDefault();},{passive:false});
+cvg.addEventListener('touchmove',e=>{if(!tch)return;const t=[...e.touches].map(t=>[t.clientX,t.clientY]);if(t.length===1&&tch.length===1){G.yaw=tch.yaw-(t[0][0]-tch[0][0])*0.008;G.pitch=Math.max(-1.56,Math.min(1.56,tch.pitch+(t[0][1]-tch[0][1])*0.008));}
+ else if(t.length>=2&&tch.length>=2){const d0=Math.hypot(tch[0][0]-tch[1][0],tch[0][1]-tch[1][1]),d1=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]);G.zoom=Math.max(0.05,Math.min(500,tch.zoom*d1/d0));}drawGL();e.preventDefault();},{passive:false});
+cvg.addEventListener('touchend',()=>{tch=null;});
+
+/* --- STEP via OpenCascade (occt-import-js, WASM inlined, loaded on demand) --- */
+let OCCT=null;
+async function getOCCT(){if(OCCT)return OCCT;log('OpenCascade იტვირთება…');await new Promise(r=>setTimeout(r,30));
+ const js=document.getElementById('occtjs').textContent,b64=document.getElementById('occtwasm').textContent.trim();
+ const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bin],{type:'application/wasm'}));
+ const su=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+ await new Promise((res,rej)=>{const s=document.createElement('script');s.src=su;s.onload=res;s.onerror=()=>rej(new Error('occt js'));document.head.appendChild(s);});
+ OCCT=await self.occtimportjs({locateFile:()=>url});return OCCT;}
+async function loadSTEP(f){try{const occt=await getOCCT();log('STEP იკითხება…');$('barfill').style.width='30%';await new Promise(r=>setTimeout(r,30));
+  const buf=new Uint8Array(await f.arrayBuffer());const res=occt.ReadStepFile(buf,{linearUnit:'millimeter',linearDeflectionType:'bounding_box_ratio',linearDeflection:0.0005,angularDeflection:0.3});
+  if(!res.success||!res.meshes.length)throw new Error('STEP ვერ წაიკითხა');
+  let nv=0,ni=0;for(const m of res.meshes){nv+=m.attributes.position.array.length/3;ni+=m.index.array.length;}
+  const pos=new Float32Array(nv*3),nrm=new Float32Array(nv*3),idx=new Uint32Array(ni);let vo=0,io=0;
+  for(const m of res.meshes){const P=m.attributes.position.array,Nn=m.attributes.normal?m.attributes.normal.array:null,I=m.index.array;pos.set(P,vo*3);if(Nn)nrm.set(Nn,vo*3);for(let k=0;k<I.length;k++)idx[io+k]=I[k]+vo;vo+=P.length/3;io+=I.length;}
+  let lo=[1e300,1e300,1e300],hi=[-1e300,-1e300,-1e300];for(let i=0;i<pos.length;i+=3)for(let k=0;k<3;k++){const v=pos[i+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;}
+  const c=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];
+  const V64=new Float64Array(pos.length);for(let i=0;i<pos.length;i++)V64[i]=pos[i];
+  for(let i=0;i<pos.length;i+=3){pos[i]-=c[0];pos[i+1]-=c[1];pos[i+2]-=c[2];}
+  startWorker();worker.postMessage({t:'setmesh',V:V64,F:idx.slice()},[V64.buffer]);
+  log('STEP: '+res.meshes.length+' ნაწილი/ტანი, '+nv+' წვერო, '+(ni/3)+' სამკუთხედი');
+  onMesh({kind:'STEP',name:f.name,c,lo:[lo[0]-c[0],lo[1]-c[1],lo[2]-c[2]],hi:[hi[0]-c[0],hi[1]-c[1],hi[2]-c[2]],pos,idx,nrm});$('barfill').style.width='100%';
+ }catch(e){log('STEP შეცდომა: '+(e&&e.message||e));}}
+
+setView('v');
+</script></body></html>
