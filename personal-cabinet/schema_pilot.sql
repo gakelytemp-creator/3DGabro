@@ -1,5 +1,8 @@
 -- SNARK personal cabinet: pilot MariaDB/MySQL schema
 -- Run once on a TEST database first. No DROP or destructive migration.
+-- Needs MariaDB >= 10.2 or MySQL >= 8.0.16: older MySQL (e.g. 5.7) accepts CHECK but IGNORES it,
+-- so invalid JSON and negative balances would get in. Check the host with SELECT VERSION().
+-- Verified 2026-12-22 on MariaDB 10.11: schema runs twice cleanly; both CHECKs reject; tests in tests/.
 -- Amounts are USD-denominated promotional service credits, not cash.
 CREATE TABLE IF NOT EXISTS records (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -19,6 +22,12 @@ CREATE TABLE IF NOT EXISTS records (
 -- A message is its OWN record: kind='message', parent_id=thread record id.
 -- A thread is kind='thread'; each message append must update thread.updated_at
 -- in the SAME transaction, with thread lock & recheck before cleanup.
+-- ORDER MATTERS (tests/test_cleanup_race.py): append = 1) SELECT the thread FOR UPDATE,
+-- refuse if it is gone; 2) INSERT the message; 3) UPDATE thread.updated_at.
+-- Inserting the message first deadlocks with a running cleanup (error 1213).
+-- Cleanup: on 1213 roll back and retry later; never leave messages without a thread.
+-- A notification about a thread: put the thread id in parent_id too, so cleanup finds it
+-- by index instead of reading every notification's JSON.
 -- Access is NEVER inferred from owner_id alone: evaluate space membership,
 -- thread audience, or grants stored in JSON/server-side records on every read.
 
@@ -60,5 +69,9 @@ CREATE TABLE IF NOT EXISTS account_balances (
 --   5. COMMIT. On error, ROLLBACK.
 -- On retries, do not charge again for an already-completed operation. A short-lived
 -- request nonce/response cache can prevent duplicate clicks without keeping an
--- accounting history. Validate behavior with simultaneous-request tests.
+-- accounting history. None of the 3 tables holds it: keep the last nonces in the PHP
+-- session ($_SESSION). PHP's default file sessions lock per request, so two clicks of one
+-- user run one after the other and the second sees the first nonce. (Not a new table.)
+-- Simultaneous-request test: tests/test_pay_concurrency.py (40 x 7.00 on 200.00 ->
+-- 28 paid, 12 refused, 4.00 + 196.00, nothing lost).
 -- Costs are USD-denominated internal account units, not external money transfers.
