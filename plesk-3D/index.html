@@ -229,7 +229,7 @@ form{display:flex;flex-direction:column;gap:11px;margin:0}
         </form>
         <p class="reg"><span id="q" data-t="noacc">არ გაქვთ ანგარიში?</span> <button type="button" class="link" id="switch" data-t="register">რეგისტრაცია</button></p>
         <p class="msg" id="msg" aria-live="polite"></p>
-        <div class="signed" id="signed" hidden><span id="signedas"></span><b id="signedname"></b><button type="button" class="btn browse" id="logout"></button></div>
+        <div class="signed" id="signed" hidden><span id="signedas"></span><b id="signedname"></b><a class="btn login" id="go3d" href="Snark_relis_75.html" style="text-decoration:none"></a><a class="btn login" id="go2d" href="Snark-2D/Snark2D_44.html" style="text-decoration:none"></a><button type="button" class="btn browse" id="logout"></button></div>
         <p class="credit2">3D: <a href="https://sketchfab.com/3d-models/digital-measuring-caliper-preciva-37f189663fb64847829c6f42cf95e90a" target="_blank" rel="noopener">AleixoAlonso</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
       </div>
     </div>
@@ -299,7 +299,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  $('#submitt').textContent=reg?t.create:t.signin;$('#q').textContent=reg?t.hasacc:t.noacc;$('#switch').textContent=reg?t.login:t.register}
+  $('#submitt').textContent=reg?t.create:t.signin;$('#q').textContent=reg?t.hasacc:t.noacc;$('#switch').textContent=reg?t.login:t.register;if(window.lastMe)showSigned(window.lastMe)}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -320,16 +320,15 @@ $('#eye').addEventListener('click',e=>{const p=$('#pw'),show=p.type==='password'
 $('#google').addEventListener('click',()=>msg.textContent=T[lang].gsoon);
 // Quick start is a native HTML link to /3D/demo/demo.html (works without JavaScript).
 const API='personal-cabinet/api/api.php';
-const M={ka:{soon:'პაროლის აღდგენა მალე ჩაირთვება.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა'},
- en:{soon:'Password recovery is coming soon.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out'}};
+const M={ka:{soon:'პაროლის აღდგენა მალე ჩაირთვება.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',e3:'3D რედაქტორი →',e2:'2D რედაქტორი →'},
+ en:{soon:'Password recovery is coming soon.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',e3:'3D editor →',e2:'2D editor →'}};
 const m=k=>(M[lang]||M.en)[k];
 let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
   let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
-function showSigned(me){const on=!!(me&&me.user);const q=$('#browse');if(q)q.href=on?WORKSPACE:'/3D/demo/demo.html';$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
-  if(on){$('#signedas').textContent=m('as');$('#signedname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out')}}
+function showSigned(me){window.lastMe=me;const on=!!(me&&me.user);$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
+  if(on){$('#signedas').textContent=m('as');$('#signedname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out');$('#go3d').textContent=m('e3');$('#go2d').textContent=m('e2')}}
 const embed=/[?&]embed=login/.test(location.search);
-const WORKSPACE='workspace.html';
 async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
 $('#forgot').addEventListener('click',()=>msg.textContent=m('soon'));
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}csrf='';await refreshMe()});
@@ -344,7 +343,6 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
     if(reg&&name)try{await api('profile_save',{name})}catch(e){}
     $('#pw').value='';const me=await refreshMe();
     if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
-    else if(me&&me.user){location.href=WORKSPACE;return}
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
 refreshMe();
