@@ -120,6 +120,24 @@ body.night .page{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}
 body.night .pill.who button{background:#2a2118;color:#f2a24b}
 </style>
 <style>
+/* workspace: menu of panels */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;border-bottom:2px solid #c9d0da}
+.tabs button{display:flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid transparent;border-bottom:0;margin-bottom:-2px;background:none;font:700 16px 'Noto Sans Georgian',sans-serif;color:var(--muted);cursor:pointer;border-radius:7px 7px 0 0!important}
+.tabs button[aria-current=true]{background:#fff;border-color:#c9d0da;border-bottom:2px solid #fff;color:#0b4fae}
+.tabs button:hover{color:#0b4fae}
+.ptitle{display:flex;align-items:center;gap:10px}
+.say{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid #c9d0da;background:#fff;color:#0b63d1;cursor:pointer;border-radius:50%!important;font-size:16px;line-height:1}
+.say svg{width:18px;height:18px}.say.on{background:#0b63d1;color:#fff;border-color:#0b63d1}
+.card h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sk b{display:flex;align-items:center;gap:8px}.sk .say{width:28px;height:28px}.sk .say svg{width:15px;height:15px}
+.files{display:flex;flex-direction:column;gap:8px;max-width:1000px}
+.file{display:flex;align-items:center;gap:14px;padding:12px 14px;background:#fff;border:1px solid #c9d0da}
+.file div{flex:1}.file b{display:block}.file small{color:var(--muted)}
+.file a,.file button{min-height:40px;padding:0 14px;font-size:15px;width:auto}
+.soonp{max-width:700px;padding:22px;background:#fff;border:1px solid #c9d0da;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;padding:10px 18px;background:#1d2533;color:#fff;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+body.night .tabs{border-color:#33445e}body.night .tabs button[aria-current=true]{background:#141c2a;border-color:#33445e;border-bottom-color:#141c2a;color:#8fc1ff}
+body.night .say,body.night .file,body.night .soonp{background:#0f1726;border-color:#33445e;color:#c9d6ea}body.night .file b{color:#e6edf8}
 /* workspace: editor cards in the landing style */
 .ws h2{margin:0 0 18px;font-size:clamp(22px,1.9vw,30px);line-height:1.25;font-weight:800;color:#1b2230}
 .cards{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;max-width:1240px}
@@ -151,8 +169,9 @@ body.night .card .pic{background:#0f1726;border-color:#33445e}body.night .card h
 body.night .card .skin b{color:#e6edf8}body.night .sk{background:#0f1726;border-color:#33445e}body.night .browse{background:#0f1726}body.night .skins{border-color:#33445e}
 </style>
 <main class="page ws" id="content">
-  <h2 id="wstitle"></h2>
-  <div class="cards" id="cards"></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="ptitle"><h2 id="wstitle"></h2></div>
+  <div id="panel"></div>
 </main>
 <script>
 {
@@ -238,8 +257,8 @@ $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e)
 
 // ---- workspace ----
 const CATALOG='tools.json';   // stage 2: the gg_tools address; same JSON shape, nothing else changes
-const W={ka:{def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
- en:{def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
+const W={ka:{p_tools:'ინსტრუმენტები',p_files:'ჩემი ფაილები',p_search:'3D ძებნა',p_gallery:'გალერეა',g_tools:'ინსტრუმენტები. აქ არის ყველა რედაქტორი. „გახსნა“ ხსნის რედაქტორს, „სკინები“ აჩვენებს მის სხვადასხვა გარემოს. დინამიკის ნიშანზე დაჭერით თითოეული აგიხსნით, რა არის.',g_files:'ჩემი ფაილები. აქ არის ყველა ნახაზი, რომელიც ღრუბელში შეინახეთ. „გახსნა“ მას შესაბამის რედაქტორში ხსნის.',g_search:'3D ძებნა. აქ მოძებნით მზა 3D მოდელებს და დეტალებს. ეს განყოფილება მზადდება.',g_gallery:'გალერეა. აქ იქნება ნამუშევრები, რომლებსაც მომხმარებლები აჩვენებენ. ეს განყოფილება მზადდება.',soonp:'ეს განყოფილება მზადდება.',nofiles:'ჯერ არაფერია შენახული. რედაქტორში ღრუბლის ღილაკით შეინახეთ ნახაზი და აქ გამოჩნდება.',del:'წაშლა',delq:'წავშალოთ ეს ნახაზი?',other:'სხვა ფორმატი',listen:'მოსმენა',novoice:'ამ ბრაუზერში ამ ენის ხმა არ არის დაყენებული.',def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
+ en:{p_tools:'Tools',p_files:'My files',p_search:'3D search',p_gallery:'Gallery',g_tools:'Tools. Here are all the editors. Open starts an editor, Skins shows its different environments. Press the speaker next to each one to hear what it is.',g_files:'My files. Here are all the drawings you saved to the cloud. Open loads one into its editor.',g_search:'3D search. Here you will find ready 3D models and parts. This section is being prepared.',g_gallery:'Gallery. Work that users show will be here. This section is being prepared.',soonp:'This section is being prepared.',nofiles:'Nothing saved yet. Save a drawing with the cloud button in an editor and it appears here.',del:'Delete',delq:'Delete this drawing?',other:'other format',listen:'Listen',novoice:'This browser has no voice installed for this language.',def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
 const w=k=>(W[lang]||W.en)[k];
 const tr=o=>typeof o==='string'?o:(o&&(o[lang]||o.en||Object.values(o)[0]))||'';
 const safeEntry=e=>typeof e==='string'&&!e.includes('..')&&/^(\/3D\/)?[\w-]+(\/[\w.-]+)*\.html(\?[\w=&.-]*)?$/.test(e);   // our folder, or our /3D/ site
@@ -253,14 +272,55 @@ const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x
 const skinsOf=ed=>tools.filter(t=>t.type==='skin'&&t.editor===ed.id);
 function defSkin(ed){const ok=skinsOf(ed).filter(t=>!t.soon&&safeEntry(t.entry));return ok.find(t=>t.id===prefs.skins[ed.id])||ok.find(t=>t.id===ed.default_skin)||ok[0]}
 async function setDefault(ed,sk){prefs.skins[ed.id]=sk.id;view[ed.id]=sk.id;renderWs();try{await api('prefs_save',{skins:{[ed.id]:sk.id}})}catch(e){}}
-function renderWs(){$('#wstitle').textContent=w('title');const box=$('#cards');box.textContent='';
+// ---- voice: a speaker next to everything, reads the guide text in the site language ----
+const LOC={ka:'ka-GE',en:'en-US',uk:'uk-UA',de:'de-DE',fr:'fr-FR',es:'es-ES',it:'it-IT',pt:'pt-PT',tr:'tr-TR',pl:'pl-PL',hy:'hy-AM',az:'az-AZ',ar:'ar-SA',he:'he-IL',fa:'fa-IR',zh:'zh-CN',ja:'ja-JP',ko:'ko-KR',hi:'hi-IN'};
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+let speaking=null;
+function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=E('div',{class:'toast',role:'status',text:t});document.body.append(e);setTimeout(()=>e.remove(),4000)}
+function voiceFor(l){const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang.replace('_','-').toLowerCase()===(LOC[l]||l).toLowerCase())||vs.find(v=>v.lang.toLowerCase().startsWith(l))}
+function say(text,btn){
+  if(!('speechSynthesis' in window))return;
+  if(speaking===btn){speechSynthesis.cancel();return}
+  speechSynthesis.cancel();
+  const v=voiceFor(lang);if(!v){toast(w('novoice'));return}
+  const u=new SpeechSynthesisUtterance(text);try{u.voice=v}catch(e){}u.lang=v.lang;
+  const off=()=>{if(speaking===btn)speaking=null;btn.classList.remove('on')};u.onend=off;u.onerror=off;
+  document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));speaking=btn;btn.classList.add('on');speechSynthesis.speak(u)}
+if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener?.('voiceschanged',()=>{})}
+function sayBtn(getText){if(!('speechSynthesis' in window))return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
+  b.addEventListener('click',e=>{e.stopPropagation();say(getText(),b)});return b}
+// ---- menu of panels ----
+const PANELS=['tools','files','search','gallery'];
+let cur=PANELS.includes(location.hash.slice(1))?location.hash.slice(1):'tools';
+function go(p){cur=p;history.replaceState(null,'','#'+p);speechSynthesis?.cancel?.();renderWs()}
+function renderTabs(){const t=$('#tabs');t.textContent='';
+  for(const p of PANELS)t.append(E('button',{type:'button',role:'tab','aria-current':String(p===cur),text:w('p_'+p),onclick:()=>go(p)}))}
+let files=null;
+async function loadFiles(){try{files=(await api('drawing_list')).drawings}catch(e){files=[]}if(cur==='files')renderWs()}
+function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).includes(fmt))}
+function renderFiles(box){
+  if(files===null){box.append(E('p',{text:'…'}));if(window.lastMe&&!loadFiles.busy){loadFiles.busy=1;loadFiles().finally(()=>loadFiles.busy=0)}return}
+  if(!files.length){box.append(E('div',{class:'soonp',text:w('nofiles')}));return}
+  const list=E('div',{class:'files'});
+  for(const f of files){const fmt=(f.meta&&f.meta.format)||'',ed=editorFor(fmt),sk=ed&&defSkin(ed);
+    const row=E('div',{class:'file'},E('div',{},E('b',{text:f.title}),E('small',{text:(ed?tr(ed.name):w('other'))+' · '+String(f.updated||'').slice(0,16)+' · '+Math.ceil((f.size||0)/1024)+' KB'})));
+    if(sk)row.append(E('a',{class:'btn login',href:sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id,text:w('open')}));
+    row.append(E('button',{type:'button',class:'btn browse',text:w('del'),onclick:async()=>{if(!confirm(w('delq')))return;try{await api('drawing_delete',{id:f.id})}catch(e){}files=null;renderWs()}}));
+    list.append(row)}
+  box.append(list)}
+function renderWs(){renderTabs();
+  const pt=$('.ptitle');pt.textContent='';pt.append(E('h2',{id:'wstitle',text:w('p_'+cur)}),sayBtn(()=>w('g_'+cur)));
+  const panel=$('#panel');panel.textContent='';
+  if(cur==='files')return renderFiles(panel);
+  if(cur!=='tools'){panel.append(E('div',{class:'soonp',text:w('soonp')}));return}
+  const box=E('div',{class:'cards',id:'cards'});panel.append(box);
   if(wsErr){box.append(E('p',{class:'wserr',text:w('err')}));return}
   for(const ed of tools.filter(t=>t.type==='editor').sort((a,b)=>(a.order||0)-(b.order||0))){
     const d=defSkin(ed),v=skinsOf(ed).find(t=>t.id===view[ed.id])||d,vlive=!!(v&&!v.soon&&safeEntry(v.entry));
     const img=v&&safeImg(v.image)?v.image:(safeImg(ed.image)?ed.image:''),pic=E('div',{class:'pic'+(v&&!vlive?' grey':'')});
     if(img)pic.append(E('img',{src:'/3D/gallery/tools/'+img,alt:''}));else pic.innerHTML=ICON[ed.id]||ICON['3d'];
     if(v)pic.append(E('span',{class:'cap',text:tr(v.name)}));
-    const card=E('section',{class:'card'},pic,E('h3',{text:tr(ed.name)}),E('p',{text:tr(ed.description)}));
+    const card=E('section',{class:'card'},pic,E('h3',{},E('span',{text:tr(ed.name)}),sayBtn(()=>tr(ed.guide)||tr(ed.name)+'. '+tr(ed.description))),E('p',{text:tr(ed.description)}));
     if(v)card.append(E('div',{class:'skin'},w('skin')+' ',E('b',{text:tr(v.name)})));
     const row=E('div',{class:'row'});
     if(vlive)row.append(E('a',{class:'btn login',href:v.entry,text:w('open')}));
@@ -270,7 +330,7 @@ function renderWs(){$('#wstitle').textContent=w('title');const box=$('#cards');b
       for(const sk of skinsOf(ed)){const live=!sk.soon&&safeEntry(sk.entry);
         const radio=E('input',{type:'radio',name:'def-'+ed.id,'aria-label':w('def')+': '+tr(sk.name)});radio.checked=!!(d&&d.id===sk.id);radio.disabled=!live;radio.addEventListener('change',()=>setDefault(ed,sk));
         const row2=E('div',{class:'sk'+(live?'':' soon')+(v&&v.id===sk.id?' on':''),role:'button',tabindex:'0',onclick:e=>{if(e.target.closest('a,.def'))return;view[ed.id]=sk.id;renderWs()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();view[ed.id]=sk.id;renderWs()}}},
-          E('label',{class:'def'},radio,w('def')),E('div',{},E('b',{text:tr(sk.name)}),E('small',{text:tr(sk.description)}),
+          E('label',{class:'def'},radio,w('def')),E('div',{},E('b',{},E('span',{text:tr(sk.name)}),sayBtn(()=>tr(sk.guide)||tr(sk.name)+'. '+tr(sk.description))),E('small',{text:tr(sk.description)}),
             live?E('a',{href:sk.entry,target:'_blank',rel:'noopener',text:w('win')}):E('em',{text:w('soon')})));
         list.append(row2)}
       card.append(list)}
