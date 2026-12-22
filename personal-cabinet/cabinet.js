@@ -17,7 +17,7 @@ a{color:#b4d7fb}label{display:block;margin:8px 0 3px;color:#c9dae5}
 input,textarea{width:100%;border:1px solid #557186;border-radius:7px;background:#10232e;color:white;padding:9px;margin:3px 0}
 textarea{min-height:76px;resize:vertical}
 .toolbar{display:flex;align-items:center;gap:8px}.indicator{font-size:12px;color:#b4c4d1}
-.overlay{position:fixed;z-index:2147483600;inset:0;background:#000b;display:grid;place-items:center;padding:12px}
+.overlay[hidden]{display:none}.overlay{position:fixed;z-index:2147483600;inset:0;background:#000b;display:grid;place-items:center;padding:12px}
 .panel{width:min(660px,98vw);max-height:91vh;overflow:auto;background:#192934;border:1px solid #536c7b;border-radius:14px;padding:18px;box-shadow:0 22px 90px #000b;color:#eaf2f7}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 h2{font-size:21px;margin:0}h3{font-size:16px;margin:12px 0 5px}
@@ -150,13 +150,13 @@ async function contactsView(){
   const shareItem=async(item,to,allow)=>{try{if(!item.id)throw Error('ჯერ შეინახეთ ახალი კონტაქტი');await call('contact_share',{item:item.id,to,allow});status.textContent=allow?'გაზიარებულია':'ნებართვა გაუქმებულია';status.className='success';}catch(e){error(e);}};
   redraw();content.append(list,el('div',{class:'bar'},
     button('+ კონტაქტი',()=>{items.push({type:'',value:'',hidden:true});redraw();}),
-    button('შენახვა',async()=>{try{await call('contacts_save',{items:[...list.children].map(x=>x.extract())});status.textContent='შენახულია';status.className='success';}catch(e){error(e);}} ,'primary')));
+    button('შენახვა',async()=>{try{await call('contacts_save',{items:[...list.children].map(x=>x.extract())});status.textContent='შენახულია';status.className='success';show('contacts');}catch(e){error(e);}} ,'primary')));
  }catch(e){error(e);}
 }
 async function spacesView(){
  content.append(button('← კაბინეტი',()=>show('home')),el('h3',{},'პროფესიული სივრცეები'));
  const create=el('form',{},field('ახალი სივრცე','title'),el('button',{type:'submit'},'შექმნა'));
- create.addEventListener('submit',async ev=>{ev.preventDefault();try{await call('space_create',{title:create.querySelector('input').value});spacesView();}catch(e){error(e);}});
+ create.addEventListener('submit',async ev=>{ev.preventDefault();try{await call('space_create',{title:create.querySelector('input').value});show('spaces');}catch(e){error(e);}});
  content.append(create);await renderSpaces();
 }
 async function renderSpaces(){
