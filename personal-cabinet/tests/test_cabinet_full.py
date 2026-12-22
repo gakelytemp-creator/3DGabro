@@ -42,4 +42,11 @@ ensure(auth('logout')[0]==200,'logout')
 ensure(hit('login_password',{'email':email,'password':'wrong-pass'})[0]==401,'bad password rejected')
 ensure(hit('login_password',{'email':email,'password':'test-password-long-123'})[0]==200,'login password')
 ensure(hit('me')[1]['balance']=='200.000000','second login does not grant credits')
+# guessing a password: a fresh cookie each try must not help
+for i in range(8):
+    requests.post(URL+'?a=login_password',json={'email':email,'password':'guess-%d'%i},timeout=15)
+code=requests.post(URL+'?a=login_password',json={'email':email,'password':'guess-x'},timeout=15).status_code
+ensure(code==429,'9th wrong try from a new session is stopped',code)
+code=requests.post(URL+'?a=login_password',json={'email':email,'password':'test-password-long-123'},timeout=15).status_code
+ensure(code==429,'while stopped, even the right password waits',code)
 print('ALL PASSED')

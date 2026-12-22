@@ -64,6 +64,13 @@ function profile_of($u) {
   return $p;
 }
 
+// simple counters kept as records (no new table): who, what, when
+function limit_or_fail($who, $kind, $max, $seconds) {
+  $n = q('SELECT COUNT(*) FROM records WHERE owner_id=? AND kind=? AND created_at > NOW(6) - INTERVAL ? SECOND', [$who, $kind, $seconds])->fetchColumn();
+  if ($n >= $max) fail('too many attempts, try again later', 429);
+}
+function hit_mark($who, $kind) { rec_add($who, $kind, null, new stdClass); }
+
 function space_member($space, $u) { return in_array($u, $space['data']['members'] ?? [], true); }
 
 function notify($to, $parent, $data) {
@@ -95,6 +102,8 @@ case 'login_google': {
 
 
 case 'register': {
+  limit_or_fail('ip:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 'register_try', 10, 3600);   // 10 new accounts an hour per address
+  hit_mark('ip:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 'register_try');
   $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
   $pw = $in['password'] ?? null;
   if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('invalid email');
@@ -111,17 +120,17 @@ case 'register': {
 }
 
 case 'login_password': {
-  $now = time();
-  $_SESSION['login_attempts'] = array_values(array_filter($_SESSION['login_attempts'] ?? [], fn($t) => $t > $now - 900));
-  if (count($_SESSION['login_attempts']) >= 8) fail('too many login attempts', 429);
-  $_SESSION['login_attempts'][] = $now;
   $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
+  // failed tries are counted in the database, per e-mail and per address — a new cookie does not reset them
+  $em = 'mail:' . hash('sha256', $email); $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($em, 'login_fail', 8, 900);
+  limit_or_fail($ip, 'login_fail', 30, 900);
   $pw = $in['password'] ?? null;
   $r = q('SELECT id,password_hash FROM login_accounts WHERE email=?', [$email])->fetch();
-  if (!is_string($pw) || !$r || !password_verify($pw,$r['password_hash'])) fail('incorrect email or password', 401);
+  if (!is_string($pw) || !$r || !password_verify($pw,$r['password_hash'])) { hit_mark($em, 'login_fail'); hit_mark($ip, 'login_fail'); fail('incorrect email or password', 401); }
+  q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", [$em]);
   // No email-based auto-linking with Google accounts. Account linking requires a separately verified flow.
   login_as($r['id']);
-  unset($_SESSION['login_attempts']);
   out(['user'=>$r['id'],'csrf'=>$_SESSION['csrf']]);
 }
 
