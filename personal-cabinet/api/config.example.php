@@ -22,4 +22,7 @@ return [
 
   'max_text' => 8000,               // one message, characters
   'messages_per_minute' => 20,      // per session
+  // Absolute private directory OUTSIDE the public web root; create it on hosting.
+  'drawing_dir' => '/home/USERNAME/snark-private-drawings',
+  'max_drawing_bytes' => 2097152,  // 2 MiB for initial SNARK JSON projects; big scans use external storage
 ];

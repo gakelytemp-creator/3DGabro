@@ -31,7 +31,7 @@ $a = $_GET['a'] ?? '';
 $in = json_decode(file_get_contents('php://input') ?: '{}', true);
 if (!is_array($in)) fail('bad JSON');
 
-$open = ['me', 'login_google', 'login_dev'];
+$open = ['me', 'login_google', 'login_dev', 'register', 'login_password'];
 if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 $uid = $_SESSION['uid'] ?? null;
 if (!$uid && !in_array($a, $open, true)) fail('login required', 401);
@@ -64,6 +64,13 @@ function profile_of($u) {
   return $p;
 }
 
+// simple counters kept as records (no new table): who, what, when
+function limit_or_fail($who, $kind, $max, $seconds) {
+  $n = q('SELECT COUNT(*) FROM records WHERE owner_id=? AND kind=? AND created_at > NOW(6) - INTERVAL ? SECOND', [$who, $kind, $seconds])->fetchColumn();
+  if ($n >= $max) fail('too many attempts, try again later', 429);
+}
+function hit_mark($who, $kind) { rec_add($who, $kind, null, new stdClass); }
+
 function space_member($space, $u) { return in_array($u, $space['data']['members'] ?? [], true); }
 
 function notify($to, $parent, $data) {
@@ -91,6 +98,40 @@ case 'login_google': {
       || (int) ($g['exp'] ?? 0) < time() || empty($g['sub'])) fail('Google sign-in not confirmed', 401);
   login_as('g:' . $g['sub']);           // 'g:' prefix: can never equal the platform account
   out(['user' => $_SESSION['uid'], 'csrf' => $_SESSION['csrf']]);
+}
+
+
+case 'register': {
+  limit_or_fail('ip:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 'register_try', 10, 3600);   // 10 new accounts an hour per address
+  hit_mark('ip:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 'register_try');
+  $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
+  $pw = $in['password'] ?? null;
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('invalid email');
+  if (!is_string($pw) || strlen($pw) < 12 || strlen($pw) > 1024) fail('password must be at least 12 characters');
+  $id = 'e:' . bin2hex(random_bytes(16));
+  $hash = password_hash($pw, PASSWORD_DEFAULT);
+  try { q('INSERT INTO login_accounts(id,email,password_hash) VALUES(?,?,?)', [$id,$email,$hash]); }
+  catch (PDOException $e) {
+    if (($e->errorInfo[1] ?? null) == 1062) fail('email already registered', 409);
+    throw $e;
+  }
+  login_as($id);
+  out(['user'=>$id,'csrf'=>$_SESSION['csrf']]);
+}
+
+case 'login_password': {
+  $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
+  // failed tries are counted in the database, per e-mail and per address — a new cookie does not reset them
+  $em = 'mail:' . hash('sha256', $email); $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($em, 'login_fail', 8, 900);
+  limit_or_fail($ip, 'login_fail', 30, 900);
+  $pw = $in['password'] ?? null;
+  $r = q('SELECT id,password_hash FROM login_accounts WHERE email=?', [$email])->fetch();
+  if (!is_string($pw) || !$r || !password_verify($pw,$r['password_hash'])) { hit_mark($em, 'login_fail'); hit_mark($ip, 'login_fail'); fail('incorrect email or password', 401); }
+  q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", [$em]);
+  // No email-based auto-linking with Google accounts. Account linking requires a separately verified flow.
+  login_as($r['id']);
+  out(['user'=>$r['id'],'csrf'=>$_SESSION['csrf']]);
 }
 
 case 'login_dev': {                      // TEST servers only
@@ -275,6 +316,62 @@ case 'notifications_read': {             // ids: a list, or "all"
     if (empty($d['read'])) { $d['read'] = true; rec_set($r['id'], $d, false); }
   }
   out(['ok' => true]);
+}
+
+
+case 'drawing_list': {
+  $rows = q('SELECT id,title,storage_kind,size_bytes,meta_json,updated_at FROM account_drawings WHERE owner_id=? ORDER BY updated_at DESC LIMIT 200',[$uid])->fetchAll();
+  out(['drawings'=>array_map(fn($r)=>['id'=>(int)$r['id'],'title'=>$r['title'],'storage'=>$r['storage_kind'],
+    'size'=>(int)$r['size_bytes'],'meta'=>json_decode($r['meta_json'],true),'updated'=>$r['updated_at']],$rows)]);
+}
+case 'drawing_save': {
+  $title=str_in($in,'title',255,true);
+  $format=str_in($in,'format',40,true);
+  $content=$in['content']??null;
+  if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
+  $dir=$c['drawing_dir']??null;
+  if (!is_string($dir)||!is_dir($dir)||!is_writable($dir)) fail('private drawing directory not configured',503);
+  $key=bin2hex(random_bytes(20)).'.snark';
+  $tmp=tempnam($dir,'snk_');
+  if ($tmp===false) fail('storage unavailable',503);
+  if (file_put_contents($tmp,$content,LOCK_EX)!==strlen($content)) {unlink($tmp);fail('storage failed',503);}
+  chmod($tmp,0600);
+  if (!rename($tmp,$dir.DIRECTORY_SEPARATOR.$key)) {unlink($tmp);fail('storage failed',503);}
+  try {
+    $id=tx(function() use ($uid,$title,$format,$key,$content){
+      q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json)
+        VALUES(?,?,'snark',?,?,?)",[$uid,$title,$key,strlen($content),json_encode(['format'=>$format],JSON_UNESCAPED_UNICODE)]);
+      return (int)db()->lastInsertId();
+    });
+  } catch(Throwable $e){unlink($dir.DIRECTORY_SEPARATOR.$key);throw $e;}
+  out(['ok'=>true,'id'=>$id]);
+}
+case 'drawing_get': {
+  $id=id_in($in,'id');
+  $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
+  if (!$r) fail('drawing not found',404);
+  $meta=json_decode($r['meta_json'],true);
+  if ($r['storage_kind']!=='snark') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
+  if (!preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) fail('invalid storage reference',500);
+  $file=rtrim($c['drawing_dir']??'','/\\').DIRECTORY_SEPARATOR.$r['storage_ref'];
+  if (!is_file($file)) fail('drawing file unavailable',404);
+  $content=file_get_contents($file);
+  if ($content===false) fail('drawing file unavailable',503);
+  out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>$content]);
+}
+case 'drawing_delete': {
+  $id=id_in($in,'id');
+  $r=tx(function() use ($uid,$id){
+    $row=q('SELECT storage_kind,storage_ref FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE',[$id,$uid])->fetch();
+    if (!$row) fail('drawing not found',404);
+    q('DELETE FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid]);
+    return $row;
+  });
+  if ($r['storage_kind']==='snark' && preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) {
+    $dir=$c['drawing_dir']??'';
+    if ($dir!=='') @unlink(rtrim($dir,'/\\').DIRECTORY_SEPARATOR.$r['storage_ref']);
+  }
+  out(['ok'=>true]);
 }
 
 // ---------- paying for an operation ----------
