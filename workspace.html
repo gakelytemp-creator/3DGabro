@@ -54,7 +54,7 @@ footer{border-top:1px solid #ffffff1b;padding:22px 0 30px;font-size:12px;color:#
     <span>SNARK</span>
     <span class="tag">/ WORKSPACE</span>
   </div>
-  <div class="right">საინჟინრო სამუშაო გარემო &nbsp; · &nbsp; საცდელი ვერსია</div>
+  <div id="snark-account-entry" aria-label="SNARK ანგარიში"></div>
 </header>
 <main>
   <div class="kicker">GOOGULY · სამუშაო ოთახი</div>
@@ -115,9 +115,11 @@ footer{border-top:1px solid #ffffff1b;padding:22px 0 30px;font-size:12px;color:#
     </a>
   </div>
   <div class="meta"><span>3D მოდელირება</span><span>2D ზუსტი გეომეტრია</span><span>ხმოვანი ასისტენტი</span><span>ტერმინალის ბრძანებები</span></div>
-  <div class="note"><b>საცდელი სამუშაო ოთახი.</b> ეს გვერდი მხოლოდ რედაქტორებს შორის არჩევისთვისაა. პროექტების პირადი საცავი და ანგარიშით შესვლა მოგვიანებით დაემატება. ორივე რედაქტორი იხსნება პირდაპირ, რეგისტრაციის გარეშე.</div>
+  <div class="note"><b>სტუმრის რეჟიმი.</b> ორივე რედაქტორში შეგიძლია მაშინვე შესვლა რეგისტრაციის გარეშე. SNARK-ის ანგარიშში შენახვას თუ მოინდომებ, სისტემა აგიხსნის, რატომ არის საჭირო შესვლა ან რეგისტრაცია. სტუმრად მუშაობის გაგრძელება ყოველთვის შეიძლება.</div>
 </main>
 <footer><span>SNARK / GOOGULY · სამუშაო სივრცის საცდელი შესასვლელი</span><span>3D: Release 75 &nbsp; · &nbsp; 2D: Version 38</span></footer>
 </div>
+<script src="./personal-cabinet/guest-entry.js"></script>
+<script>SNARKAccount.mount("#snark-account-entry");</script>
 </body>
 </html>
