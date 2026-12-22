@@ -2151,7 +2151,15 @@ addEventListener('keydown',e=>{const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],Arro
 window.SNARK_SCENE_EXTRA={quickTurn,overlaps,setField,SEL,extrude,gzPlace,fitViews,CEN,get PXMM(){return PXMM},rotateSel,gzAt:(kind,k,vi)=>{const v=views[vi];gzScaleFor(v);const o=GZ.targets.find(t=>t.userData.gz.kind===kind&&t.userData.gz.k===k),w=new THREE.Vector3();if(kind==='rot')GZ.group.localToWorld(w.set(0.509,0.509,0).applyQuaternion(o.quaternion));else o.getWorldPosition(w);const sc=gzScreen(w,v);return [sc.x,sc.y]},FGRP,GZ};
 window.SNARK_SCENE={renderer,world,ui,views,render,layout,LAY,OBJ,GS,snap,cmd:sceneCmd,flashCmd,flashOff,ensureVisible,GZ,PSEL,ESEL,FSEL,partsOf,help:sceneHelp,state:sceneState,pointInfo,selShort,
   batch:{begin(){BATCH.n0=UNDO.length},end(){if(BATCH.n0>=0&&UNDO.length>BATCH.n0+1)UNDO.splice(BATCH.n0+1);BATCH.n0=-1;layout();render()}}};   /* one Undo for all the commands of one request */
+window.SNARK_SCENE.exportState=()=>JSON.stringify({format:'snark3d-state',version:1,...stateNow()});
+window.SNARK_SCENE.importState=(raw)=>{const v=JSON.parse(raw);if(v?.format!=='snark3d-state'||!Array.isArray(v.objs))throw Error('Invalid 3D scene');remember();restore(v);render();};
 }
+</script>
+<div id="snark-cabinet-block" style="position:fixed;top:7px;right:10px;z-index:1000"></div>
+<script src="./personal-cabinet/cabinet.js"></script>
+<script>
+SNARKCabinet.mount('#snark-cabinet-block');
+SNARKCabinet.registerEditor({format:'snark3d-state',serialize:()=>SNARK_SCENE.exportState(),deserialize:raw=>SNARK_SCENE.importState(raw)});
 </script>
 </body>
 </html>
