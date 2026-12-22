@@ -25,4 +25,5 @@ foreach ($ids as $tid) {
   }
 }
 q("DELETE FROM records WHERE kind IN ('login_fail','register_try') AND created_at < NOW(6) - INTERVAL 1 DAY");   // old counters
+q("DELETE FROM records WHERE kind='remember' AND created_at < NOW(6) - INTERVAL 31 DAY");   // expired remember-me
 echo "cleanup: $gone deleted, $kept became active again, $later left for the next run\n";

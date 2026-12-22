@@ -33,8 +33,6 @@ if (!is_array($in)) fail('bad JSON');
 
 $open = ['me', 'login_google', 'login_dev', 'register', 'login_password'];
 if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
-$uid = $_SESSION['uid'] ?? null;
-if (!$uid && !in_array($a, $open, true)) fail('login required', 401);
 
 function str_in($in, $k, $max, $need = false) {
   $v = $in[$k] ?? '';
@@ -45,6 +43,26 @@ function str_in($in, $k, $max, $need = false) {
   return $v;
 }
 function id_in($in, $k) { $v = $in[$k] ?? null; if (!is_int($v) && !(is_string($v) && ctype_digit($v))) fail("$k must be a number"); return (int) $v; }
+
+define('RM_COOKIE', 'snark_rm');
+function remember_set($uid) {
+  $tok = bin2hex(random_bytes(32));
+  rec_add('rm:' . hash('sha256', $tok), 'remember', null, ['uid' => $uid, 'exp' => time() + 30 * 86400]);
+  setcookie(RM_COOKIE, $tok, ['expires' => time() + 30 * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty(cfg()['secure_cookie'])]);
+}
+function remember_forget() {
+  if (!empty($_COOKIE[RM_COOKIE])) q("DELETE FROM records WHERE owner_id=? AND kind='remember'", ['rm:' . hash('sha256', $_COOKIE[RM_COOKIE])]);
+  setcookie(RM_COOKIE, '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty(cfg()['secure_cookie'])]);
+}
+function remember_try() {                // no session, but a remember cookie: sign in again
+  $tok = $_COOKIE[RM_COOKIE] ?? '';
+  if (!is_string($tok) || !preg_match('/^[a-f0-9]{64}$/', $tok)) return null;
+  $r = q("SELECT data FROM records WHERE owner_id=? AND kind='remember'", ['rm:' . hash('sha256', $tok)])->fetch();
+  $d = $r ? json_decode($r['data'], true) : null;
+  if (!$d || ($d['exp'] ?? 0) < time()) { remember_forget(); return null; }
+  login_as($d['uid']);
+  return $d['uid'];
+}
 
 function login_as($id) {
   $c = cfg();
@@ -77,6 +95,10 @@ function notify($to, $parent, $data) {
   $data['read'] = false;
   rec_add($to, 'notification', $parent, $data);
 }
+
+$uid = $_SESSION['uid'] ?? null;
+if (!$uid && !empty($_COOKIE[RM_COOKIE]) && $a !== 'logout') $uid = remember_try();
+if (!$uid && !in_array($a, $open, true)) fail('login required', 401);
 
 switch ($a) {
 
@@ -116,6 +138,7 @@ case 'register': {
     throw $e;
   }
   login_as($id);
+  if (!empty($in['remember'])) remember_set($id);
   out(['user'=>$id,'csrf'=>$_SESSION['csrf']]);
 }
 
@@ -131,6 +154,7 @@ case 'login_password': {
   q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", [$em]);
   // No email-based auto-linking with Google accounts. Account linking requires a separately verified flow.
   login_as($r['id']);
+  if (!empty($in['remember'])) remember_set($r['id']);
   out(['user'=>$r['id'],'csrf'=>$_SESSION['csrf']]);
 }
 
@@ -143,7 +167,7 @@ case 'login_dev': {                      // TEST servers only
 }
 
 case 'logout':
-  $_SESSION = []; session_destroy(); out(['ok' => true]);
+  remember_forget(); $_SESSION = []; session_destroy(); out(['ok' => true]);
 
 // ---------- profile ----------
 case 'profile_get': {

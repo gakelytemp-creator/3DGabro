@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<!-- Googuly 3D — first page. 3D model: "Digital Measuring Caliper (Preciva)" by AleixoAlonso, Sketchfab, CC BY 4.0 (modified). Needs internet for three.js and fonts. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Googuly 3D — ვებ-სახელოსნო</title>
+<meta name="claude:search" content="Login page prototype for Googuly 3D, a web workshop for engineers. Two glossy blue windows on an orange background: a live 3D black digital caliper you can measure with and turn, and a sign-in panel with a small bird sketch.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M16 3 29 10 16 17 3 10z%27 fill=%27%23ffb347%27/%3E%3Cpath d=%27M3 10 16 17V31L3 24z%27 fill=%27%231e6fd9%27/%3E%3Cpath d=%27M16 17 29 10V24L16 31z%27 fill=%27%23f28c1b%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
+<style>
+/* VOICE: friendly, tidy, a little nostalgic — the owner's own old "Georgia Home Systems" windows.
+   IDEA: two desktop windows on the orange desk: one holds today's object, one lets you in.
+   PICTURE: a real black digital caliper in 3D, light background, that you can measure with.
+   COLOUR and TYPE: orange desk, glossy blue window frames, light panels; blue = act, orange = secondary. Noto Sans Georgian.
+   LAYOUT: white name plate on top · object window left · sign-in window right. */
+:root{--ink:#1d2533;--muted:#5d6675;--blue:#0b63d1;--orange:#d9822b;--panel:#eef1f5;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}
+body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--ink);background:#ffa41f;padding:14px;min-height:100vh;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style id="quick-start-layer-fix">
+/* The interactive Three.js canvas stays below the sign-in controls. */
+.stage > .win.scr { z-index: 1; }
+.stage > .win.side { z-index: 10; isolation: isolate; }
+/* SVG decoration must not intercept context-menu and pointer activation. */
+#browse svg, #browse svg * { pointer-events: none; }
+#browse { position: relative; z-index: 11; }
+</style>
+<style id="embed-login">
+body.embed{padding:0;background:#eef1f5;min-height:0}
+body.embed .top,body.embed .win.scr,body.embed #browse,body.embed .credit2{display:none!important}
+body.embed .stage{height:auto;min-height:0;overflow:visible;box-shadow:none}
+body.embed .win.side{position:static;width:auto;box-shadow:none}
+.signed{display:flex;flex-direction:column;gap:10px;text-align:center}.signed b{font-size:18px}
+</style>
+<script>if(/[?&]embed=login/.test(location.search))document.documentElement.classList.add('embed-doc')</script>
+</head>
+<body>
+<script>if(document.documentElement.classList.contains('embed-doc'))document.body.classList.add('embed')</script>
+<style>
+.top{max-width:1640px;margin:0 auto 14px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 26px;border-radius:18px;background:linear-gradient(#ffffff,#f1f4f8);box-shadow:0 0 0 2px #0a3a86,0 6px 16px rgba(110,55,0,.3)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.cube{width:50px;height:50px;flex:none}
+.brand b{font-size:clamp(28px,3vw,42px);font-weight:800;letter-spacing:-.5px;color:#0b4fae;white-space:nowrap;line-height:1}
+.brand b span{color:#f28c1b}
+.slogan{padding-left:18px;border-left:2px solid #cfd6e0;font-size:clamp(16px,1.5vw,22px);font-weight:600;color:var(--muted);line-height:1.25}
+
+/* ===== overlay layout: photo across the whole stage, caliper on it, sign-in window lying on the right ===== */
+body{background:#e6e9ee;padding:8px}
+.top{max-width:none;margin:0 0 0;padding:0;gap:0;border-radius:12px 12px 0 0;overflow:hidden;align-items:stretch;flex-wrap:nowrap;background:none;box-shadow:0 0 0 2px #8f98a6}
+.cream{flex:1;display:flex;align-items:center;gap:16px;padding:10px 90px 10px 24px;background:linear-gradient(#fbf7ef,#efe7d9);clip-path:polygon(0 0,100% 0,calc(100% - 60px) 100%,0 100%)}
+.stripes{display:block;width:120px;height:40px;margin-left:auto;flex:none;background:repeating-linear-gradient(-60deg,transparent 0 6px,#f28c1b 6px 21px,transparent 21px 29px)}
+.blue{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 80px;margin-left:-60px;background:linear-gradient(170deg,#2f64a8,#1f4d86)}
+.pill{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:22px;background:#fff;border:2px solid #d6e3f5;color:#1565d8;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pill svg{width:20px;height:20px;flex:none}.pill select{border:0;background:transparent;color:#1565d8;font:600 15px 'Noto Sans Georgian',sans-serif;height:38px;cursor:pointer;max-width:240px}
+.vbadge{color:#eaf2ff;opacity:.85;font:600 14px 'Noto Sans Georgian',sans-serif;letter-spacing:.02em;margin-right:10px;white-space:nowrap}@media(max-width:980px){.vbadge{display:none}}body.night .vbadge{color:#c9d6ea}.daynight{padding:3px;cursor:pointer}.daynight span{width:40px;height:34px;border-radius:18px;display:grid;place-items:center;font-size:20px}
+.daynight .sun{background:#fff3cf;color:#f5a300}.daynight .moon{color:#9bb0cc}
+body.night .daynight .sun{background:none;color:#7d8aa0}body.night .daynight .moon{background:#12305a;color:#fff}
+.stage{position:relative;display:block;max-width:none;margin:0;height:calc(100vh - 16px - 62px);min-height:640px;border-radius:0 0 12px 12px;overflow:hidden;box-shadow:0 0 0 2px #8f98a6}
+.win.scr{position:absolute;inset:0;border-radius:0;padding:0}.win.scr .inner{border-radius:0;box-shadow:none;height:100%}.win.scr .screen{min-height:0;height:100%}
+:root{--pw:clamp(320px,27vw,410px)}
+#view{right:calc(var(--pw) + 20px)}
+.screen .hint{right:calc(var(--pw) + 20px);left:0}
+.side .lrow{flex-wrap:nowrap;gap:5px}.side .lb{padding:0 9px;font-size:13px;gap:6px;white-space:nowrap}.side .lb .flag{width:20px;height:14px}.side .lb svg{width:17px;height:17px}
+.win.side{position:absolute;top:12px;right:12px;bottom:12px;width:var(--pw);padding:18px 7px 7px;border-radius:20px}
+.side .label{left:22px;top:2px}
+.side .inner{min-height:0}
+.side .panel{justify-content:space-between;gap:8px;overflow:auto}
+.side .sign .green{height:auto;flex:1;min-height:40px}
+.side .sign{display:flex;flex-direction:column;flex:0 0 auto}
+.side .foot{height:34px;margin-top:6px}
+body.night .screen::before{filter:invert(.93) hue-rotate(180deg) brightness(.92)}body.night .screen #view{filter:brightness(.88)}
+body.night .panel{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}
+body.night .panel h1{color:#e6edf8}body.night .panel h1 b em{color:#e6edf8}
+body.night .field,body.night .lb,body.night .lmenu{background:#0f1726;border-color:#33445e;color:#c9d6ea}body.night .field input{color:#e6edf8}
+body.night .google{background:#e9ecf1}body.night .browse{background:#0f1726}
+@media(max-width:900px){.top{flex-wrap:wrap}.cream{clip-path:none;padding-right:16px;flex-basis:100%}.stripes{display:none}.blue{margin:0;padding:8px 12px;flex:1;justify-content:flex-end}
+  .stage{height:auto;min-height:0;overflow:visible}.win.scr{position:relative;height:420px}#view,.hint{right:0}
+  .win.side{position:relative;inset:auto;width:auto;margin:10px 0 0}.slogan{flex-basis:auto}}
+@media(max-width:600px){.cream{flex-wrap:wrap;padding:8px 12px;gap:4px 10px}.slogan{flex-basis:100%;border:0;padding:0;font-size:14px}.pill select{max-width:150px;font-size:13px}.win.scr{height:360px}}
+
+/* plain panel, no blue window frame, square corners everywhere */
+*,*::before,*::after{border-radius:0!important}
+.btn,.lb,.pill,.daynight span,.lmenu button{border-radius:7px!important}
+:root{--pw:clamp(290px,23vw,350px)}
+.win.side{padding:0;background:none;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.win.side>.label,.win.side .title,.win.side>.foot{display:none}
+.win.side .inner{box-shadow:none}
+.top{box-shadow:0 0 0 1px #8f98a6}.stage{box-shadow:0 0 0 1px #8f98a6}
+.credit2{margin:0;text-align:center;font-size:11px;color:#7a8492}.credit2 a{color:#5d7fb0}
+
+/* panel: compact, everything fits */
+.side .panel{justify-content:flex-start;gap:12px;overflow:visible}
+.btn.quick{min-height:58px;font-size:20px;color:#fff;border:0;background:linear-gradient(#4aa0ff 0%,#1a74e6 48%,#0b5bc6 52%,#0a4fb0 100%);
+  box-shadow:0 5px 0 #083f8c,0 8px 16px rgba(11,80,180,.35),inset 0 1px 0 rgba(255,255,255,.45);text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.btn.quick:active{transform:translateY(3px);box-shadow:0 2px 0 #083f8c,0 4px 8px rgba(11,80,180,.3)}
+.btn.quick svg{width:34px;height:34px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.side .google{font-size:15px}
+
+/* language: one button in the top bar, list with a search box at the bottom */
+.top{overflow:visible;position:relative;z-index:20}
+.blue .lother{position:relative}
+.blue .pill{cursor:pointer;font:600 15px 'Noto Sans Georgian',sans-serif}
+.lmenu{position:absolute;right:0;left:auto;top:calc(100% + 6px);z-index:30;width:240px;padding:6px;background:#fff;border:1px solid #c4cbd5;box-shadow:0 10px 24px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px}
+.lmenu[hidden]{display:none}
+.llist{max-height:300px;overflow:auto;display:flex;flex-direction:column}
+.llist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;padding:0 10px;border:0;background:none;font:600 15px 'Noto Sans Georgian',sans-serif;color:#2a3342;cursor:pointer;text-align:start}
+.llist button small{font-weight:400;font-size:12px;color:#8a93a1}
+.llist button:hover{background:#eef3fa}.llist button[aria-current=true]{color:#1565d8}
+.lnone{margin:8px 10px;color:#8a93a1;font-size:14px}
+#lsearch{height:38px;padding:0 10px;border:1px solid #c4cbd5;font:15px 'Noto Sans Georgian',sans-serif}
+
+.lsw{display:flex;gap:8px;align-items:center}
+.pill.lq{cursor:pointer;font:600 15px 'Noto Sans Georgian',sans-serif;padding:0 14px}
+.pill[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}
+.pill[aria-pressed=true] svg{color:#fff}
+@media(max-width:600px){.pill.lq{padding:0 9px;font-size:13px}}
+</style>
+<header class="top">
+  <div class="cream"><a class="brand" href="#"><svg class="cube" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b></a><span class="slogan" data-t="slogan">ინჟინერი ღრუბელზე</span><i class="stripes" aria-hidden="true"></i></div>
+  <div class="blue"><span class="vbadge">Web CAD Lab 1.0</span><div class="lsw"><button type="button" class="pill lq" id="lloc"></button><button type="button" class="pill lq" id="len">English</button>
+      <div class="lother"><button type="button" class="pill" id="lother" aria-haspopup="true" aria-expanded="false" aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> ▾</button>
+      <div class="lmenu" id="lmenu" hidden><div class="llist" id="llist" role="listbox"></div><input id="lsearch" type="search" autocomplete="off"></div></div></div>
+    <button type="button" class="pill daynight" id="daynight" aria-label="Day / night"><span class="sun">☀</span><span class="moon">☾</span></button></div>
+</header>
+
+<style>
+.desk{max-width:1640px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr);gap:18px;align-items:stretch}
+.win{position:relative;display:flex;flex-direction:column;border-radius:24px;padding:20px 10px 9px;
+  background:linear-gradient(180deg,#3d95ea 0%,#1063cc 9%,#0353b8 45%,#0249a6 100%);
+  box-shadow:inset 0 0 0 2px #0a3a86,inset 0 0 0 4px #4fa0f2,inset 0 0 0 6px #0b55b5,0 8px 22px rgba(110,55,0,.38)}
+.label{position:absolute;left:28px;top:3px;font:11px/14px Tahoma,Verdana,'Segoe UI',sans-serif;color:#eef6ff;text-shadow:0 1px 1px #022f6b}
+.label b{color:#fff}
+.inner{flex:1;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #072c55,0 0 0 4px #0a3b5c;background:var(--panel)}
+.title{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 5px 0 12px;flex:none;
+  background:linear-gradient(#a6a1ad,#918c98 55%,#85808c);border-bottom:1px solid #5d5964;color:#fff;font:13px/1 Tahoma,Verdana,'Segoe UI',sans-serif;text-shadow:0 1px 1px #4a4650}
+.x{width:24px;height:20px;border-radius:4px;display:grid;place-items:center;text-decoration:none;color:#fff;font:bold 12px/1 Arial,sans-serif;
+  background:linear-gradient(#f6b0a0,#e45a42 48%,#c63a22);border:1px solid #fbe7e1;box-shadow:0 0 0 1px #7d2414}
+.foot{position:relative;height:44px;margin-top:8px;flex:none;border-radius:4px 4px 16px 16px;overflow:hidden;box-shadow:inset 0 0 0 1px #052b3a;
+  background:radial-gradient(120% 140% at 70% 120%,rgba(120,220,255,.55),transparent 55%),linear-gradient(172deg,#2fa3c6 0%,#1784a2 32%,#0c5f78 58%,#083d4e 100%)}
+.foot::after{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0))}
+.foot span{position:absolute;left:10px;top:4px;z-index:1;font:9px/10px Tahoma,Verdana,sans-serif;color:#fff;text-shadow:0 1px 1px #000}
+/* object screen — shown bare, without the window frame */
+.bare{padding:0;background:none;box-shadow:none;border-radius:18px}.bare>.label,.bare .title,.bare>.foot{display:none}.bare .inner{border-radius:18px;box-shadow:0 8px 22px rgba(110,55,0,.38)}
+
+.screen{position:relative;flex:1;min-height:520px;background:#e9eef3;overflow:hidden;--bgimg:url(/3D/gallery/background.webp)}.screen::before{content:'';position:absolute;inset:0;background:#e9eef3 var(--bgimg) center/cover no-repeat;z-index:0;transition:filter .45s}.screen>*{position:relative;z-index:1}
+#view{position:absolute;inset:0;touch-action:none;cursor:grab}
+#view canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;pointer-events:none;font-size:14px;color:#3d4757}
+.hint span{padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:600 22px 'Noto Sans Georgian',sans-serif;color:#7a8595;pointer-events:none}
+.credit{position:absolute;left:10px;top:8px;margin:0;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.82);font-size:11px;color:#4f5967;max-width:calc(100% - 20px)}.credit a{color:#3d6fb5}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}
+</style>
+<main class="stage">
+  <section class="win bare scr">
+    <div class="label"><b>googuly.online</b> · Georgia home system</div>
+    <div class="inner">
+      <div class="title"><span data-t="objtitle">დღის ობიექტი — ციფრული შტანგენფარგალი</span><a class="x" href="#" aria-label="Close">✕</a></div>
+      <div class="screen"><div id="view"></div><div class="loading" id="loading">…</div>
+      </div>
+    </div>
+    <div class="foot"><span>Georgia<br>Home<br>Systems</span></div>
+  </section>
+
+<style>
+.panel{flex:1;display:flex;flex-direction:column;gap:12px;padding:20px clamp(16px,2vw,28px) 14px;background:linear-gradient(#f7f9fb,#e9eef3)}
+
+.lrow{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 2px}
+.lb{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #c4cbd5;background:#fff;color:#2a3342;font:600 14px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.lb svg{width:20px;height:20px}.lb .flag{width:24px;height:16px}
+.lb[aria-pressed=true]{border-color:var(--blue);background:#e8f1fd;color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.lother{position:relative}
+.lmenu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;min-width:170px;padding:6px;border-radius:12px;background:#fff;border:1px solid #c4cbd5;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.lmenu button{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;border:0;border-radius:8px;background:none;font:600 15px 'Noto Sans Georgian',sans-serif;color:#2a3342;cursor:pointer;text-align:left}
+.lmenu button:hover{background:#eef3fa}.lmenu button[aria-current=true]{color:var(--blue);font-weight:700}.lother .lmenu{left:0;right:auto}.lmenu .flag{width:26px;height:17px}
+.free{justify-content:flex-start;padding:0 16px;text-align:left}.free>span{display:flex;flex-direction:column;line-height:1.2}.free small{font-weight:500;font-size:13px;opacity:.85}
+h1{position:relative;margin:2px 0 6px;font-size:clamp(22px,1.9vw,30px);line-height:1.25;font-weight:800;color:#1b2230;padding-right:60px}
+h1::after{content:"";position:absolute;right:0;top:4px;width:56px;height:20px;background:repeating-linear-gradient(-60deg,transparent 0 5px,#9fc2ee 5px 15px,transparent 15px 21px)}
+h1 b{color:var(--orange);white-space:nowrap}.nw{white-space:nowrap}h1 b em{font-style:normal;color:#1b2230}
+.btn{width:100%;min-height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:12px;font:700 17px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.btn svg{width:24px;height:24px;flex:none}
+.btn:focus-visible,.field:focus-within,.link:focus-visible{outline:3px solid #f28c1b;outline-offset:2px}
+.google{background:linear-gradient(#fff,#f2f2f2);border:1px solid #c9cdd3;color:#222;box-shadow:0 3px 6px rgba(0,0,0,.16)}
+.or{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px}.or::before,.or::after{content:"";flex:1;height:1px;background:#c9d0da}
+form{display:flex;flex-direction:column;gap:11px;margin:0}
+.field{display:flex;align-items:center;gap:12px;height:50px;padding:0 14px;border-radius:9px;background:#fff;border:1px solid #c4cbd5;color:#5a6270}
+.field>svg{width:22px;height:22px;flex:none}
+.field input{flex:1;height:100%;border:0;outline:0;background:transparent;color:var(--ink);font:16px 'Noto Sans Georgian',sans-serif}
+.eye{border:0;background:none;padding:6px;color:inherit;cursor:pointer;display:grid}.eye svg{width:22px;height:22px}.eye.on .slash{display:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:10px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--orange)}
+.link{border:0;background:none;padding:0;color:var(--orange);text-decoration:underline;font:600 15px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.login{border:0;color:#fff;font-size:19px;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.login:hover{filter:brightness(1.06)}
+.browse{background:#fff;border:2px solid var(--orange);color:#b5641a}
+.reg{margin:-2px 0 0;text-align:center;font-size:15px;color:var(--muted)}.reg .link{color:var(--blue)}
+.msg{margin:0;text-align:center;font-size:14px;color:#a5281b}.msg:empty{display:none}
+.langs{padding-top:12px;border-top:1px solid #c9d0da;display:flex;flex-direction:column;gap:8px}
+.lang{display:flex;align-items:center;gap:12px;cursor:pointer}
+.lang input{width:20px;height:20px;margin:0;accent-color:var(--orange)}
+.lang span{display:flex;align-items:center;gap:12px;padding:4px 18px 4px 8px;border-radius:16px;background:#fff;border:1px solid #c9d0da;font-weight:600}
+.flag{width:30px;height:20px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.note{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:14px;color:var(--muted)}.note svg{width:20px;height:20px;flex:none}
+.sign{position:relative;margin-top:auto;flex:none}
+.sign .green{height:62px;background:linear-gradient(#d6e6da,#c4d8ca)}
+.sign .grey{display:flex;align-items:center;justify-content:flex-end;height:46px;padding:0 18px;background:linear-gradient(#b9bdc3,#a3a8af)}
+.sign .grey b{font:700 30px/1 'Segoe UI',Arial,sans-serif;letter-spacing:-.5px;color:#0b4fae;position:relative;z-index:1}
+.sign .grey b span{color:#f28c1b}.sign .grey b i{font-style:normal;font-weight:400;color:#4c525b}
+.bird{position:absolute;right:26px;bottom:6px;width:128px;height:108px}
+</style>
+  <section class="win side">
+    <div class="label"><b>googuly.online</b> · Georgia home system</div>
+    <div class="inner">
+      <div class="title"><span data-t="wintitle">მომხმარებელი</span><a class="x" href="#" aria-label="Close">✕</a></div>
+      <div class="panel">
+        <a class="btn quick" id="browse" href="/3D/demo/demo.html" style="text-decoration:none" aria-label="SNARK Demo 10 — სწრაფად დაწყება"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/><path d="M16 3 29 10V24L16 31 3 24V10z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span data-t="quick">სწრაფად დაწყება</span></a>
+        <button class="btn google" type="button" id="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span data-t="google">შესვლა Google ანგარიშით</span></button>
+        <form id="form" novalidate>
+          <label class="field" id="namef" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><input id="name" autocomplete="name" data-ph="name" placeholder="სახელი"></label>
+          <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><input id="email" type="email" autocomplete="username" data-ph="email" placeholder="ელ. ფოსტა"></label>
+          <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><input id="pw" type="password" autocomplete="current-password" data-ph="password" placeholder="პაროლი"><button type="button" class="eye" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path class="slash" d="M4 20 20 4" stroke="currentColor" stroke-width="1.7"/></svg></button></label>
+          <div class="row"><label class="check"><input type="checkbox" checked><span data-t="remember">დამიმახსოვრე</span></label><button type="button" class="link" id="forgot" data-t="forgot">პაროლის აღდგენა?</button></div>
+          <button class="btn login" type="submit"><span id="submitt" data-t="signin">შესვლა</span> →</button>
+        </form>
+        <p class="reg"><span id="q" data-t="noacc">არ გაქვთ ანგარიში?</span> <button type="button" class="link" id="switch" data-t="register">რეგისტრაცია</button></p>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="signed" id="signed" hidden><span id="signedas"></span><b id="signedname"></b><button type="button" class="btn browse" id="logout"></button></div>
+        <p class="credit2">3D: <a href="https://sketchfab.com/3d-models/digital-measuring-caliper-preciva-37f189663fb64847829c6f42cf95e90a" target="_blank" rel="noopener">AleixoAlonso</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+      </div>
+    </div>
+    <div class="foot"><span>Georgia<br>Home<br>Systems</span></div>
+  </section>
+</main>
+<style>
+@media(max-width:1000px){.desk{grid-template-columns:minmax(0,1fr)}.screen{min-height:440px}}
+@media(max-width:600px){body{padding:8px}.top{padding:10px 14px;gap:6px 12px}.cube{width:40px;height:40px}.slogan{border:0;padding:0;flex-basis:100%;font-size:15px}
+  .win{padding:18px 6px 6px;border-radius:18px}.label{left:20px;font-size:10px}.screen{min-height:360px}.hint{font-size:12px;gap:6px;bottom:8px}
+  .panel{padding:16px 12px 12px}h1{font-size:22px}.foot{height:34px}.foot span{font-size:8px;line-height:9px;top:3px}.sign .grey b{font-size:24px}.bird{width:100px;height:84px;right:14px}}
+</style>
+
+<script>
+{
+const K=['slogan','quick','google','remember','forgot','signin','create','noacc','hasacc','register','login','name','email','password','demo','gsoon','search','nores'];
+const L={
+ka:{n:'ქართული',e:'Georgian',t:['ინჟინერი ღრუბელზე','სწრაფად დაწყება','შესვლა Google ანგარიშით','დამიმახსოვრე','პაროლის აღდგენა?','შესვლა','ანგარიშის შექმნა','არ გაქვთ ანგარიში?','უკვე გაქვთ ანგარიში?','რეგისტრაცია','შესვლა','სახელი','ელ. ფოსტა','პაროლი','ეს მხოლოდ დიზაინის ნიმუშია — შესვლა ნამდვილ საიტზე იმუშავებს.','Google-ით შესვლა მომდევნო ეტაპზე ჩაირთვება.','ენის ძებნა…','ვერ მოიძებნა']},
+en:{n:'English',e:'English',t:['Engineer in the cloud','Quick start','Sign in with Google','Remember me','Forgot password?','Sign in','Create account','No account yet?','Already have an account?','Register','Sign in','Name','Email','Password','This is a design sample only — signing in will work on the real site.','Google sign-in arrives in the next stage.','Search language…','Not found']},
+uk:{n:'Українська',e:'Ukrainian',t:['Ваша повноцінна веб-майстерня','Швидкий старт','Увійти через Google','Запам’ятати мене','Забули пароль?','Увійти','Створити акаунт','Немає акаунта?','Вже маєте акаунт?','Реєстрація','Увійти','Ім’я','Ел. пошта','Пароль','Це лише зразок дизайну — вхід працюватиме на справжньому сайті.','Вхід через Google з’явиться на наступному етапі.','Пошук мови…','Не знайдено']},
+de:{n:'Deutsch',e:'German',t:['Ihre vollwertige Web-Werkstatt','Schnellstart','Mit Google anmelden','Angemeldet bleiben','Passwort vergessen?','Anmelden','Konto erstellen','Noch kein Konto?','Schon ein Konto?','Registrieren','Anmelden','Name','E-Mail','Passwort','Dies ist nur ein Designmuster — die Anmeldung funktioniert auf der echten Website.','Die Google-Anmeldung folgt in der nächsten Phase.','Sprache suchen…','Nicht gefunden']},
+fr:{n:'Français',e:'French',t:['Votre atelier web complet','Démarrage rapide','Se connecter avec Google','Se souvenir de moi','Mot de passe oublié ?','Se connecter','Créer un compte','Pas encore de compte ?','Déjà un compte ?','S’inscrire','Se connecter','Nom','E-mail','Mot de passe','Ceci n’est qu’une maquette — la connexion fonctionnera sur le vrai site.','La connexion Google arrive à la prochaine étape.','Rechercher une langue…','Introuvable']},
+es:{n:'Español',e:'Spanish',t:['Tu taller web completo','Inicio rápido','Iniciar sesión con Google','Recordarme','¿Olvidaste la contraseña?','Iniciar sesión','Crear cuenta','¿No tienes cuenta?','¿Ya tienes cuenta?','Registrarse','Iniciar sesión','Nombre','Correo','Contraseña','Esto es solo una muestra de diseño — el acceso funcionará en el sitio real.','El acceso con Google llegará en la próxima etapa.','Buscar idioma…','No encontrado']},
+it:{n:'Italiano',e:'Italian',t:['La tua officina web completa','Avvio rapido','Accedi con Google','Ricordami','Password dimenticata?','Accedi','Crea account','Non hai un account?','Hai già un account?','Registrati','Accedi','Nome','E-mail','Password','Questo è solo un esempio di design — l’accesso funzionerà sul sito reale.','L’accesso con Google arriverà nella prossima fase.','Cerca lingua…','Non trovato']},
+pt:{n:'Português',e:'Portuguese',t:['A sua oficina web completa','Início rápido','Entrar com o Google','Lembrar-me','Esqueceu a senha?','Entrar','Criar conta','Ainda não tem conta?','Já tem conta?','Registar','Entrar','Nome','E-mail','Senha','Isto é apenas um exemplo de design — o acesso funcionará no site real.','O acesso com Google chega na próxima etapa.','Procurar idioma…','Não encontrado']},
+tr:{n:'Türkçe',e:'Turkish',t:['Eksiksiz web atölyeniz','Hızlı başlangıç','Google ile giriş yap','Beni hatırla','Şifremi unuttum?','Giriş yap','Hesap oluştur','Hesabınız yok mu?','Zaten hesabınız var mı?','Kayıt ol','Giriş yap','Ad','E-posta','Şifre','Bu yalnızca bir tasarım örneğidir — giriş gerçek sitede çalışacak.','Google ile giriş bir sonraki aşamada gelecek.','Dil ara…','Bulunamadı']},
+pl:{n:'Polski',e:'Polish',t:['Twój kompletny warsztat w sieci','Szybki start','Zaloguj przez Google','Zapamiętaj mnie','Nie pamiętasz hasła?','Zaloguj się','Utwórz konto','Nie masz konta?','Masz już konto?','Zarejestruj się','Zaloguj się','Imię','E-mail','Hasło','To tylko próbka projektu — logowanie zadziała na prawdziwej stronie.','Logowanie przez Google pojawi się w kolejnym etapie.','Szukaj języka…','Nie znaleziono']},
+hy:{n:'Հայերեն',e:'Armenian',t:['Ձեր լիարժեք վեբ արհեստանոցը','Արագ մեկնարկ','Մուտք Google-ով','Հիշել ինձ','Մոռացե՞լ եք գաղտնաբառը','Մուտք','Ստեղծել հաշիվ','Հաշիվ չունե՞ք','Արդեն ունե՞ք հաշիվ','Գրանցում','Մուտք','Անուն','Էլ. փոստ','Գաղտնաբառ','Սա միայն դիզայնի նմուշ է — մուտքը կաշխատի իրական կայքում։','Google-ով մուտքը կհայտնվի հաջորդ փուլում։','Որոնել լեզու…','Չի գտնվել']},
+az:{n:'Azərbaycanca',e:'Azerbaijani',t:['Tam veb emalatxananız','Sürətli başlanğıc','Google ilə daxil ol','Məni xatırla','Şifrəni unutmusunuz?','Daxil ol','Hesab yarat','Hesabınız yoxdur?','Artıq hesabınız var?','Qeydiyyat','Daxil ol','Ad','E-poçt','Şifrə','Bu yalnız dizayn nümunəsidir — giriş real saytda işləyəcək.','Google ilə giriş növbəti mərhələdə gələcək.','Dil axtar…','Tapılmadı']},
+ar:{n:'العربية',e:'Arabic',rtl:1,t:['ورشتك الإلكترونية المتكاملة','بدء سريع','تسجيل الدخول عبر Google','تذكرني','نسيت كلمة المرور؟','تسجيل الدخول','إنشاء حساب','ليس لديك حساب؟','لديك حساب بالفعل؟','التسجيل','تسجيل الدخول','الاسم','البريد الإلكتروني','كلمة المرور','هذا نموذج تصميم فقط — سيعمل تسجيل الدخول على الموقع الحقيقي.','سيتوفر الدخول عبر Google في المرحلة التالية.','ابحث عن لغة…','لم يتم العثور']},
+he:{n:'עברית',e:'Hebrew',rtl:1,t:['סדנת הרשת המלאה שלך','התחלה מהירה','כניסה עם Google','זכור אותי','שכחת סיסמה?','כניסה','יצירת חשבון','אין לך חשבון?','כבר יש לך חשבון?','הרשמה','כניסה','שם','דוא״ל','סיסמה','זוהי דוגמת עיצוב בלבד — הכניסה תעבוד באתר האמיתי.','כניסה עם Google תגיע בשלב הבא.','חיפוש שפה…','לא נמצא']},
+fa:{n:'فارسی',e:'Persian',rtl:1,t:['کارگاه اینترنتی کامل شما','شروع سریع','ورود با Google','مرا به خاطر بسپار','رمز عبور را فراموش کرده‌اید؟','ورود','ساخت حساب','حساب ندارید؟','حساب دارید؟','ثبت‌نام','ورود','نام','ایمیل','رمز عبور','این فقط نمونهٔ طراحی است — ورود در سایت واقعی کار خواهد کرد.','ورود با Google در مرحلهٔ بعد اضافه می‌شود.','جستجوی زبان…','یافت نشد']},
+zh:{n:'中文',e:'Chinese',t:['您的全能网络工坊','快速开始','使用 Google 登录','记住我','忘记密码？','登录','创建账户','还没有账户？','已有账户？','注册','登录','姓名','电子邮件','密码','这只是设计样稿——登录将在正式网站上可用。','Google 登录将在下一阶段推出。','搜索语言…','未找到']},
+ja:{n:'日本語',e:'Japanese',t:['あなたの本格的なウェブ工房','クイックスタート','Google でログイン','ログイン状態を保持','パスワードをお忘れですか？','ログイン','アカウント作成','アカウントをお持ちでないですか？','すでにアカウントをお持ちですか？','登録','ログイン','名前','メール','パスワード','これはデザインの見本です — ログインは本番サイトで動作します。','Google ログインは次の段階で追加されます。','言語を検索…','見つかりません']},
+ko:{n:'한국어',e:'Korean',t:['완벽한 웹 작업장','빠른 시작','Google로 로그인','로그인 유지','비밀번호를 잊으셨나요?','로그인','계정 만들기','계정이 없으신가요?','이미 계정이 있으신가요?','가입하기','로그인','이름','이메일','비밀번호','디자인 샘플일 뿐입니다 — 로그인은 실제 사이트에서 작동합니다.','Google 로그인은 다음 단계에서 제공됩니다.','언어 검색…','찾을 수 없음']},
+hi:{n:'हिन्दी',e:'Hindi',t:['आपकी संपूर्ण वेब कार्यशाला','त्वरित शुरुआत','Google से साइन इन करें','मुझे याद रखें','पासवर्ड भूल गए?','साइन इन','खाता बनाएँ','खाता नहीं है?','पहले से खाता है?','पंजीकरण','साइन इन','नाम','ईमेल','पासवर्ड','यह केवल डिज़ाइन नमूना है — साइन इन असली साइट पर काम करेगा।','Google साइन इन अगले चरण में आएगा।','भाषा खोजें…','नहीं मिला']}};
+const T={};for(const c in L){T[c]={};K.forEach((k,i)=>T[c][k]=L[c].t[i])}
+let choice='auto',lang='ka',reg=false;
+// Country -> suggested UI language, not a claim about an individual's language.
+// Explicit user choice in gg-lang ALWAYS wins over country and browser settings.
+const countryLanguages={GE:'ka',GB:'en',US:'en',IE:'en',AU:'en',NZ:'en',CA:'en',RU:'en',BY:'be',UA:'uk',FR:'fr',DE:'de',ES:'es',IT:'it',TR:'tr',AZ:'az',AM:'hy',PL:'pl',PT:'pt',BR:'pt',CN:'zh',JP:'ja',KR:'ko'};
+let suggestedLang=null;
+const browserLang=()=>{for(const l of (navigator.languages||[navigator.language||'en'])){const c=String(l).slice(0,2).toLowerCase();if(T[c])return c}return 'en'};
+const detect=()=>suggestedLang||browserLang();
+try{const v=localStorage.getItem('gg-lang');if(v==='auto'||T[v])choice=v}catch(e){}
+lang=choice==='auto'?detect():choice;
+// GeoJS uses the visitor's network IP. Never use precise location permissions.
+// Timeout, network errors or unknown country -> browser language fallback.
+// The third-party lookup receives the visitor's IP; offer opt-out in production privacy notice.
+async function resolveCountrySuggestion(){
+  if(choice!=='auto')return;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
+  try{
+    const r=await fetch('https://get.geojs.io/v1/ip/geo.json',{signal:controller.signal,cache:'no-store'});
+    if(!r.ok)throw Error('GeoIP HTTP '+r.status);
+    const data=await r.json();
+    const cc=String(data.country_code||'').toUpperCase();
+    const candidate=countryLanguages[cc];
+    if(candidate&&T[candidate])suggestedLang=candidate;
+  }catch(e){ /* Browsers, blockers, network: use browser language. */ }
+  finally{clearTimeout(timeout)}
+  if(choice==='auto'){lang=detect();paint()}
+}
+const $=s=>document.querySelector(s),msg=$('#msg');
+const lm=$('#lmenu'),lo=$('#lother');function menu(open){lm.hidden=!open;lo.setAttribute('aria-expanded',String(open));if(open){$('#lsearch').value='';buildList();setTimeout(()=>$('#lsearch').focus(),0)}}
+function paint(){const t=T[lang];document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
+  document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+  const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
+  $('#submitt').textContent=reg?t.create:t.signin;$('#q').textContent=reg?t.hasacc:t.noacc;$('#switch').textContent=reg?t.login:t.register}
+function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
+const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
+try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
+$('#daynight').addEventListener('click',()=>night(!document.body.classList.contains('night')));
+lo.addEventListener('click',e=>{e.stopPropagation();menu(lm.hidden)});
+$('#lloc').addEventListener('click',()=>pick('ka'));$('#len').addEventListener('click',()=>pick('en'));
+function buildList(){const q=$('#lsearch').value.trim().toLowerCase(),box=$('#llist');box.textContent='';let n=0;
+  for(const c in L){const o=L[c];if(q&&!(o.n.toLowerCase().includes(q)||o.e.toLowerCase().includes(q)||c.startsWith(q)))continue;n++;
+    const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.setAttribute('aria-current',String(c===lang));
+    const a=document.createElement('span');a.textContent=o.n;const z=document.createElement('small');z.textContent=o.e;b.append(a,z);b.addEventListener('click',()=>pick(c));box.appendChild(b)}
+  if(!n){const e=document.createElement('p');e.className='lnone';e.textContent=T[lang].nores;box.appendChild(e)}}
+$('#lsearch').addEventListener('input',buildList);
+$('#lsearch').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('#llist button');if(f)f.click()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.lother'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+$('#switch').addEventListener('click',()=>{reg=!reg;$('#namef').hidden=!reg;msg.textContent='';paint()});
+$('#eye').addEventListener('click',e=>{const p=$('#pw'),show=p.type==='password';p.type=show?'text':'password';e.currentTarget.classList.toggle('on',show)});
+$('#google').addEventListener('click',()=>msg.textContent=T[lang].gsoon);
+// Quick start is a native HTML link to /3D/demo/demo.html (works without JavaScript).
+const API='personal-cabinet/api/api.php';
+const M={ka:{soon:'პაროლის აღდგენა მალე ჩაირთვება.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა'},
+ en:{soon:'Password recovery is coming soon.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out'}};
+const m=k=>(M[lang]||M.en)[k];
+let csrf='';
+async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
+  let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
+function showSigned(me){const on=!!(me&&me.user);$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
+  if(on){$('#signedas').textContent=m('as');$('#signedname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out')}}
+const embed=/[?&]embed=login/.test(location.search);
+async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
+$('#forgot').addEventListener('click',()=>msg.textContent=m('soon'));
+$('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}csrf='';await refreshMe()});
+$('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';
+  const email=$('#email').value.trim(),pw=$('#pw').value,remember=document.querySelector('.check input').checked,name=$('#name').value.trim();
+  if(!email||!pw){msg.textContent=m('need');return}
+  if(reg&&pw.length<12){msg.textContent=m('short');return}
+  const btn=document.querySelector('.btn.login');btn.disabled=true;
+  try{
+    if(!csrf)await api('me');
+    await api(reg?'register':'login_password',{email,password:pw,remember});
+    if(reg&&name)try{await api('profile_save',{name})}catch(e){}
+    $('#pw').value='';const me=await refreshMe();
+    if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
+  }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
+  finally{btn.disabled=false}});
+refreshMe();
+document.querySelectorAll('.x').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+paint();
+resolveCountrySuggestion();
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+if(!/[?&]embed=login/.test(location.search)){
+const host=document.getElementById('view'),load=document.getElementById('loading');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){host.innerHTML='<div class="nogl">3D ჩვენება ამ ბრაუზერში ვერ ჩაირთო.</div>';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(26,1,1,8000);
+const key=new THREE.DirectionalLight(0xffffff,1.2);key.position.set(-250,380,520);scene.add(key);
+const cal=new THREE.Group();scene.add(cal);
+
+/* live seven-segment display */
+const lcdC=document.createElement('canvas');lcdC.width=640;lcdC.height=316;
+const lcdT=new THREE.CanvasTexture(lcdC);lcdT.colorSpace=THREE.SRGBColorSpace;lcdT.anisotropy=8;
+const SEG={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcfgd','-':'g'};
+const SP={a:[[.1,0],[.9,0]],b:[[1,.05],[1,.47]],c:[[1,.53],[1,.95]],d:[[.1,1],[.9,1]],e:[[0,.53],[0,.95]],f:[[0,.05],[0,.47]],g:[[.1,.5],[.9,.5]]};
+function digit(x,ch,ox,oy,w,h){const P=(px,py)=>[ox+px*w+(1-py)*.18*w,oy+py*h];for(const k of SEG[ch]||''){const [a,b]=SP[k];x.beginPath();x.moveTo(...P(...a));x.lineTo(...P(...b));x.stroke()}}
+let s=0,inch=false,dirty=true;
+function drawLcd(){const x=lcdC.getContext('2d'),w=lcdC.width,h=lcdC.height;
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#cdd4c8');g.addColorStop(1,'#b3bbaf');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.strokeStyle=x.fillStyle='#1b1f1a';x.lineWidth=17;x.lineCap='round';
+  let v=inch?(s/25.4).toFixed(3):s.toFixed(2);const dw=64,dh=160,gap=26,top=74;let cx=w-232;
+  for(let i=v.length-1;i>=0;i--){const ch=v[i];if(ch==='.'){x.fillRect(cx+dw+3,top+dh-10,20,20);cx-=12;continue}digit(x,ch,cx,top,dw,dh);cx-=dw+gap}
+  x.font='700 52px Arial';x.textAlign='left';x.fillText(inch?'in':'mm',w-232+dw+20,top+dh-8);
+  lcdT.needsUpdate=true;dirty=true}
+
+/* load the model (CC BY 4.0, AleixoAlonso) */
+let mov=null,mov0=0,dispMesh=null;
+const TRAVEL=.150;                                   // metres, as in the file
+/* სცენის კონფიგი გალერეიდან: ობიექტი, ფონი, კრედიტი — ადმინი scene.json-ს ცვლის */
+const GALLERY='/3D/gallery/';let genericObj=false;
+fetch(GALLERY+'scene.json?nv='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(cfg=>{
+  cfg=cfg||{};const v=cfg.v?('?v='+cfg.v):'';
+  if(cfg.background){const sc=document.querySelector('.screen');if(sc)sc.style.setProperty('--bgimg',"url('"+GALLERY+cfg.background+v+"')")}
+  if(cfg.credit_html){const cr=document.querySelector('.credit2');if(cr)cr.innerHTML=cfg.credit_html}
+  return fetch(GALLERY+(cfg.model||'caliper.glb')+v).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
+}).then(buf=>new GLTFLoader().parse(buf,'',onAnyModel,onFail)).catch(onFail);
+function onAnyModel(g){let has=false;g.scene.traverse(o=>{if(/Movable/.test(o.name))has=true});has?onModel(g):onGeneric(g)}
+function onGeneric(g){genericObj=true;const root=g.scene;
+  const b0=new THREE.Box3().setFromObject(root),s0=b0.getSize(new THREE.Vector3());
+  const L=Math.max(s0.x,s0.y,s0.z)||1;root.scale.setScalar(240/L);        /* ≈ შტანგელის ვიზუალური ზომა */
+  const q=cal.quaternion.clone();cal.quaternion.identity();cal.add(root);cal.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root),c=box.getCenter(new THREE.Vector3());root.position.sub(c);cal.quaternion.copy(q);
+  load.hidden=true;fit();start=performance.now()}
+function onFail(){load.textContent='მოდელი ვერ ჩაიტვირთა — gallery/caliper.glb სერვერიდან უნდა წამოვიდეს (file://-დან ბრაუზერი არ უშვებს).'}
+function onModel(g){
+  const root=g.scene;root.scale.setScalar(1000);       // metres -> mm
+  root.rotation.x=Math.PI/2;                           // lay the display towards the viewer
+  root.traverse(o=>{if(/Movable/.test(o.name)&&!mov)mov=o;if(o.isMesh&&o.parent&&/Display/.test(o.parent.name))dispMesh=o;
+    if(o.isMesh&&o.parent&&/Glass/.test(o.parent.name)){o.material.transmission=0;o.material.opacity=.08;o.material.transparent=true;o.raycast=()=>{}}});
+  /* thinner housing (-30% above the beam) and a deeper display pocket, like a real caliper under its glass */
+  const MM=.001,BEAM=3*MM,K=.6,DEEP=1.2*MM;
+  let body=null;mov.traverse(o=>{if(o.isMesh&&o.material&&/Movable/.test(o.material.name)&&(!body||o.geometry.attributes.position.count>body.geometry.attributes.position.count))body=o});
+  const dN=dispMesh.parent,gN=root.getObjectByProperty('isMesh',true)&&null;
+  const dx=dN.position.x,dz=dN.position.z;dispMesh.geometry.computeBoundingBox();const db=dispMesh.geometry.boundingBox,hx=(db.max.x-db.min.x)/2+.3*MM,hz=(db.max.z-db.min.z)/2+.3*MM;
+  const floorY=dN.position.y,squash=y=>y>BEAM?BEAM+(y-BEAM)*K:y;
+  if(body){const pa=body.geometry.attributes.position;for(let i=0;i<pa.count;i++){let y=pa.getY(i);const inside=Math.abs(pa.getX(i)-dx)<hx&&Math.abs(pa.getZ(i)-dz)<hz;
+      const deep=inside&&y>5.5*MM&&y<floorY+.15*MM;y=squash(y);if(deep)y-=DEEP;pa.setY(i,y)}
+    pa.needsUpdate=true;body.geometry.computeVertexNormals();body.geometry.computeBoundingBox();body.geometry.computeBoundingSphere()}
+  dN.position.y=squash(floorY)-DEEP+.03*MM;
+  mov.traverse(o=>{if(/Glass/.test(o.name))o.position.y=squash(o.position.y)-.05*MM});
+  root.traverse(o=>{if(o.isMesh&&o.material&&o.material.normalMap){o.material.normalMap=null;o.material.envMapIntensity=.8;o.material.metalness=0;o.material.metalnessMap=null;o.material.roughnessMap=null;o.material.roughness=.5;if(o.material.map)o.material.map=blackPlastic(o.material.map,/Movable/.test(o.material.name)?256:214);o.material.needsUpdate=true}});
+  /* white scale strip: 7 mm shorter at the front end and at the back end; the print keeps its true mm scale */
+  root.traverse(o=>{if(!o.isMesh||!o.material||!/Stationary/.test(o.material.name))return;const g=o.geometry,pa=g.attributes.position,ua=g.attributes.uv,E=6.47*MM,X0=-236.25*MM,X1=0,CUT=7*MM;
+    for(let i=0;i<pa.count;i++){const z=pa.getZ(i),y=pa.getY(i),x=pa.getX(i);if(Math.abs(Math.abs(z)-E)>.03*MM||y<2.45*MM)continue;
+      let nx=null;if(Math.abs(x-X0)<.05*MM)nx=X0+CUT;else if(Math.abs(x-X1)<.05*MM)nx=X1-CUT;if(nx===null)continue;
+      const v0=ua.getY(i),u=ua.getX(i);if(u>.9){const t=(nx-X0)/(X1-X0);ua.setY(i,.0002+t*.9996)}pa.setX(i,nx)}
+    pa.needsUpdate=true;ua.needsUpdate=true;g.computeBoundingSphere()});
+  root.traverse(o=>{if(!o.isMesh||!o.material||!/Stationary/.test(o.material.name)||o.userData.filled)return;o.userData.filled=1;
+    const fm=new THREE.MeshStandardMaterial({color:0x1b1c1f,roughness:.5,metalness:0});
+    for(const xc of [-236.25*MM+3.5*MM,-3.5*MM]){const f=new THREE.Mesh(new THREE.BoxGeometry(7*MM,.5*MM,12.94*MM),fm);f.position.set(xc,2.75*MM,0);o.parent.add(f)}});
+  /* the locking screw on top (named 'Softness' in the file): 1.5x bigger */
+  mov.traverse(o=>{if(/Softness/.test(o.name)&&!o.isMesh)o.scale.multiplyScalar(1.5)});
+  /* the maker's sticker on the back: 10% smaller, shrunk around its own centre so it keeps clear of the walls */
+  const SHIFT=.08;if(body&&stickerSrc){const S=stickerSrc,nw=S.w*.9,nh=S.h*.9,cx=S.x+S.w/2+SHIFT*S.w,cy=S.y+S.h/2;
+    S.ctx.drawImage(S.canvas,S.x,S.y,S.w,S.h,cx-nw/2,cy-nh/2,nw,nh);body.material.map.needsUpdate=true}
+  /* yellow edging around the display + tap-drill sticker on the back of the electronics, opposite the display */
+  const MARGIN=2.9*MM,YEL=2.2*MM,LCDIN=4.4*MM;
+  if(body){const pa=body.geometry.attributes.position,MMv=MM;
+    const rw=hx*2-.9*MMv,rh=hz*2-.9*MMv,band=MARGIN;
+    let top=-1,back=1;for(let i=0;i<pa.count;i++){const X=pa.getX(i),Y=pa.getY(i),Z=pa.getZ(i);
+      if(Math.abs(X-dx)<hx+band&&Math.abs(Z-dz)<hz+band&&Y>top)top=Y;
+      if(Math.abs(X-dx)<hx-3*MMv&&Math.abs(Z-dz)<hz-3*MMv&&Y<back)back=Y}
+    const sh=new THREE.Shape();sh.moveTo(-rw/2-band,-rh/2-band);sh.lineTo(rw/2+band,-rh/2-band);sh.lineTo(rw/2+band,rh/2+band);sh.lineTo(-rw/2-band,rh/2+band);sh.lineTo(-rw/2-band,-rh/2-band);
+    const hole=new THREE.Path();hole.moveTo(-rw/2,-rh/2);hole.lineTo(-rw/2,rh/2);hole.lineTo(rw/2,rh/2);hole.lineTo(rw/2,-rh/2);hole.lineTo(-rw/2,-rh/2);sh.holes.push(hole);
+    const dep=Math.max(.2*MMv,top+.02*MMv-dN.position.y);const ring=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0x1b1c1f,roughness:.5,metalness:0,polygonOffset:true,polygonOffsetFactor:-2}));
+    /* black margin between the yellow frame and the display: a flat black band laid on the inner part of the yellow lip */
+    {const W=(hx-.3*MMv)*2,Hh=(hz-.3*MMv)*2,o=YEL,n=LCDIN,fs=new THREE.Shape();fs.moveTo(-W/2+o,-Hh/2+o);fs.lineTo(W/2-o,-Hh/2+o);fs.lineTo(W/2-o,Hh/2-o);fs.lineTo(-W/2+o,Hh/2-o);fs.lineTo(-W/2+o,-Hh/2+o);
+     const fh=new THREE.Path();fh.moveTo(-W/2+n,-Hh/2+n);fh.lineTo(-W/2+n,Hh/2-n);fh.lineTo(W/2-n,Hh/2-n);fh.lineTo(W/2-n,-Hh/2+n);fh.lineTo(-W/2+n,-Hh/2+n);fs.holes.push(fh);
+     const mf=new THREE.Mesh(new THREE.ShapeGeometry(fs),new THREE.MeshStandardMaterial({color:0x1b1c1f,roughness:.5,metalness:0,polygonOffset:true,polygonOffsetFactor:-2}));
+     mf.rotation.x=-Math.PI/2;mf.position.set(dx,top+.03*MMv,dz);mov.add(mf);window.__mf=mf}
+}
+  if(dispMesh){const gm=dispMesh.geometry,pos=gm.attributes.position;gm.computeBoundingBox();const bb=gm.boundingBox,uv=new Float32Array(pos.count*2);
+    for(let i=0;i<pos.count;i++){uv[2*i]=(pos.getX(i)-bb.min.x)/(bb.max.x-bb.min.x);uv[2*i+1]=1-(pos.getZ(i)-bb.min.z)/(bb.max.z-bb.min.z)}
+    gm.setAttribute('uv',new THREE.BufferAttribute(uv,2));dispMesh.material=new THREE.MeshBasicMaterial({map:lcdT,toneMapped:false,side:THREE.DoubleSide})}
+  const q=cal.quaternion.clone();cal.quaternion.identity();cal.add(root);cal.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root),c=box.getCenter(new THREE.Vector3());root.position.sub(c);cal.quaternion.copy(q);
+  mov0=mov.position.x;load.hidden=true;fit();setS(0);start=performance.now()}
+/* turn the grey body of the texture into black plastic; keep the white scale, printed labels and coloured keys */
+const recoloured=new Map();let stickerSrc=null;
+function blackPlastic(t,lim){const slider=lim>255;if(recoloured.has(t))return recoloured.get(t);const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  const W=c.width,H=c.height,inR=(i,r)=>{const q=i/4,X=(q%W)/W,Y=Math.floor(q/W)/H;return X>r[0]&&X<r[2]&&Y>r[1]&&Y<r[3]};
+  const STK=[.386,.828,.748,.962],RIM=[.076,.29,.318,.404];
+  for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2],l=.3*r+.59*g+.11*b,sat=Math.max(r,g,b)-Math.min(r,g,b);
+    if(slider&&inR(i,RIM)&&l>200&&sat<28){p[i]=250;p[i+1]=160;p[i+2]=30;continue}
+    if(sat<28&&l>70&&l<lim){const v=24+(l-196)*.25;p[i]=p[i+1]=v;p[i+2]=v+3}
+    else if(!slider&&l>=lim){p[i]*=.84;p[i+1]*=.84;p[i+2]*=.82}}
+  x.putImageData(d,0,0);
+  if(slider){const sx=Math.round(STK[0]*W),sy=Math.round(STK[1]*H),sw=Math.round((STK[2]-STK[0])*W),sh=Math.round((STK[3]-STK[1])*H);
+    const o=document.createElement('canvas');o.width=im.width;o.height=im.height;const ox=o.getContext('2d');ox.drawImage(im,0,0);const od=ox.getImageData(sx,sy,sw,sh).data;
+    let x0=sw,y0=sh,x1=0,y1=0;for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++){const k=(yy*sw+xx)*4;if(.3*od[k]+.59*od[k+1]+.11*od[k+2]>190){if(xx<x0)x0=xx;if(yy<y0)y0=yy;if(xx>x1)x1=xx;if(yy>y1)y1=yy}}
+    stickerSrc={canvas:o,x:sx+x0,y:sy+y0,w:x1-x0+1,h:y1-y0+1,W,H,ctx:x}}
+  const n=new THREE.CanvasTexture(c);n.flipY=t.flipY;n.colorSpace=THREE.SRGBColorSpace;n.anisotropy=8;n.wrapS=t.wrapS;n.wrapT=t.wrapT;recoloured.set(t,n);return n}
+function setS(v){s=Math.max(0,Math.min(150,v));if(mov)mov.position.x=mov0+s/1000;drawLcd()}
+
+cal.quaternion.setFromEuler(new THREE.Euler(-.32,.36,.04));
+function fit(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;
+  const vf=THREE.MathUtils.degToRad(cam.fov),hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
+  cam.position.set(42,0,Math.max(205/Math.tan(hf/2),80/Math.tan(vf/2)));cam.lookAt(42,0,0);cam.updateProjectionMatrix();dirty=true}
+new ResizeObserver(fit).observe(host);
+
+/* the slider moves only along the beam; anything else turns the tool; a tap on the display switches mm/in */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(),hp=new THREE.Vector3();
+let mode=null,grab=0,lx=0,ly=0,lastTouch=-1e9,start=1e12;
+function setNdc(e){const r=host.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam)}
+const inMov=o=>{while(o){if(o===mov)return true;o=o.parent}return false};
+const axisW=()=>new THREE.Vector3(1,0,0).transformDirection(mov.parent.matrixWorld);
+host.addEventListener('pointerdown',e=>{if(!mov)return;setNdc(e);lastTouch=performance.now();const h=ray.intersectObject(cal,true)[0];
+  if(h&&h.object===dispMesh){inch=!inch;drawLcd();return}
+  if(h&&inMov(h.object)){const ax=axisW(),cd=new THREE.Vector3();cam.getWorldDirection(cd);const n=cd.sub(ax.clone().multiplyScalar(cd.dot(ax)));
+    if(n.lengthSq()>1e-4){plane.setFromNormalAndCoplanarPoint(n.normalize(),h.point);grab=mov.parent.worldToLocal(h.point.clone()).x-mov.position.x;mode='slide';host.style.cursor='ew-resize'}else mode='turn'}
+  else{mode='turn';host.style.cursor='grabbing'}
+  lx=e.clientX;ly=e.clientY;host.setPointerCapture(e.pointerId)});
+host.addEventListener('pointermove',e=>{if(!mov)return;
+  if(!mode){setNdc(e);const h=ray.intersectObject(cal,true)[0];host.style.cursor=h&&h.object===dispMesh?'pointer':h&&inMov(h.object)?'ew-resize':'grab';return}
+  lastTouch=performance.now();
+  if(mode==='slide'){setNdc(e);if(ray.ray.intersectPlane(plane,hp))setS((mov.parent.worldToLocal(hp.clone()).x-grab-mov0)*1000)}
+  else{const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+    cal.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dx*.006)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),dy*.006));dirty=true}});
+const up=()=>{mode=null;host.style.cursor='grab';lastTouch=performance.now()};
+host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
+
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(host);
+let prev=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-prev)/1000);prev=now;if(!visible)return;
+  const t=(now-start)/1000;
+  if(mov&&t>0&&t<2.6&&!still&&lastTouch<start){const k=Math.min(1,Math.max(0,(t-.5)/1.8));setS(15.75*(1-Math.pow(1-k,3)))}
+  if((mov||genericObj)&&!still&&!mode&&now-lastTouch>3500&&now-start>3000){cal.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dt*.2));dirty=true}
+  if(dirty){renderer.render(scene,cam);dirty=false}}
+requestAnimationFrame(loop);
+}
+</script>
+
+<style>
+/* v13 — ბრტყელი თანამედროვე ზედა ბარი */
+.top{background:#fff;box-shadow:0 1px 0 #e3e8ef,0 2px 12px rgba(15,30,60,.07)}
+.cream{background:none;clip-path:none;padding:10px 16px 10px 24px}
+.blue{background:none;padding-right:18px}
+.stripes{display:none}
+.slogan{color:#55606e;border-left:2px solid #e3e8ef}
+.vbadge{color:#5b6878;opacity:1}
+.blue .pill,.pill.lq{box-shadow:none;border:1.5px solid #dbe3ee;background:#fff;color:#1565d8}
+.pill[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}
+body.night .top{background:#101828;box-shadow:0 1px 0 #233049,0 2px 12px rgba(0,0,0,.35)}
+body.night .brand b{color:#8fc1ff}
+body.night .brand b span{color:#f2a24b}
+body.night .slogan{color:#9fb0c6;border-color:#2a3a55}
+body.night .vbadge{color:#8094ad}
+body.night .blue .pill,body.night .pill.lq{background:#17233a;border-color:#2e4061;color:#9cc0f5}
+body.night .pill[aria-pressed=true]{background:#1f5cc0;color:#fff;border-color:#1f5cc0}
+body.night .daynight{background:#17233a;border-color:#2e4061}
+</style></body>
+</html>
