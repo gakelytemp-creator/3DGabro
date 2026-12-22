@@ -15,7 +15,14 @@
     "ka": "სამგანზომილებიანი დეტალების აგება, შეცვლა და წარმოებისთვის მომზადება.",
     "en": "Build, change and prepare 3D parts for manufacturing."
    },
-   "published": true
+   "published": true,
+   "formats": [
+    "snark3d-state"
+   ],
+   "guide": {
+    "ka": "3D რედაქტორი. აქ სამგანზომილებიან დეტალებს აგებთ: კუბი, ცილინდრი, სფერო, და მათგან ბულის ოპერაციებით ჭრით და აერთიანებთ. ბრძანებები ტერმინალშიც შეგიძლიათ ჩაწეროთ ან ხმით უთხრათ ასისტენტს. ნახაზი ღრუბლის ღილაკით ინახება თქვენს ფაილებში.",
+    "en": "3D editor. Here you build three-dimensional parts from cubes, cylinders and spheres, and cut or join them with Boolean operations. You can type commands in the terminal or say them to the voice assistant. The cloud button saves the drawing to your files."
+   }
   },
   {
    "id": "2d",
@@ -31,7 +38,14 @@
     "ka": "ზუსტი ბრტყელი კონტურები, ზომები და ფენები; SVG/DXF ექსპორტი ლაზერისა და EDM-ისთვის.",
     "en": "Exact flat contours, dimensions and layers; SVG/DXF export for laser and EDM."
    },
-   "published": true
+   "published": true,
+   "formats": [
+    "snark2d"
+   ],
+   "guide": {
+    "ka": "2D რედაქტორი. ზუსტი ბრტყელი ნახაზები: მართკუთხედი, წრე, საყელური, ზომები და ფენები. ორი ინსტრუმენტის გადაკვეთა ახალ დეტალს ქმნის. მზა ნახაზს SVG-ად ან DXF-ად იღებთ ლაზერისთვის, ფრეზისთვის ან ელექტროეროზიისთვის.",
+    "en": "2D editor. Exact flat drawings: rectangles, circles, washers, dimensions and layers. Where two tools overlap, a new part appears. The finished drawing is exported as SVG or DXF for laser, milling or EDM."
+   }
   },
   {
    "id": "3d-lightwave",
@@ -46,7 +60,11 @@
     "ka": "ოთხი ხედი, ტერმინალი და ხმოვანი ასისტენტი.",
     "en": "Four views, terminal and voice assistant."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "LightWave-ის სტილი: ოთხი ხედი, ქვემოთ ტერმინალი და ხმოვანი ასისტენტი.",
+    "en": "LightWave style: four views, a terminal and a voice assistant below."
+   }
   },
   {
    "id": "3d-rhino",
@@ -62,7 +80,11 @@
     "ka": "მომავალი სკინი.",
     "en": "Coming later."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "Rhino — ეს სკინი მომავალში დაემატება.",
+    "en": "Rhino — this skin will be added later."
+   }
   },
   {
    "id": "3d-freecad",
@@ -78,7 +100,11 @@
     "ka": "მომავალი სკინი.",
     "en": "Coming later."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "FreeCAD — ეს სკინი მომავალში დაემატება.",
+    "en": "FreeCAD — this skin will be added later."
+   }
   },
   {
    "id": "2d-snark",
@@ -93,13 +119,17 @@
     "ka": "ფენები, ინსტრუმენტები, ჩონჩხი.",
     "en": "Layers, tools, skeleton."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "SNARK 2D: მარცხნივ ინსტრუმენტების სვეტი, ზემოთ ჩანართები, ქვემოთ ბადე და ზომები.",
+    "en": "SNARK 2D: a tool column on the left, tabs on top, grid and sizes below."
+   }
   },
   {
    "id": "scan",
    "type": "editor",
    "order": 3,
-   "default_skin": "scan-auto",
+   "default_skin": "scan-prims",
    "image": "",
    "name": {
     "ka": "სკანიდან ნახაზი",
@@ -109,7 +139,11 @@
     "ka": "ნამდვილი დეტალის 3D სკანიდან (OBJ, STEP) საინჟინრო ნახაზი და ზუსტი მოდელი: DXF, STEP.",
     "en": "From a 3D scan of a real part (OBJ, STEP) to an engineering drawing and an exact model: DXF, STEP."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "სკანიდან ნახაზი. ნამდვილი დეტალის 3D სკანს ხსნით, OBJ ან STEP ფაილს, და პროგრამა მისგან საინჟინრო ნახაზს და ზუსტ მოდელს აგებს. ორი მიდგომაა: პრიმიტივებით და ფენებად. ორივე სცადეთ და შეადარეთ.",
+    "en": "Scan to drawing. Open a 3D scan of a real part, an OBJ or STEP file, and the program builds an engineering drawing and an exact model from it. There are two approaches, by primitives and by layers; try both and compare."
+   }
   },
   {
    "id": "demo",
@@ -125,22 +159,11 @@
     "ka": "სწრაფი გაცნობა: გახსენი და სცადე, რეგისტრაციის გარეშეც მუშაობს.",
     "en": "A quick look: open and try, works without an account too."
    },
-   "published": true
-  },
-  {
-   "id": "scan-auto",
-   "type": "skin",
-   "editor": "scan",
-   "entry": "scan/SnarkAuto_06.html",
-   "name": {
-    "ka": "SnarkAuto 06 — ფენებად",
-    "en": "SnarkAuto 06 — by layers"
-   },
-   "description": {
-    "ka": "სრულად ავტომატური: დეტალს ბრტყელ ფენებად კითხულობს, ხვრელებს და PCD-ს პოულობს; ჩამოსხმულისთვის STEP.",
-    "en": "Fully automatic: reads the part as flat layers, finds holes and PCD; STEP for castings."
-   },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "დემო. სწრაფი გაცნობა რედაქტორთან, რეგისტრაციის გარეშეც მუშაობს.",
+    "en": "Demo. A quick first look at the editor; it works without an account too."
+   }
   },
   {
    "id": "scan-prims",
@@ -155,7 +178,30 @@
     "ka": "პოულობს წახნაგებს, წიბოებს, ცილინდრებს და დეტალს თავიდან აგებს.",
     "en": "Finds faces, edges and cylinders and rebuilds the part."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "SnarkScan 09 დეტალში ეძებს სიბრტყეებს, წიბოებს და ცილინდრებს და დეტალს მათგან თავიდან აგებს. კარგია დაფრეზილი, კუთხოვანი დეტალებისთვის.",
+    "en": "SnarkScan 09 looks for planes, edges and cylinders in the part and rebuilds it from them. Good for milled, angular parts."
+   }
+  },
+  {
+   "id": "scan-auto",
+   "type": "skin",
+   "editor": "scan",
+   "entry": "scan/SnarkAuto_06.html",
+   "name": {
+    "ka": "SnarkAuto 06 — ფენებად",
+    "en": "SnarkAuto 06 — by layers"
+   },
+   "description": {
+    "ka": "სრულად ავტომატური: დეტალს ბრტყელ ფენებად კითხულობს, ხვრელებს და PCD-ს პოულობს; ჩამოსხმულისთვის STEP.",
+    "en": "Fully automatic: reads the part as flat layers, finds holes and PCD; STEP for castings."
+   },
+   "published": true,
+   "guide": {
+    "ka": "SnarkAuto 06 დეტალს ბრტყელ ფენებად კითხულობს, პოულობს ხვრელებს და მათ წრეს, და სრულად ავტომატურად აძლევს DXF ნახაზს. ჩამოსხმული დეტალისთვის STEP მოდელსაც აგებს.",
+    "en": "SnarkAuto 06 reads the part as flat layers, finds holes and their circle, and gives a DXF drawing fully automatically. For castings it also builds a STEP model."
+   }
   },
   {
    "id": "demo-10",
@@ -170,7 +216,11 @@
     "ka": "საიტის დემო-ვერსია.",
     "en": "The site's demo."
    },
-   "published": true
+   "published": true,
+   "guide": {
+    "ka": "საიტის დემო-ვერსია.",
+    "en": "The site's demo."
+   }
   }
  ]
 }

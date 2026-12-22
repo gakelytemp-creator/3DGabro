@@ -237,6 +237,18 @@ async function saveCurrent(){
 function registerEditor(adapter){
   if(!adapter || typeof adapter.serialize!=='function' || !adapter.format)throw Error('Invalid SNARK editor adapter');
   editor=adapter;if(root)renderTop();
+  autoOpen();
+}
+/* ?open=<drawing id> (from the workspace's "My files"): load that drawing into this editor once */
+async function autoOpen(){
+  const id=new URLSearchParams(location.search).get('open');
+  if(!id||!/^\d+$/.test(id)||!editor)return;
+  history.replaceState(null,'',location.pathname);
+  try{if(!account)await refresh();if(!account)return;
+    const f=await call('drawing_get',{id:+id});
+    if(f.external||!f.content)return;
+    if((f.format||f.meta?.format)===editor.format)await editor.deserialize(f.content);
+  }catch(e){error(e);}
 }
 window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,getUser:()=>account,isGuest:()=>!account};
 })();
