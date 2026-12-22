@@ -39,23 +39,26 @@ CREATE TABLE IF NOT EXISTS account_drawings (
 -- For user-hosted storage, storage_ref points to a validated external location;
 -- do NOT store third-party access tokens in this column. A link does not confer access.
 
-CREATE TABLE IF NOT EXISTS account_ledger (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  owner_id VARCHAR(128) NOT NULL,
-  amount_usd DECIMAL(16,6) NOT NULL,
-  event_kind VARCHAR(48) NOT NULL,
-  operation_key VARCHAR(128) NOT NULL,
-  price_breakdown LONGTEXT NOT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_owner_operation (owner_id,operation_key),
-  INDEX idx_ledger_owner_created (owner_id,created_at),
-  CONSTRAINT chk_ledger_json CHECK (JSON_VALID(price_breakdown))
+CREATE TABLE IF NOT EXISTS account_balances (
+  account_id VARCHAR(128) NOT NULL,
+  balance_usd DECIMAL(16,6) NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_id),
+  CONSTRAINT chk_balance_nonnegative CHECK (balance_usd >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- Initial pilot grant: once per account, +200.000000 USD in ledger,
--- using operation_key='welcome-200-v1'; performed SERVER-SIDE on verified signup.
--- Never grant on every sign-in. Charge entries negative.
--- Balance = SUM(amount_usd). Never trust client-supplied prices/balances.
--- Debit operations require an account-scoped transaction/lock, insufficient
--- funds rejection, idempotent operation_key and reconciliation of estimates.
--- This SQL defines STORAGE, not the actual billing/authorization implementation.
+
+-- One row per account. Upon first verified account creation, INSERT with
+-- balance=200.000000 exactly once; returning users are NOT granted again.
+-- The platform has one reserved internal account, e.g. '__snark_platform__',
+-- initialized with 0. This ID must be blocked from user registration.
+-- NO transaction-history table and NO saved price breakdown.
+--
+-- A paid operation transfers its displayed price inside ONE DB transaction:
+--   1. Validate authenticated user and server-calculated cost.
+--   2. Lock both balance rows in a deterministic order (SELECT ... FOR UPDATE).
+--   3. Reject if user balance < cost.
+--   4. Subtract cost from user and add identical cost to platform balance.
+--   5. COMMIT. On error, ROLLBACK.
+-- On retries, do not charge again for an already-completed operation. A short-lived
+-- request nonce/response cache can prevent duplicate clicks without keeping an
+-- accounting history. Validate behavior with simultaneous-request tests.
+-- Costs are USD-denominated internal account units, not external money transfers.
