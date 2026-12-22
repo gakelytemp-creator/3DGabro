@@ -4,7 +4,6 @@
 if (window.SNARKCabinet) return;
 const selfScript=document.currentScript;
 const apiUrl=selfScript?.dataset.api || new URL('./api/api.php',selfScript.src).href;
-const googleId=selfScript?.dataset.googleClientId||'';
 let account=null, csrf='', pendingSave=null, activeSpace=null, activeThread=null, activeUser=null;
 let root,host,dialog,content,status,notices,overlay,clock,editor=null;
 const style=`
@@ -72,43 +71,18 @@ function show(page='home'){
  if(page==='notifications')return notificationsView();
  if(page==='drawings')return drawingsView();
 }
+/* one sign-in panel for the whole site: the landing page's own panel, shown here in a window.
+   Same site, so the session cookie it sets is the editors' session too. */
+const loginUrl=selfScript?.dataset.login||new URL('../index.html?embed=login',selfScript.src).href;
 function loginView(){
- content.append(line('რედაქტორებში მუშაობა შეგიძლიათ რეგისტრაციის გარეშეც. SNARK-ის ანგარიშზე ნახაზის შესანახად შესვლა დაგჭირდებათ.'));
- content.append(button('განაგრძე სტუმრად',close));
- const tabs=el('div',{class:'tabs'});
- const form=el('form');
- const title=el('h3',{},'ელფოსტით შესვლა');
- let mode='login';
- const loginTab=button('შესვლა',()=>setMode('login'));
- const regTab=button('რეგისტრაცია',()=>setMode('register'));
- function setMode(m){mode=m;title.textContent=m==='login'?'ელფოსტით შესვლა':'ახალი ანგარიშის შექმნა';}
- tabs.append(loginTab,regTab);
- const email=field('ელფოსტა','email','','email');
- const pass=field('პაროლი (რეგისტრაციისთვის მინიმუმ 12 სიმბოლო)','password','','password');
- pass.querySelector('input').required=true;email.querySelector('input').required=true;
- const go=el('button',{class:'primary',type:'submit'},'გაგრძელება');
- form.append(title,email,pass,go);
- form.addEventListener('submit',async ev=>{
-   ev.preventDefault();go.disabled=true;
-   try{
-     const r=await call(mode==='register'?'register':'login_password',{
-       email:email.querySelector('input').value,password:pass.querySelector('input').value});
-     csrf=r.csrf;await refresh();close();resumeSave();
-   }catch(e){error(e);}finally{go.disabled=false;}
- });
- content.append(tabs,form);
- if(googleId){
-   const slot=el('div');content.append(el('h3',{},'ან Google-ით შესვლა'),slot);
-   if(window.google?.accounts?.id){
-     window.google.accounts.id.initialize({client_id:googleId,callback:async r=>{
-       try{const u=await call('login_google',{id_token:r.credential});csrf=u.csrf;await refresh();close();resumeSave();}
-       catch(e){error(e);}
-     }});
-     window.google.accounts.id.renderButton(slot,{theme:'outline',size:'large',text:'signin_with'});
-   }else content.append(line('Google-ის ბიბლიოთეკა ვერ ჩაიტვირთა; ელფოსტით შესვლა მუშაობს.'));
- }
- content.append(line('ელფოსტის დადასტურება და პაროლის აღდგენა საპილოტე ვერსიაში ჯერ არ არის ჩართული.'));
+ const frame=el('iframe',{title:'SNARK'});frame.src=loginUrl;
+ frame.style.cssText='display:block;width:100%;height:min(480px,74vh);border:0;background:#eef1f5';
+ content.append(frame);
 }
+window.addEventListener('message',async ev=>{
+ if(ev.origin!==location.origin||!ev.data||ev.data.snark!=='login-ok')return;
+ await refresh();if(account){close();resumeSave();}
+});
 function resumeSave(){const fn=pendingSave;pendingSave=null;if(fn)fn();}
 function requireAccount(fn){
  if(account){if(typeof fn==='function')fn();return true;}
