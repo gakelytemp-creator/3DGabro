@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS login_accounts (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Password hashes are made with PHP password_hash and verified with password_verify.
 -- Raw passwords must never be logged, emailed, or stored in SQL.
--- Email ownership verification/password recovery are not enabled in pilot.
+-- Password recovery: a one-hour, one-use link by e-mail (records kind=reset, only its sha256 is stored).
