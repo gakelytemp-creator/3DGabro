@@ -29,6 +29,13 @@ did=saved['id']
 ensure(any(d['id']==did for d in auth('drawing_list')[1]['drawings']),'list saved drawing')
 code,loaded=auth('drawing_get',{'id':did})
 ensure(code==200 and loaded['content']==sample,'byte-for-byte drawing load',loaded)
+# another account can neither read nor delete it
+other=requests.Session()
+other.post(URL+'?a=register',json={'email':'other-'+uuid.uuid4().hex[:12]+'@example.org','password':'other-password-long-123'},timeout=15)
+oc=other.post(URL+'?a=me',json={},timeout=15).json()['csrf']
+ensure(other.post(URL+'?a=drawing_get',json={'id':did},headers={'X-CSRF':oc},timeout=15).status_code==404,"another account cannot open it")
+ensure(other.post(URL+'?a=drawing_delete',json={'id':did},headers={'X-CSRF':oc},timeout=15).status_code==404,"another account cannot delete it")
+ensure(not any(d['id']==did for d in other.post(URL+'?a=drawing_list',json={},headers={'X-CSRF':oc},timeout=15).json()['drawings']),"not in another account's list")
 ensure(auth('drawing_delete',{'id':did})[0]==200,'delete drawing')
 ensure(auth('drawing_get',{'id':did})[0]==404,'deleted drawing unavailable')
 ensure(auth('logout')[0]==200,'logout')

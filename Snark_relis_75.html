@@ -2155,7 +2155,7 @@ window.SNARK_SCENE.exportState=()=>JSON.stringify({format:'snark3d-state',versio
 window.SNARK_SCENE.importState=(raw)=>{const v=JSON.parse(raw);if(v?.format!=='snark3d-state'||!Array.isArray(v.objs))throw Error('Invalid 3D scene');remember();restore(v);render();};
 }
 </script>
-<div id="snark-cabinet-block" style="position:fixed;top:7px;right:10px;z-index:1000"></div>
+<div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
 <script src="./personal-cabinet/cabinet.js"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');

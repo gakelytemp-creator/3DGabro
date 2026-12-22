@@ -1276,11 +1276,5 @@ addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()}); 
 V.px=4;draw();
 }
 </script>
-<div id="snark-cabinet-block" style="position:fixed;top:7px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js"></script>
-<script>
-SNARKCabinet.mount('#snark-cabinet-block');
-SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
-</script>
 </body>
 </html>

@@ -236,6 +236,13 @@ function mount(target){
  panel.append(head,content,status);overlay.append(panel);root.append(toolbar,overlay);
  renderTop();
  overlay.addEventListener('click',ev=>{if(ev.target===overlay)close();});
+ /* keys typed in the cabinet stay in the cabinet: the editors listen on window and read
+    document.activeElement, which is this host and not the input inside the shadow root,
+    so without this the letters typed into e-mail/password become editor commands */
+ for(const t of ['keydown','keyup','keypress'])host.addEventListener(t,ev=>{
+   if(t==='keydown'&&ev.key==='Escape')close();
+   ev.stopPropagation();
+ });
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close();});
  refresh();
 }
@@ -249,7 +256,7 @@ async function saveCurrent(){
     if(name===null)return;
     if(!name.trim())throw Error('ნახაზის სახელი აუცილებელია');
     const r=await call('drawing_save',{title:name.trim(),format:editor.format,content});
-    if(root.getElementById('cabinet-dialog')?.hidden===false)show('drawings');
+    if(!overlay.hidden)show('drawings');
     else window.alert('SNARK-ში შენახულია: '+r.id);
   }catch(e){error(e);window.alert(e.message);}
 }
