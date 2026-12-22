@@ -47,7 +47,7 @@ async function call(a,data={}){
 }
 async function refresh(){
  try{const m=await call('me');account=m.user;csrf=m.csrf||csrf;activeUser=m;renderTop();return m;}
- catch(e){error(e);return null;}
+ catch(e){error(e);renderTop();return null;}
 }
 function renderTop(){
  const bar=root.getElementById('toolbar');bar.replaceChildren();
@@ -234,6 +234,7 @@ function mount(target){
  const head=el('div',{class:'head'},el('h2',{id:'title'},'SNARK'),button('✕',close));
  content=el('div');status=el('p',{class:'warn'});
  panel.append(head,content,status);overlay.append(panel);root.append(toolbar,overlay);
+ renderTop();
  overlay.addEventListener('click',ev=>{if(ev.target===overlay)close();});
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close();});
  refresh();
