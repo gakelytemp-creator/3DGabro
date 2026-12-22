@@ -31,7 +31,7 @@ $a = $_GET['a'] ?? '';
 $in = json_decode(file_get_contents('php://input') ?: '{}', true);
 if (!is_array($in)) fail('bad JSON');
 
-$open = ['me', 'login_google', 'login_dev', 'register', 'login_password'];
+$open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password'];
 if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 
 function str_in($in, $k, $max, $need = false) {
@@ -88,6 +88,21 @@ function limit_or_fail($who, $kind, $max, $seconds) {
   if ($n >= $max) fail('too many attempts, try again later', 429);
 }
 function hit_mark($who, $kind) { rec_add($who, $kind, null, new stdClass); }
+
+// address of the site folder for links in e-mails: only a known host, never whatever the request says
+function site_base() {
+  $hosts = cfg()['site_hosts'] ?? ['googuly.online', 'www.googuly.online'];
+  $h = strtolower($_SERVER['HTTP_HOST'] ?? '');
+  if (!in_array($h, $hosts, true)) throw new RuntimeException('host not allowed for links: ' . $h);
+  $dir = rtrim(dirname(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');   // .../personal-cabinet/api/api.php -> site folder
+  $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+  return ($https || !empty(cfg()['secure_cookie']) ? 'https' : 'http') . '://' . $h . $dir . '/';
+}
+function send_mail($to, $subject, $text) {
+  $from = cfg()['mail_from'] ?? 'noreply@googuly.online';
+  $headers = "From: Googuly 3D <$from>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+  return mail($to, mb_encode_mimeheader($subject, 'UTF-8'), $text, $headers, '-f' . $from);
+}
 
 function space_member($space, $u) { return in_array($u, $space['data']['members'] ?? [], true); }
 
@@ -156,6 +171,49 @@ case 'login_password': {
   login_as($r['id']);
   if (!empty($in['remember'])) remember_set($r['id']);
   out(['user'=>$r['id'],'csrf'=>$_SESSION['csrf']]);
+}
+
+// ---------- forgotten password: a one-hour link by e-mail ----------
+case 'reset_request': {
+  $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('invalid email');
+  $em = 'mail:' . hash('sha256', $email); $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($em, 'reset_try', 3, 3600);       // 3 letters an hour per e-mail
+  limit_or_fail($ip, 'reset_try', 10, 3600);
+  hit_mark($em, 'reset_try'); hit_mark($ip, 'reset_try');
+  $r = q('SELECT id FROM login_accounts WHERE email=?', [$email])->fetch();
+  if ($r) {                                       // the answer is the same whether the account exists or not
+    $tok = bin2hex(random_bytes(32));
+    rec_add('rs:' . hash('sha256', $tok), 'reset', null, ['uid' => $r['id'], 'exp' => time() + 3600]);
+    $ka = ($in['lang'] ?? '') === 'ka';
+    $link = site_base() . 'index.html?reset=' . $tok;
+    $subject = $ka ? 'Googuly 3D — პაროლის აღდგენა' : 'Googuly 3D — password reset';
+    $text = $ka
+      ? "გამარჯობა,\n\nახალი პაროლის დასაყენებლად გახსენით ეს ბმული (მოქმედებს 1 საათი):\n\n$link\n\nთუ ეს თქვენ არ მოგითხოვიათ, უბრალოდ წაშალეთ ეს წერილი.\n\nGooguly 3D"
+      : "Hello,\n\nOpen this link to set a new password (valid for 1 hour):\n\n$link\n\nIf you did not ask for this, just delete this e-mail.\n\nGooguly 3D";
+    if (!send_mail($email, $subject, $text)) error_log('cabinet api: reset mail was not accepted by the mail system');
+  }
+  out(['ok' => true]);
+}
+
+case 'reset_password': {
+  $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($ip, 'reset_fail', 20, 3600);
+  $tok = $in['token'] ?? ''; $pw = $in['password'] ?? null;
+  if (!is_string($pw) || strlen($pw) < 12 || strlen($pw) > 1024) fail('password must be at least 12 characters');
+  $rec = is_string($tok) && preg_match('/^[0-9a-f]{64}$/', $tok)
+    ? q("SELECT id, data FROM records WHERE owner_id=? AND kind='reset' LIMIT 1", ['rs:' . hash('sha256', $tok)])->fetch() : null;
+  $d = $rec ? json_decode($rec['data'], true) : null;
+  if (!$d || ($d['exp'] ?? 0) < time()) { hit_mark($ip, 'reset_fail'); fail('link expired or invalid', 410); }
+  $uid2 = $d['uid'];
+  q('UPDATE login_accounts SET password_hash=? WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT), $uid2]);
+  q('DELETE FROM records WHERE id=?', [$rec['id']]);                                   // the link works once
+  q("DELETE FROM records WHERE kind='remember' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid2]);  // other devices sign in again
+  $e = q('SELECT email FROM login_accounts WHERE id=?', [$uid2])->fetchColumn();
+  if ($e) q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", ['mail:' . hash('sha256', $e)]);
+  login_as($uid2);
+  if (!empty($in['remember'])) remember_set($uid2);
+  out(['user' => $uid2, 'csrf' => $_SESSION['csrf']]);
 }
 
 case 'login_dev': {                      // TEST servers only

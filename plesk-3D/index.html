@@ -299,7 +299,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  $('#submitt').textContent=reg?t.create:t.signin;$('#q').textContent=reg?t.hasacc:t.noacc;$('#switch').textContent=reg?t.login:t.register;if(window.lastMe)showSigned(window.lastMe)}
+  $('#submitt').textContent=reg?t.create:t.signin;$('#q').textContent=reg?t.hasacc:t.noacc;$('#switch').textContent=reg?t.login:t.register;if(window.lastMe)showSigned(window.lastMe);if(window.resetPaint)resetPaint()}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -320,8 +320,8 @@ $('#eye').addEventListener('click',e=>{const p=$('#pw'),show=p.type==='password'
 $('#google').addEventListener('click',()=>msg.textContent=T[lang].gsoon);
 // Quick start is a native HTML link to /3D/demo/demo.html (works without JavaScript).
 const API='personal-cabinet/api/api.php';
-const M={ka:{soon:'პაროლის აღდგენა მალე ჩაირთვება.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
- en:{soon:'Password recovery is coming soon.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
+const M={ka:{fmail:'ჯერ ჩაწერეთ ელ. ფოსტა, მერე დააჭირეთ „პაროლის აღდგენას“.',fsent:'თუ ეს ელ. ფოსტა რეგისტრირებულია, წერილი გამოგზავნილია — გახსენით ბმული (1 საათი). შეამოწმეთ სპამიც.',newpw:'ახალი პაროლი',setpw:'პაროლის შეცვლა',expired:'ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია — მოითხოვეთ ახალი.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
+ en:{fmail:'Type your e-mail first, then press “Forgot password?”.',fsent:'If this e-mail is registered, a letter has been sent — open the link (1 hour). Check spam too.',newpw:'New password',setpw:'Change password',expired:'The link has expired or was already used — ask for a new one.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
 const m=k=>(M[lang]||M.en)[k];
 let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
@@ -332,9 +332,21 @@ const embed=/[?&]embed=login/.test(location.search);
 // ?next=page.html — a page of this site sent a guest here; after sign-in go back there (same folder only)
 const next=(()=>{const v=new URLSearchParams(location.search).get('next')||'';return /^[\w.-]+\.html([?#][^:]*)?$/.test(v)?v:''})();
 async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
-$('#forgot').addEventListener('click',()=>msg.textContent=m('soon'));
+$('#forgot').addEventListener('click',async()=>{const email=$('#email').value.trim();msg.textContent='';
+  if(!email){msg.textContent=m('fmail');$('#email').focus();return}
+  try{if(!csrf)await api('me');await api('reset_request',{email,lang});msg.textContent=m('fsent')}
+  catch(err){msg.textContent=err.status===429?m('many'):/email/.test(err.message)?m('bad'):m('err')}});
+// ?reset=<token> from the e-mail: the same panel asks only for the new password
+const resetTok=(()=>{const v=new URLSearchParams(location.search).get('reset')||'';return /^[0-9a-f]{64}$/.test(v)?v:''})();
+if(resetTok){history.replaceState(null,'',location.pathname);$('#email').closest('.field').hidden=true;$('#google').hidden=true;document.querySelector('.reg').hidden=true;$('#forgot').hidden=true}
+window.resetPaint=resetPaint;function resetPaint(){if(!resetTok)return;$('#email').closest('.field').hidden=true;$('#google').hidden=true;document.querySelector('.reg').hidden=true;$('#forgot').hidden=true;$('#submitt').textContent=m('setpw');$('#pw').placeholder=m('newpw')}
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}csrf='';await refreshMe()});
 $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';
+  if(resetTok){const pw=$('#pw').value,remember=document.querySelector('.check input').checked;
+    if(pw.length<12){msg.textContent=m('short');return}
+    try{if(!csrf)await api('me');await api('reset_password',{token:resetTok,password:pw,remember});location.href=next||'workspace.html'}
+    catch(err){msg.textContent=err.status===410?m('expired'):err.status===429?m('many'):/12/.test(err.message)?m('short'):m('err')}
+    return}
   const email=$('#email').value.trim(),pw=$('#pw').value,remember=document.querySelector('.check input').checked,name=$('#name').value.trim();
   if(!email||!pw){msg.textContent=m('need');return}
   if(reg&&pw.length<12){msg.textContent=m('short');return}
@@ -348,7 +360,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
     else if(me&&me.user){location.href=next||'workspace.html';return}
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
-refreshMe().then(me=>{if(next&&me&&me.user&&!embed)location.replace(next)});
+refreshMe().then(me=>{if(resetTok){showSigned(null);resetPaint();return}if(next&&me&&me.user&&!embed)location.replace(next)});
 document.querySelectorAll('.x').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
 paint();
 resolveCountrySuggestion();
