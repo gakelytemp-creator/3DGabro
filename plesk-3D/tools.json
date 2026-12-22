@@ -1,0 +1,29 @@
+{
+  "note": "Stage 1 catalog of the workspace. Stage 2: the same shape comes from gg_tools through the admin (Admin v2); the workspace only changes the CATALOG address.",
+  "tools": [
+    {"id": "3d", "type": "editor", "order": 1, "default_skin": "3d-lightwave", "image": "",
+     "name": {"ka": "3D რედაქტორი", "en": "3D editor"},
+     "description": {"ka": "სამგანზომილებიანი დეტალების აგება, შეცვლა და წარმოებისთვის მომზადება.", "en": "Build, change and prepare 3D parts for manufacturing."},
+     "published": true},
+    {"id": "2d", "type": "editor", "order": 2, "default_skin": "2d-snark", "image": "",
+     "name": {"ka": "2D რედაქტორი", "en": "2D editor"},
+     "description": {"ka": "ზუსტი ბრტყელი კონტურები, ზომები და ფენები; SVG/DXF ექსპორტი ლაზერისა და EDM-ისთვის.", "en": "Exact flat contours, dimensions and layers; SVG/DXF export for laser and EDM."},
+     "published": true},
+    {"id": "3d-lightwave", "type": "skin", "editor": "3d", "entry": "Snark_relis_75.html",
+     "name": {"ka": "LightWave", "en": "LightWave"},
+     "description": {"ka": "ოთხი ხედი, ტერმინალი და ხმოვანი ასისტენტი.", "en": "Four views, terminal and voice assistant."},
+     "published": true},
+    {"id": "3d-rhino", "type": "skin", "editor": "3d", "entry": "", "soon": true,
+     "name": {"ka": "Rhino", "en": "Rhino"},
+     "description": {"ka": "მომავალი სკინი.", "en": "Coming later."},
+     "published": true},
+    {"id": "3d-freecad", "type": "skin", "editor": "3d", "entry": "", "soon": true,
+     "name": {"ka": "FreeCAD", "en": "FreeCAD"},
+     "description": {"ka": "მომავალი სკინი.", "en": "Coming later."},
+     "published": true},
+    {"id": "2d-snark", "type": "skin", "editor": "2d", "entry": "Snark-2D/Snark2D_44.html",
+     "name": {"ka": "SNARK 2D", "en": "SNARK 2D"},
+     "description": {"ka": "ფენები, ინსტრუმენტები, ჩონჩხი.", "en": "Layers, tools, skeleton."},
+     "published": true}
+  ]
+}

@@ -185,6 +185,27 @@ case 'profile_save': {
   out(['ok' => true, 'profile' => profile_of($uid)]);
 }
 
+// ---------- preferences: the user's default skin for each editor ({"skins":{"3d":"3d-lightwave"}}) ----------
+case 'prefs_get': {
+  $r = q("SELECT data FROM records WHERE owner_id=? AND kind='preferences' ORDER BY id LIMIT 1", [$uid])->fetch();
+  out(['prefs' => $r ? (json_decode($r['data'], true) ?: new stdClass) : new stdClass]);
+}
+
+case 'prefs_save': {
+  $skins = $in['skins'] ?? null;
+  if (!is_array($skins) || count($skins) > 20) fail('bad skins');
+  foreach ($skins as $ed => $tool)
+    if (!is_string($ed) || !preg_match('/^[a-z0-9-]{1,32}$/', $ed) || !is_string($tool) || !preg_match('/^[a-z0-9-]{1,64}$/', $tool)) fail('bad skins');
+  $prefs = tx(function () use ($uid, $skins) {
+    $r = q("SELECT id, data FROM records WHERE owner_id=? AND kind='preferences' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
+    $d = $r ? (json_decode($r['data'], true) ?: []) : [];
+    $d['skins'] = array_slice(array_merge($d['skins'] ?? [], $skins), 0, 20, true);
+    if ($r) rec_set($r['id'], $d); else rec_add($uid, 'preferences', null, $d);
+    return $d;
+  });
+  out(['ok' => true, 'prefs' => $prefs]);
+}
+
 // ---------- contacts: every item has its own "hidden" box; a hidden item can be shown to chosen people ----------
 case 'contacts_get': {
   $u = str_in($in, 'user', 128) ?: $uid;
