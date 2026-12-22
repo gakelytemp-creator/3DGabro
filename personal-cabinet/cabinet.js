@@ -3,7 +3,7 @@
 'use strict';
 if (window.SNARKCabinet) return;
 const selfScript=document.currentScript;
-const apiUrl=selfScript?.dataset.api || new URL('./personal-cabinet/api/api.php',document.baseURI).href;
+const apiUrl=selfScript?.dataset.api || new URL('./api/api.php',selfScript.src).href;
 const googleId=selfScript?.dataset.googleClientId||'';
 let account=null, csrf='', pendingSave=null, activeSpace=null, activeThread=null, activeUser=null;
 let root,host,dialog,content,status,notices,overlay,clock,editor=null;
