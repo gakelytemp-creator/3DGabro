@@ -1,0 +1,309 @@
+<?php
+// SNARK personal cabinet — API v1 (pilot)
+// One entry point: POST api.php?a=<action>, JSON body, JSON answer.
+// Identity comes ONLY from the session; CSRF token in the X-CSRF header on every action but me/login.
+require __DIR__ . '/lib.php';
+
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+
+class Answer extends Exception { public $body; public $status; function __construct($b, $s) { $this->body = $b; $this->status = $s; parent::__construct('answer'); } }
+// out()/fail() throw: inside tx() the transaction is rolled back first, then the answer is sent
+function out($x, $code = 200) { throw new Answer($x, $code); }
+function fail($msg, $code = 400) { out(['error' => $msg], $code); }
+function send($x, $code) { http_response_code($code); echo json_encode($x, JSON_UNESCAPED_UNICODE); exit; }
+
+// compare two decimal strings (6 places) exactly, in integer micro-units
+function micro($s) {
+  $s = (string) $s; $neg = $s !== '' && $s[0] === '-'; if ($neg) $s = substr($s, 1);
+  [$i, $f] = array_pad(explode('.', $s, 2), 2, '');
+  $v = (int) $i * 1000000 + (int) str_pad(substr($f, 0, 6), 6, '0');
+  return $neg ? -$v : $v;
+}
+
+try {
+$c = cfg();
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($c['secure_cookie']), 'path' => '/']);
+session_start();
+if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+
+$a = $_GET['a'] ?? '';
+$in = json_decode(file_get_contents('php://input') ?: '{}', true);
+if (!is_array($in)) fail('bad JSON');
+
+$open = ['me', 'login_google', 'login_dev'];
+if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
+$uid = $_SESSION['uid'] ?? null;
+if (!$uid && !in_array($a, $open, true)) fail('login required', 401);
+
+function str_in($in, $k, $max, $need = false) {
+  $v = $in[$k] ?? '';
+  if (!is_string($v)) fail("$k must be text");
+  $v = trim($v);
+  if ($need && $v === '') fail("$k is empty");
+  if (mb_strlen($v) > $max) fail("$k is too long (max $max)");
+  return $v;
+}
+function id_in($in, $k) { $v = $in[$k] ?? null; if (!is_int($v) && !(is_string($v) && ctype_digit($v))) fail("$k must be a number"); return (int) $v; }
+
+function login_as($id) {
+  $c = cfg();
+  session_regenerate_id(true);
+  $_SESSION['uid'] = $id;
+  $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  // the start balance is given once: the row exists from then on, a second INSERT is ignored
+  q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,?)', [$id, $c['start_balance']]);
+  q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,0)', [$c['platform_account']]);
+}
+
+function profile_of($u) {
+  $r = q("SELECT data FROM records WHERE owner_id=? AND kind='profile' ORDER BY id LIMIT 1", [$u])->fetch();
+  $p = $r ? json_decode($r['data'], true) : [];
+  $full = trim(($p['name'] ?? '') . ' ' . ($p['surname'] ?? ''));
+  $p['display'] = $full !== '' ? $full : 'ბატონო';
+  return $p;
+}
+
+function space_member($space, $u) { return in_array($u, $space['data']['members'] ?? [], true); }
+
+function notify($to, $parent, $data) {
+  $data['read'] = false;
+  rec_add($to, 'notification', $parent, $data);
+}
+
+switch ($a) {
+
+// ---------- identity ----------
+case 'me':
+  if (!$uid) out(['user' => null, 'csrf' => $_SESSION['csrf']]);
+  $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
+  $n = 0; foreach (q("SELECT data FROM records WHERE owner_id=? AND kind='notification'", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $d) if (empty(json_decode($d, true)['read'])) $n++;
+  out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => profile_of($uid), 'balance' => $b, 'unread' => (int) $n]);
+
+case 'login_google': {
+  $tok = str_in($in, 'id_token', 4096, true);
+  $ch = curl_init('https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($tok));
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+  $g = json_decode((string) curl_exec($ch), true);
+  curl_close($ch);
+  if (!is_array($g) || ($g['aud'] ?? '') !== $c['google_client_id']
+      || !in_array($g['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)
+      || (int) ($g['exp'] ?? 0) < time() || empty($g['sub'])) fail('Google sign-in not confirmed', 401);
+  login_as('g:' . $g['sub']);           // 'g:' prefix: can never equal the platform account
+  out(['user' => $_SESSION['uid'], 'csrf' => $_SESSION['csrf']]);
+}
+
+case 'login_dev': {                      // TEST servers only
+  if (empty($c['dev_login'])) fail('not here', 404);
+  $n = str_in($in, 'name', 40, true);
+  if (!preg_match('/^[a-z0-9_-]+$/', $n)) fail('name: a-z 0-9 _ -');
+  login_as('dev:' . $n);
+  out(['user' => $_SESSION['uid'], 'csrf' => $_SESSION['csrf']]);
+}
+
+case 'logout':
+  $_SESSION = []; session_destroy(); out(['ok' => true]);
+
+// ---------- profile ----------
+case 'profile_get': {
+  $u = str_in($in, 'user', 128) ?: $uid;
+  out(['user' => $u, 'profile' => profile_of($u)]);
+}
+
+case 'profile_save': {
+  $p = [];
+  foreach (['name' => 80, 'surname' => 80, 'location' => 200, 'about' => 1000] as $k => $max) $p[$k] = str_in($in, $k, $max);
+  tx(function () use ($uid, $p) {
+    $r = q("SELECT id FROM records WHERE owner_id=? AND kind='profile' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
+    if ($r) rec_set($r['id'], $p); else rec_add($uid, 'profile', null, $p);
+  });
+  out(['ok' => true, 'profile' => profile_of($uid)]);
+}
+
+// ---------- contacts: every item has its own "hidden" box; a hidden item can be shown to chosen people ----------
+case 'contacts_get': {
+  $u = str_in($in, 'user', 128) ?: $uid;
+  $r = q("SELECT data FROM records WHERE owner_id=? AND kind='contacts' ORDER BY id LIMIT 1", [$u])->fetch();
+  $items = $r ? (json_decode($r['data'], true)['items'] ?? []) : [];
+  if ($u !== $uid) {                     // someone else's: public items, and hidden ones shared with me
+    $items = array_values(array_filter($items, fn($i) => empty($i['hidden']) || in_array($uid, $i['shared_with'] ?? [], true)));
+    $items = array_map(fn($i) => ['id' => $i['id'], 'type' => $i['type'], 'value' => $i['value']], $items);
+  }
+  out(['user' => $u, 'items' => $items]);
+}
+
+case 'contacts_save': {                  // the owner sends the whole list; sharing of kept items is preserved
+  $list = $in['items'] ?? null;
+  if (!is_array($list) || count($list) > 30) fail('items: a list, at most 30');
+  tx(function () use ($uid, $list) {
+    $r = q("SELECT id,data FROM records WHERE owner_id=? AND kind='contacts' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
+    $old = [];
+    if ($r) foreach (json_decode($r['data'], true)['items'] ?? [] as $i) $old[$i['id']] = $i;
+    $items = [];
+    foreach ($list as $i) {
+      if (!is_array($i)) fail('item must be an object');
+      $id = (isset($i['id']) && is_string($i['id']) && isset($old[$i['id']])) ? $i['id'] : bin2hex(random_bytes(4));
+      $items[] = ['id' => $id, 'type' => str_in($i, 'type', 40, true), 'value' => str_in($i, 'value', 300, true),
+                  'hidden' => !empty($i['hidden']), 'shared_with' => $old[$id]['shared_with'] ?? []];
+    }
+    if ($r) rec_set($r['id'], ['items' => $items]); else rec_add($uid, 'contacts', null, ['items' => $items]);
+  });
+  out(['ok' => true]);
+}
+
+case 'contact_share': {                  // show (or stop showing) one hidden item to one person
+  $item = str_in($in, 'item', 16, true); $to = str_in($in, 'to', 128, true); $allow = !empty($in['allow']);
+  tx(function () use ($uid, $item, $to, $allow) {
+    $r = q("SELECT id,data FROM records WHERE owner_id=? AND kind='contacts' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
+    if (!$r) fail('no contacts', 404);
+    $d = json_decode($r['data'], true); $found = false;
+    foreach ($d['items'] as &$i) if ($i['id'] === $item) {
+      $found = true; $s = array_values(array_diff($i['shared_with'] ?? [], [$to]));
+      if ($allow) $s[] = $to; $i['shared_with'] = $s;
+    }
+    unset($i);
+    if (!$found) fail('no such item', 404);
+    rec_set($r['id'], $d);
+  });
+  out(['ok' => true]);
+}
+
+// ---------- spaces ----------
+case 'space_list': {
+  $rows = q("SELECT id,owner_id,data FROM records WHERE kind='space' ORDER BY id")->fetchAll();
+  out(['spaces' => array_map(function ($r) use ($uid) { $d = json_decode($r['data'], true);
+    return ['id' => (int) $r['id'], 'title' => $d['title'], 'members' => count($d['members'] ?? []), 'member' => in_array($uid, $d['members'] ?? [], true)]; }, $rows)]);
+}
+
+case 'space_create': {
+  $t = str_in($in, 'title', 120, true);
+  $id = rec_add($uid, 'space', null, ['title' => $t, 'members' => [$uid]]);
+  out(['id' => $id]);
+}
+
+case 'space_join': {
+  $sid = id_in($in, 'space'); $join = !array_key_exists('join', $in) || !empty($in['join']);
+  tx(function () use ($uid, $sid, $join) {
+    $s = rec_get($sid, 'space', true);
+    if (!$s) fail('no such space', 404);
+    $m = array_values(array_diff($s['data']['members'] ?? [], [$uid]));
+    if ($join) $m[] = $uid;
+    $s['data']['members'] = $m; rec_set($sid, $s['data'], false);
+  });
+  out(['ok' => true]);
+}
+
+// ---------- temporary threads ----------
+case 'thread_list': {
+  $sid = id_in($in, 'space'); $s = rec_get($sid, 'space');
+  if (!$s) fail('no such space', 404);
+  if (!space_member($s, $uid)) fail('join the space first', 403);
+  $rows = q("SELECT t.id,t.owner_id,t.data,t.updated_at,(SELECT COUNT(*) FROM records m WHERE m.kind='message' AND m.parent_id=t.id) n
+             FROM records t WHERE t.kind='thread' AND t.parent_id=? ORDER BY t.updated_at DESC", [$sid])->fetchAll();
+  out(['threads' => array_map(fn($r) => ['id' => (int) $r['id'], 'title' => json_decode($r['data'], true)['title'],
+       'author' => $r['owner_id'], 'messages' => (int) $r['n'], 'last' => $r['updated_at']], $rows)]);
+}
+
+case 'thread_create': {
+  $sid = id_in($in, 'space'); $t = str_in($in, 'title', 200, true); $text = str_in($in, 'text', $c['max_text'], true);
+  $tid = tx(function () use ($uid, $sid, $t, $text) {
+    $s = rec_get($sid, 'space', true);
+    if (!$s) fail('no such space', 404);
+    if (!space_member($s, $uid)) fail('join the space first', 403);
+    $tid = rec_add($uid, 'thread', $sid, ['title' => $t]);
+    rec_add($uid, 'message', $tid, ['text' => $text]);
+    return $tid;
+  });
+  out(['id' => $tid]);
+}
+
+case 'thread_get': {
+  $tid = id_in($in, 'thread'); $t = rec_get($tid, 'thread');
+  if (!$t) fail('no such thread (it may have been cleaned up)', 404);
+  $s = rec_get($t['parent_id'], 'space');
+  if (!$s || !space_member($s, $uid)) fail('join the space first', 403);
+  $m = q("SELECT id,owner_id,data,created_at FROM records WHERE kind='message' AND parent_id=? ORDER BY created_at,id", [$tid])->fetchAll();
+  out(['id' => $tid, 'title' => $t['data']['title'], 'author' => $t['owner_id'], 'last' => $t['updated_at'],
+       'messages' => array_map(fn($r) => ['id' => (int) $r['id'], 'author' => $r['owner_id'], 'text' => json_decode($r['data'], true)['text'], 'at' => $r['created_at']], $m)]);
+}
+
+case 'message_add': {
+  $tid = id_in($in, 'thread'); $text = str_in($in, 'text', $c['max_text'], true);
+  $now = time(); $_SESSION['msg_times'] = array_values(array_filter($_SESSION['msg_times'] ?? [], fn($x) => $x > $now - 60));
+  if (count($_SESSION['msg_times']) >= $c['messages_per_minute']) fail('too many messages, wait a minute', 429);
+  $_SESSION['msg_times'][] = $now;
+  $mid = tx(function () use ($uid, $tid, $text) {
+    // ORDER (tests/test_cleanup_race.py): 1) lock the thread, refuse if gone; 2) insert; 3) touch the thread
+    $t = rec_get($tid, 'thread', true);
+    if (!$t) fail('no such thread (it may have been cleaned up)', 404);
+    $s = rec_get($t['parent_id'], 'space');
+    if (!$s || !space_member($s, $uid)) fail('join the space first', 403);
+    $mid = rec_add($uid, 'message', $tid, ['text' => $text]);
+    q('UPDATE records SET updated_at=NOW(6) WHERE id=?', [$tid]);
+    // tell the others in this thread (its author and everyone who wrote in it)
+    $who = q("SELECT DISTINCT owner_id FROM records WHERE kind='message' AND parent_id=?", [$tid])->fetchAll(PDO::FETCH_COLUMN);
+    $who[] = $t['owner_id'];
+    foreach (array_unique($who) as $to) if ($to !== $uid)
+      notify($to, $tid, ['category' => 'thread', 'thread' => $tid, 'space' => (int) $t['parent_id'], 'from' => $uid, 'title' => $t['data']['title']]);
+    return $mid;
+  });
+  out(['id' => $mid]);
+}
+
+case 'thread_delete': {
+  $tid = id_in($in, 'thread');
+  tx(function () use ($uid, $tid) {
+    $t = rec_get($tid, 'thread', true);
+    if (!$t) fail('no such thread', 404);
+    if ($t['owner_id'] !== $uid) fail('only its author can delete it', 403);
+    thread_purge($tid);
+  });
+  out(['ok' => true]);
+}
+
+// ---------- notifications (the bell) ----------
+case 'notifications': {
+  $rows = q("SELECT id,data,created_at FROM records WHERE owner_id=? AND kind='notification' ORDER BY id DESC LIMIT 100", [$uid])->fetchAll();
+  out(['items' => array_map(fn($r) => ['id' => (int) $r['id'], 'at' => $r['created_at']] + json_decode($r['data'], true), $rows)]);
+}
+
+case 'notifications_read': {             // ids: a list, or "all"
+  $ids = $in['ids'] ?? 'all';
+  $rows = q("SELECT id,data FROM records WHERE owner_id=? AND kind='notification'", [$uid])->fetchAll();
+  foreach ($rows as $r) if ($ids === 'all' || (is_array($ids) && in_array((int) $r['id'], array_map('intval', $ids), true))) {
+    $d = json_decode($r['data'], true);
+    if (empty($d['read'])) { $d['read'] = true; rec_set($r['id'], $d, false); }
+  }
+  out(['ok' => true]);
+}
+
+// ---------- paying for an operation ----------
+case 'pay': {
+  $op = str_in($in, 'op', 64, true); $nonce = str_in($in, 'nonce', 64, true);
+  if (!isset($c['prices'][$op])) fail('unknown operation');
+  $cost = $c['prices'][$op];
+  // a repeated request (double click, retry) returns the first answer and is not charged again.
+  // The session file is locked for the whole request, so two clicks of one user run one after the other.
+  $done = $_SESSION['paid'] ?? [];
+  if (isset($done[$nonce])) out($done[$nonce] + ['repeated' => true]);
+  $res = tx(function () use ($uid, $cost, $c) {
+    $acc = [$uid, $c['platform_account']]; sort($acc, SORT_STRING);
+    foreach ($acc as $x) q('SELECT balance_usd FROM account_balances WHERE account_id=? FOR UPDATE', [$x]);
+    $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
+    if ($b === false) fail('no balance row', 500);
+    if (micro($b) < micro($cost)) return ['ok' => false, 'error' => 'not enough balance', 'balance' => $b];
+    q('UPDATE account_balances SET balance_usd=balance_usd-? WHERE account_id=?', [$cost, $uid]);
+    q('UPDATE account_balances SET balance_usd=balance_usd+? WHERE account_id=?', [$cost, $c['platform_account']]);
+    return ['ok' => true, 'cost' => $cost, 'balance' => q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn()];
+  });
+  $done[$nonce] = $res;
+  $_SESSION['paid'] = array_slice($done, -50, null, true);   // remember the last 50 only
+  out($res, $res['ok'] ? 200 : 402);
+}
+
+default:
+  fail('unknown action', 404);
+}
+} catch (Answer $e) { send($e->body, $e->status); }
+  catch (Throwable $e) { error_log('cabinet api: ' . $e->getMessage()); send(['error' => 'server error'], 500); }
+
