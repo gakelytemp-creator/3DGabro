@@ -140,6 +140,9 @@ body.night .pill.who button{background:#2a2118;color:#f2a24b}
 .sk input{width:20px;height:20px;margin:0;accent-color:var(--orange);flex:none}
 .sk div{flex:1}.sk b{display:block}.sk small{color:var(--muted)}
 .sk a{color:var(--blue);font-weight:600;font-size:14px;white-space:nowrap}
+.sk{cursor:pointer}.sk.on{border:2px solid var(--blue);padding:7px 9px}.sk .def{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer}
+.pic{position:relative}.pic .cap{position:absolute;left:10px;bottom:8px;padding:2px 10px;background:rgba(255,255,255,.88);font-weight:700;color:#0b4fae}.pic.grey svg{filter:grayscale(1);opacity:.5}
+body.night .pic .cap{background:#0f1726;color:#8fc1ff}
 .sk.soon{opacity:.55}.sk.soon em{font-style:normal;font-size:13px;color:var(--muted)}
 .wserr{color:#a5281b}
 body.night .ws h2{color:#e6edf8}body.night .card{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e}
@@ -234,34 +237,37 @@ $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e)
 
 // ---- workspace ----
 const CATALOG='tools.json';   // stage 2: the gg_tools address; same JSON shape, nothing else changes
-const W={ka:{title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
- en:{title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
+const W={ka:{def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
+ en:{def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
 const w=k=>(W[lang]||W.en)[k];
 const tr=o=>typeof o==='string'?o:(o&&(o[lang]||o.en||Object.values(o)[0]))||'';
 const safeEntry=e=>typeof e==='string'&&!e.includes('..')&&/^[\w-]+(\/[\w.-]+)*\.html(\?[\w=&.-]*)?$/.test(e);
 const safeImg=e=>typeof e==='string'&&/^[\w.-]+\.(webp|png|jpe?g)$/i.test(e);
 const ICON={'3d':'<svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg>',
  '2d':'<svg viewBox="0 0 32 32" fill="none" stroke="#1e6fd9" stroke-width="1.6"><rect x="4" y="7" width="24" height="18"/><circle cx="12" cy="16" r="4" stroke="#f28c1b"/><path d="M19 12h6v8h-6z"/><path d="M4 28h24M4 27v2M28 27v2" stroke="#5d6675"/></svg>'};
-let tools=[],prefs={skins:{}},wsErr=false;const openSet=new Set();
+let tools=[],prefs={skins:{}},wsErr=false;const openSet=new Set(),view={};
 const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x==='text')e.textContent=a[x];else if(x.startsWith('on'))e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x])}e.append(...k);return e};
 const skinsOf=ed=>tools.filter(t=>t.type==='skin'&&t.editor===ed.id);
 function defSkin(ed){const ok=skinsOf(ed).filter(t=>!t.soon&&safeEntry(t.entry));return ok.find(t=>t.id===prefs.skins[ed.id])||ok.find(t=>t.id===ed.default_skin)||ok[0]}
-async function setDefault(ed,sk){prefs.skins[ed.id]=sk.id;renderWs();try{await api('prefs_save',{skins:{[ed.id]:sk.id}})}catch(e){}}
+async function setDefault(ed,sk){prefs.skins[ed.id]=sk.id;view[ed.id]=sk.id;renderWs();try{await api('prefs_save',{skins:{[ed.id]:sk.id}})}catch(e){}}
 function renderWs(){$('#wstitle').textContent=w('title');const box=$('#cards');box.textContent='';
   if(wsErr){box.append(E('p',{class:'wserr',text:w('err')}));return}
   for(const ed of tools.filter(t=>t.type==='editor').sort((a,b)=>(a.order||0)-(b.order||0))){
-    const d=defSkin(ed),pic=E('div',{class:'pic'});
-    if(safeImg(ed.image))pic.append(E('img',{src:'/3D/gallery/tools/'+ed.image,alt:''}));else pic.innerHTML=ICON[ed.id]||ICON['3d'];
+    const d=defSkin(ed),v=skinsOf(ed).find(t=>t.id===view[ed.id])||d,vlive=!!(v&&!v.soon&&safeEntry(v.entry));
+    const img=v&&safeImg(v.image)?v.image:(safeImg(ed.image)?ed.image:''),pic=E('div',{class:'pic'+(v&&!vlive?' grey':'')});
+    if(img)pic.append(E('img',{src:'/3D/gallery/tools/'+img,alt:''}));else pic.innerHTML=ICON[ed.id]||ICON['3d'];
+    if(v)pic.append(E('span',{class:'cap',text:tr(v.name)}));
     const card=E('section',{class:'card'},pic,E('h3',{text:tr(ed.name)}),E('p',{text:tr(ed.description)}));
-    if(d)card.append(E('div',{class:'skin'},w('skin')+' ',E('b',{text:tr(d.name)})));
+    if(v)card.append(E('div',{class:'skin'},w('skin')+' ',E('b',{text:tr(v.name)})));
     const row=E('div',{class:'row'});
-    if(d)row.append(E('a',{class:'btn login',href:d.entry,text:w('open')}));
+    if(vlive)row.append(E('a',{class:'btn login',href:v.entry,text:w('open')}));
     row.append(E('button',{type:'button',class:'btn browse',text:w('skins'),'aria-expanded':String(openSet.has(ed.id)),onclick:()=>{openSet.has(ed.id)?openSet.delete(ed.id):openSet.add(ed.id);renderWs()}}));
     card.append(row);
     if(openSet.has(ed.id)){const list=E('div',{class:'skins'},E('div',{class:'t',text:w('list')}));
       for(const sk of skinsOf(ed)){const live=!sk.soon&&safeEntry(sk.entry);
-        const radio=E('input',{type:'radio',name:'def-'+ed.id,'aria-label':tr(sk.name)});radio.checked=!!(d&&d.id===sk.id);radio.disabled=!live;radio.addEventListener('change',()=>setDefault(ed,sk));
-        const row2=E('label',{class:'sk'+(live?'':' soon')},radio,E('div',{},E('b',{text:tr(sk.name)}),E('small',{text:tr(sk.description)})));
+        const radio=E('input',{type:'radio',name:'def-'+ed.id,'aria-label':w('def')+': '+tr(sk.name)});radio.checked=!!(d&&d.id===sk.id);radio.disabled=!live;radio.addEventListener('change',()=>setDefault(ed,sk));
+        const row2=E('div',{class:'sk'+(live?'':' soon')+(v&&v.id===sk.id?' on':''),role:'button',tabindex:'0',onclick:e=>{if(e.target.closest('a,.def'))return;view[ed.id]=sk.id;renderWs()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();view[ed.id]=sk.id;renderWs()}}},
+          E('label',{class:'def'},radio,w('def')),E('div',{},E('b',{text:tr(sk.name)}),E('small',{text:tr(sk.description)})));
         row2.append(live?E('a',{href:sk.entry,target:'_blank',rel:'noopener',text:w('win')}):E('em',{text:w('soon')}));
         list.append(row2)}
       card.append(list)}
