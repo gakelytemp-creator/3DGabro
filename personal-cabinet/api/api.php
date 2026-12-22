@@ -31,7 +31,7 @@ $a = $_GET['a'] ?? '';
 $in = json_decode(file_get_contents('php://input') ?: '{}', true);
 if (!is_array($in)) fail('bad JSON');
 
-$open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password'];
+$open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password', 'email_verify'];
 if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 
 function str_in($in, $k, $max, $need = false) {
@@ -68,6 +68,7 @@ function login_as($id) {
   $c = cfg();
   session_regenerate_id(true);
   $_SESSION['uid'] = $id;
+  $_SESSION['pwv'] = pw_version($id);
   $_SESSION['csrf'] = bin2hex(random_bytes(16));
   // the start balance is given once: the row exists from then on, a second INSERT is ignored
   q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,?)', [$id, $c['start_balance']]);
@@ -103,6 +104,66 @@ function send_mail($to, $subject, $text) {
   $headers = "From: Googuly 3D <$from>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
   return mail($to, mb_encode_mimeheader($subject, 'UTF-8'), $text, $headers, '-f' . $from);
 }
+// ---- e-mail accounts: version of the password (sessions), verified address, one-use tokens, letters ----
+function pw_version($uid) {
+  if (strncmp($uid, 'e:', 2) !== 0) return '';
+  $h = q('SELECT password_hash FROM login_accounts WHERE id=?', [$uid])->fetchColumn();
+  return $h ? substr(hash('sha256', $h), 0, 16) : 'gone';
+}
+function email_of($uid) {
+  if (strncmp($uid, 'e:', 2) !== 0) return null;
+  $e = q('SELECT email FROM login_accounts WHERE id=?', [$uid])->fetchColumn();
+  return $e === false ? null : $e;
+}
+function email_ok($uid, $email) {
+  return (bool) q("SELECT 1 FROM records WHERE owner_id=? AND kind='email_ok' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.email'))=? LIMIT 1", [$uid, $email])->fetchColumn();
+}
+function email_mark_ok($uid, $email) { if (!email_ok($uid, $email)) rec_add($uid, 'email_ok', null, ['email' => $email]); }
+function token_make($kind, $data, $ttl) {
+  $tok = bin2hex(random_bytes(32));
+  rec_add('tk:' . hash('sha256', $tok), $kind, null, $data + ['exp' => time() + $ttl]);
+  return $tok;
+}
+function token_take($kind, $tok) {             // one use: found → deleted
+  if (!is_string($tok) || !preg_match('/^[0-9a-f]{64}$/', $tok)) return null;
+  $r = q('SELECT id, data FROM records WHERE owner_id=? AND kind=? LIMIT 1', ['tk:' . hash('sha256', $tok), $kind])->fetch();
+  if (!$r) return null;
+  q('DELETE FROM records WHERE id=?', [$r['id']]);
+  $d = json_decode($r['data'], true);
+  return ($d && ($d['exp'] ?? 0) >= time()) ? $d : null;
+}
+function letter($to, $lang, $what, $link = '') {
+  $ka = $lang === 'ka';
+  $L = [
+    'verify'  => [$ka ? 'Googuly 3D — დაადასტურეთ ელ. ფოსტა' : 'Googuly 3D — confirm your e-mail',
+                  $ka ? "გამარჯობა,\n\nელ. ფოსტის დასადასტურებლად გახსენით ეს ბმული (მოქმედებს 2 დღე):\n\n$link\n\nთუ ანგარიში თქვენ არ შეგიქმნიათ, უბრალოდ წაშალეთ ეს წერილი."
+                      : "Hello,\n\nOpen this link to confirm your e-mail (valid for 2 days):\n\n$link\n\nIf you did not create an account, just delete this e-mail."],
+    'reset'   => [$ka ? 'Googuly 3D — პაროლის აღდგენა' : 'Googuly 3D — password reset',
+                  $ka ? "გამარჯობა,\n\nახალი პაროლის დასაყენებლად გახსენით ეს ბმული (მოქმედებს 1 საათი):\n\n$link\n\nთუ ეს თქვენ არ მოგითხოვიათ, უბრალოდ წაშალეთ ეს წერილი."
+                      : "Hello,\n\nOpen this link to set a new password (valid for 1 hour):\n\n$link\n\nIf you did not ask for this, just delete this e-mail."],
+    'changed' => [$ka ? 'Googuly 3D — პაროლი შეიცვალა' : 'Googuly 3D — your password was changed',
+                  $ka ? "გამარჯობა,\n\nთქვენი ანგარიშის პაროლი ახლახან შეიცვალა. ყველა სხვა მოწყობილობაზე ანგარიშიდან გამოსვლა მოხდა.\n\nთუ ეს თქვენ არ გაგიკეთებიათ, მაშინვე აღადგინეთ პაროლი: $link"
+                      : "Hello,\n\nThe password of your account was just changed. All other devices were signed out.\n\nIf this was not you, reset your password now: $link"],
+    'newmail' => [$ka ? 'Googuly 3D — დაადასტურეთ ახალი ელ. ფოსტა' : 'Googuly 3D — confirm your new e-mail',
+                  $ka ? "გამარჯობა,\n\nანგარიშის ელ. ფოსტის შესაცვლელად გახსენით ეს ბმული (მოქმედებს 2 დღე):\n\n$link\n\nთუ ეს თქვენ არ მოგითხოვიათ, უბრალოდ წაშალეთ ეს წერილი."
+                      : "Hello,\n\nOpen this link to make this the e-mail of your account (valid for 2 days):\n\n$link\n\nIf you did not ask for this, just delete this e-mail."],
+    'mailmoving' => [$ka ? 'Googuly 3D — ელ. ფოსტის შეცვლის მოთხოვნა' : 'Googuly 3D — e-mail change requested',
+                  $ka ? "გამარჯობა,\n\nთქვენს ანგარიშზე მოთხოვნილია ელ. ფოსტის შეცვლა. ის შეიცვლება მხოლოდ მაშინ, როცა ახალ მისამართზე გაგზავნილ ბმულს გახსნიან.\n\nთუ ეს თქვენ არ ხართ, შეცვალეთ პაროლი: $link"
+                      : "Hello,\n\nA change of e-mail was requested for your account. It happens only when the link sent to the new address is opened.\n\nIf this was not you, change your password: $link"],
+    'mailmoved' => [$ka ? 'Googuly 3D — ელ. ფოსტა შეიცვალა' : 'Googuly 3D — your e-mail was changed',
+                  $ka ? "გამარჯობა,\n\nთქვენი ანგარიშის ელ. ფოსტა შეიცვალა და ეს მისამართი ანგარიშს აღარ ეკუთვნის.\n\nთუ ეს თქვენ არ გაგიკეთებიათ, მოგვწერეთ: " . (cfg()['mail_from'] ?? 'noreply@googuly.online')
+                      : "Hello,\n\nThe e-mail of your account was changed; this address no longer belongs to it.\n\nIf this was not you, write to us: " . (cfg()['mail_from'] ?? 'noreply@googuly.online')],
+  ];
+  [$subj, $text] = $L[$what];
+  if (!send_mail($to, $subj, $text . "\n\nGooguly 3D")) error_log("cabinet api: $what mail was not accepted by the mail system");
+}
+function lang_in($in) { return (($in['lang'] ?? '') === 'ka') ? 'ka' : 'en'; }
+function pw_ok($pw) { return is_string($pw) && strlen($pw) >= 12 && strlen($pw) <= 1024; }
+function pw_set($uid, $pw) {                    // new hash, every remember-me of this account forgotten, this session kept
+  q('UPDATE login_accounts SET password_hash=? WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT), $uid]);
+  q("DELETE FROM records WHERE kind='remember' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid]);
+  $_SESSION['pwv'] = pw_version($uid);
+}
 
 function space_member($space, $u) { return in_array($u, $space['data']['members'] ?? [], true); }
 
@@ -112,6 +173,7 @@ function notify($to, $parent, $data) {
 }
 
 $uid = $_SESSION['uid'] ?? null;
+if ($uid && ($_SESSION['pwv'] ?? null) !== pw_version($uid)) { $_SESSION = []; session_regenerate_id(true); $_SESSION['csrf'] = bin2hex(random_bytes(16)); $uid = null; }   // password changed elsewhere
 if (!$uid && !empty($_COOKIE[RM_COOKIE]) && $a !== 'logout') $uid = remember_try();
 if (!$uid && !in_array($a, $open, true)) fail('login required', 401);
 
@@ -122,7 +184,9 @@ case 'me':
   if (!$uid) out(['user' => null, 'csrf' => $_SESSION['csrf']]);
   $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
   $n = 0; foreach (q("SELECT data FROM records WHERE owner_id=? AND kind='notification'", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $d) if (empty(json_decode($d, true)['read'])) $n++;
-  out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => profile_of($uid), 'balance' => $b, 'unread' => (int) $n]);
+  $acc = email_of($uid);
+  out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => profile_of($uid), 'balance' => $b, 'unread' => (int) $n,
+       'email' => $acc, 'email_verified' => $acc === null ? null : email_ok($uid, $acc)]);
 
 case 'login_google': {
   $tok = str_in($in, 'id_token', 4096, true);
@@ -154,6 +218,7 @@ case 'register': {
   }
   login_as($id);
   if (!empty($in['remember'])) remember_set($id);
+  letter($email, lang_in($in), 'verify', site_base() . 'index.html?verify=' . token_make('verify', ['uid' => $id, 'email' => $email], 2 * 86400));
   out(['user'=>$id,'csrf'=>$_SESSION['csrf']]);
 }
 
@@ -173,7 +238,7 @@ case 'login_password': {
   out(['user'=>$r['id'],'csrf'=>$_SESSION['csrf']]);
 }
 
-// ---------- forgotten password: a one-hour link by e-mail ----------
+// ---------- forgotten password: a one-hour, one-use link by e-mail ----------
 case 'reset_request': {
   $email = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
   if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('invalid email');
@@ -182,38 +247,89 @@ case 'reset_request': {
   limit_or_fail($ip, 'reset_try', 10, 3600);
   hit_mark($em, 'reset_try'); hit_mark($ip, 'reset_try');
   $r = q('SELECT id FROM login_accounts WHERE email=?', [$email])->fetch();
-  if ($r) {                                       // the answer is the same whether the account exists or not
-    $tok = bin2hex(random_bytes(32));
-    rec_add('rs:' . hash('sha256', $tok), 'reset', null, ['uid' => $r['id'], 'exp' => time() + 3600]);
-    $ka = ($in['lang'] ?? '') === 'ka';
-    $link = site_base() . 'index.html?reset=' . $tok;
-    $subject = $ka ? 'Googuly 3D — პაროლის აღდგენა' : 'Googuly 3D — password reset';
-    $text = $ka
-      ? "გამარჯობა,\n\nახალი პაროლის დასაყენებლად გახსენით ეს ბმული (მოქმედებს 1 საათი):\n\n$link\n\nთუ ეს თქვენ არ მოგითხოვიათ, უბრალოდ წაშალეთ ეს წერილი.\n\nGooguly 3D"
-      : "Hello,\n\nOpen this link to set a new password (valid for 1 hour):\n\n$link\n\nIf you did not ask for this, just delete this e-mail.\n\nGooguly 3D";
-    if (!send_mail($email, $subject, $text)) error_log('cabinet api: reset mail was not accepted by the mail system');
-  }
-  out(['ok' => true]);
+  if ($r) letter($email, lang_in($in), 'reset', site_base() . 'index.html?reset=' . token_make('reset', ['uid' => $r['id'], 'email' => $email], 3600));
+  out(['ok' => true]);                            // the same answer whether the account exists or not
 }
 
 case 'reset_password': {
   $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
   limit_or_fail($ip, 'reset_fail', 20, 3600);
-  $tok = $in['token'] ?? ''; $pw = $in['password'] ?? null;
-  if (!is_string($pw) || strlen($pw) < 12 || strlen($pw) > 1024) fail('password must be at least 12 characters');
-  $rec = is_string($tok) && preg_match('/^[0-9a-f]{64}$/', $tok)
-    ? q("SELECT id, data FROM records WHERE owner_id=? AND kind='reset' LIMIT 1", ['rs:' . hash('sha256', $tok)])->fetch() : null;
-  $d = $rec ? json_decode($rec['data'], true) : null;
-  if (!$d || ($d['exp'] ?? 0) < time()) { hit_mark($ip, 'reset_fail'); fail('link expired or invalid', 410); }
-  $uid2 = $d['uid'];
-  q('UPDATE login_accounts SET password_hash=? WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT), $uid2]);
-  q('DELETE FROM records WHERE id=?', [$rec['id']]);                                   // the link works once
-  q("DELETE FROM records WHERE kind='remember' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid2]);  // other devices sign in again
-  $e = q('SELECT email FROM login_accounts WHERE id=?', [$uid2])->fetchColumn();
-  if ($e) q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", ['mail:' . hash('sha256', $e)]);
-  login_as($uid2);
-  if (!empty($in['remember'])) remember_set($uid2);
-  out(['user' => $uid2, 'csrf' => $_SESSION['csrf']]);
+  $pw = $in['password'] ?? null;
+  if (!pw_ok($pw)) fail('password must be at least 12 characters');
+  $d = token_take('reset', $in['token'] ?? '');
+  if (!$d) { hit_mark($ip, 'reset_fail'); fail('link expired or invalid', 410); }
+  $u = $d['uid']; $email = email_of($u);
+  if ($email === null) fail('link expired or invalid', 410);
+  login_as($u);
+  pw_set($u, $pw);
+  if (!empty($in['remember'])) remember_set($u);
+  if ($email === ($d['email'] ?? $email)) email_mark_ok($u, $email);   // the letter reached this inbox
+  q("DELETE FROM records WHERE owner_id=? AND kind='login_fail'", ['mail:' . hash('sha256', $email)]);
+  letter($email, lang_in($in), 'changed', site_base() . 'index.html');
+  out(['user' => $u, 'csrf' => $_SESSION['csrf']]);
+}
+
+// ---------- e-mail confirmation (after registration, and for a new address) ----------
+case 'email_verify': {
+  $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($ip, 'reset_fail', 20, 3600);
+  $tok = $in['token'] ?? '';
+  $d = token_take('verify', $tok) ?? token_take('newmail', $tok);
+  if (!$d) { hit_mark($ip, 'reset_fail'); fail('link expired or invalid', 410); }
+  $u = $d['uid']; $old = email_of($u);
+  if ($old === null) fail('link expired or invalid', 410);
+  if (!empty($d['new'])) {                        // change of address: only now the account moves to it
+    try { q('UPDATE login_accounts SET email=? WHERE id=?', [$d['email'], $u]); }
+    catch (PDOException $e) { if (($e->errorInfo[1] ?? null) == 1062) fail('email already registered', 409); throw $e; }
+    if ($old !== $d['email']) letter($old, $d['lang'] ?? 'en', 'mailmoved');
+  } elseif ($old !== $d['email']) fail('link expired or invalid', 410);
+  email_mark_ok($u, $d['email']);
+  out(['ok' => true, 'email' => $d['email']]);
+}
+
+case 'verify_resend': {
+  $email = email_of($uid);
+  if ($email === null) fail('no e-mail account');
+  if (email_ok($uid, $email)) out(['ok' => true, 'verified' => true]);
+  limit_or_fail('acct:' . $uid, 'verify_try', 3, 3600);
+  hit_mark('acct:' . $uid, 'verify_try');
+  letter($email, lang_in($in), 'verify', site_base() . 'index.html?verify=' . token_make('verify', ['uid' => $uid, 'email' => $email], 2 * 86400));
+  out(['ok' => true]);
+}
+
+// ---------- signed in: change password (needs the current one), change e-mail (confirmed from the new inbox) ----------
+case 'password_change': {
+  $email = email_of($uid);
+  if ($email === null) fail('no e-mail account');
+  $em = 'mail:' . hash('sha256', $email);
+  limit_or_fail($em, 'login_fail', 8, 900);
+  $h = q('SELECT password_hash FROM login_accounts WHERE id=?', [$uid])->fetchColumn();
+  if (!is_string($in['old'] ?? null) || !password_verify($in['old'], $h)) { hit_mark($em, 'login_fail'); fail('incorrect password', 401); }
+  if (!pw_ok($in['new'] ?? null)) fail('password must be at least 12 characters');
+  $had = !empty($_COOKIE[RM_COOKIE]);
+  pw_set($uid, $in['new']);
+  if ($had) remember_set($uid);                  // this device stays remembered, all others are signed out
+  letter($email, lang_in($in), 'changed', site_base() . 'index.html');
+  out(['ok' => true]);
+}
+
+case 'email_change': {
+  $email = email_of($uid);
+  if ($email === null) fail('no e-mail account');
+  $em = 'mail:' . hash('sha256', $email);
+  limit_or_fail($em, 'login_fail', 8, 900);
+  limit_or_fail('acct:' . $uid, 'verify_try', 3, 3600);
+  $h = q('SELECT password_hash FROM login_accounts WHERE id=?', [$uid])->fetchColumn();
+  if (!is_string($in['password'] ?? null) || !password_verify($in['password'], $h)) { hit_mark($em, 'login_fail'); fail('incorrect password', 401); }
+  $new = mb_strtolower(str_in($in, 'email', 254, true), 'UTF-8');
+  if (!filter_var($new, FILTER_VALIDATE_EMAIL)) fail('invalid email');
+  if ($new === $email) fail('same email');
+  if (q('SELECT 1 FROM login_accounts WHERE email=?', [$new])->fetchColumn()) fail('email already registered', 409);
+  hit_mark('acct:' . $uid, 'verify_try');
+  $lang = lang_in($in);
+  letter($new, $lang, 'newmail', site_base() . 'index.html?verify=' . token_make('newmail', ['uid' => $uid, 'email' => $new, 'new' => 1, 'lang' => $lang], 2 * 86400));
+  letter($email, $lang, 'mailmoving', site_base() . 'index.html');
+  out(['ok' => true]);
 }
 
 case 'login_dev': {                      // TEST servers only

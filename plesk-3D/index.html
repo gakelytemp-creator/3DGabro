@@ -320,8 +320,8 @@ $('#eye').addEventListener('click',e=>{const p=$('#pw'),show=p.type==='password'
 $('#google').addEventListener('click',()=>msg.textContent=T[lang].gsoon);
 // Quick start is a native HTML link to /3D/demo/demo.html (works without JavaScript).
 const API='personal-cabinet/api/api.php';
-const M={ka:{fmail:'ჯერ ჩაწერეთ ელ. ფოსტა, მერე დააჭირეთ „პაროლის აღდგენას“.',fsent:'თუ ეს ელ. ფოსტა რეგისტრირებულია, წერილი გამოგზავნილია — გახსენით ბმული (1 საათი). შეამოწმეთ სპამიც.',newpw:'ახალი პაროლი',setpw:'პაროლის შეცვლა',expired:'ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია — მოითხოვეთ ახალი.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
- en:{fmail:'Type your e-mail first, then press “Forgot password?”.',fsent:'If this e-mail is registered, a letter has been sent — open the link (1 hour). Check spam too.',newpw:'New password',setpw:'Change password',expired:'The link has expired or was already used — ask for a new one.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
+const M={ka:{vok:'ელ. ფოსტა დადასტურებულია.',taken2:'ეს ელ. ფოსტა უკვე სხვა ანგარიშს ეკუთვნის.',fmail:'ჯერ ჩაწერეთ ელ. ფოსტა, მერე დააჭირეთ „პაროლის აღდგენას“.',fsent:'თუ ეს ელ. ფოსტა რეგისტრირებულია, წერილი გამოგზავნილია — გახსენით ბმული (1 საათი). შეამოწმეთ სპამიც.',newpw:'ახალი პაროლი',setpw:'პაროლის შეცვლა',expired:'ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია — მოითხოვეთ ახალი.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
+ en:{vok:'E-mail confirmed.',taken2:'This e-mail belongs to another account.',fmail:'Type your e-mail first, then press “Forgot password?”.',fsent:'If this e-mail is registered, a letter has been sent — open the link (1 hour). Check spam too.',newpw:'New password',setpw:'Change password',expired:'The link has expired or was already used — ask for a new one.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
 const m=k=>(M[lang]||M.en)[k];
 let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
@@ -353,13 +353,18 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
   const btn=document.querySelector('.btn.login');btn.disabled=true;
   try{
     if(!csrf)await api('me');
-    await api(reg?'register':'login_password',{email,password:pw,remember});
+    await api(reg?'register':'login_password',{email,password:pw,remember,lang});
     if(reg&&name)try{await api('profile_save',{name})}catch(e){}
     $('#pw').value='';const me=await refreshMe();
     if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
     else if(me&&me.user){location.href=next||'workspace.html';return}
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
+// ?verify=<token> from the e-mail: confirm and go on (signed in → workspace)
+const verifyTok=(()=>{const v=new URLSearchParams(location.search).get('verify')||'';return /^[0-9a-f]{64}$/.test(v)?v:''})();
+if(verifyTok){history.replaceState(null,'',location.pathname);(async()=>{try{await api('me');await api('email_verify',{token:verifyTok});msg.textContent=m('vok');
+  const me=await refreshMe();if(me&&me.user&&!embed)setTimeout(()=>location.href='workspace.html',1500)}
+  catch(err){msg.textContent=err.status===410?m('expired'):err.status===409?m('taken2'):m('err')}})()}
 refreshMe().then(me=>{if(resetTok){showSigned(null);resetPaint();return}if(next&&me&&me.user&&!embed)location.replace(next)});
 document.querySelectorAll('.x').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
 paint();

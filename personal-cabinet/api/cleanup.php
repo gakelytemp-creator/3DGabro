@@ -24,6 +24,7 @@ foreach ($ids as $tid) {
     error_log("cabinet cleanup: thread $tid: " . $e->getMessage());
   }
 }
-q("DELETE FROM records WHERE kind IN ('login_fail','register_try','reset_try','reset_fail','reset') AND created_at < NOW(6) - INTERVAL 1 DAY");   // old counters
+q("DELETE FROM records WHERE kind IN ('login_fail','register_try','reset_try','reset_fail','verify_try') AND created_at < NOW(6) - INTERVAL 1 DAY");   // old counters
+q("DELETE FROM records WHERE kind IN ('reset','verify','newmail') AND created_at < NOW(6) - INTERVAL 3 DAY");   // e-mail links: at most 2 days valid
 q("DELETE FROM records WHERE kind='remember' AND created_at < NOW(6) - INTERVAL 31 DAY");   // expired remember-me
 echo "cleanup: $gone deleted, $kept became active again, $later left for the next run\n";

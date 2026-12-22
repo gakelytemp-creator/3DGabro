@@ -23,6 +23,7 @@ html,body{margin:0}
 body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--ink);background:#ffa41f;padding:14px;min-height:100vh;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="account.js"></script>
 </head>
 <body class="wait">
 <style>
@@ -180,7 +181,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  if(window.lastMe)showWho(window.lastMe)}
+  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint()}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -206,7 +207,7 @@ function showWho(me){window.lastMe=me;$('#who').hidden=false;$('#whoname').textC
 const toLogin=()=>location.replace('index.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search+location.hash));
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}location.href='index.html'});
 paint();resolveCountrySuggestion();
-api('me').then(me=>{if(!me.user)return toLogin();showWho(me);document.body.classList.remove('wait')}).catch(()=>{$('#content').textContent='—';document.body.classList.remove('wait')});
+api('me').then(me=>{if(!me.user)return toLogin();showWho(me);GGAccount.init({api,lang:()=>lang,me});document.body.classList.remove('wait')}).catch(()=>{$('#content').textContent='—';document.body.classList.remove('wait')});
 }
 </script>
 <style>

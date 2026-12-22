@@ -25,3 +25,11 @@ The landing page honours `?next=` only for a page file in the same folder (`name
 - The default skin is stored per user in `records` (`kind='preferences'`, actions `prefs_get` / `prefs_save`).
 - The catalog is `tools.json` for now. Stage 2: the same JSON shape comes from the `gg_tools` table managed in Admin v2; only the `CATALOG` address in `workspace.html` changes. Stage 3: "Tell me" (speechSynthesis in the site language).
 - Safety: a skin's `entry` must be an `.html` file inside this folder (no other site, no `..`); images only `name.webp|png|jpg` from `/3D/gallery/tools/`; catalog text is inserted as text, never as HTML.
+
+## Account security (e-mail accounts)
+
+- Registration sends a confirmation link (2 days). Until it is confirmed, a thin bar under the header reminds and can resend it.
+- Forgot password: e-mail → one-hour, one-use link → new password in the same sign-in panel; the same answer for unknown e-mails; 3 letters an hour per e-mail. Opening the link also confirms the e-mail.
+- Signed in, click your name (`account.js`, shared by every page made from `template.html`): change password (needs the current one), change e-mail (link to the new address; the old address is told, and told again when it changes).
+- A password change signs out every other device (sessions carry a password version; remember-me tokens are deleted) and a notice is mailed.
+- Links in letters use only the hosts in `site_hosts` (config), never the request's Host header. All tokens are stored only as sha256.
