@@ -6,7 +6,7 @@ const selfScript=document.currentScript;
 const apiUrl=selfScript?.dataset.api || new URL('./personal-cabinet/api/api.php',document.baseURI).href;
 const googleId=selfScript?.dataset.googleClientId||'';
 let account=null, csrf='', pendingSave=null, activeSpace=null, activeThread=null, activeUser=null;
-let root,host,dialog,content,status,notices,overlay,clock;
+let root,host,dialog,content,status,notices,overlay,clock,editor=null;
 const style=`
 :host{all:initial;display:inline-block;color:#eaf2f7;font:14px/1.5 system-ui,Arial,sans-serif}
 *,*:before,*:after{box-sizing:border-box}button,input,textarea{font:inherit}
@@ -55,6 +55,7 @@ function renderTop(){
  bar.append(el('span',{class:'indicator'},who));
  bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),()=>show('notifications')));
  bar.append(button('👤 კაბინეტი',()=>show(account?'home':'login')));
+ if(editor)bar.append(button('☁ შენახვა',saveCurrent));
 }
 function clear(){content.replaceChildren();status.textContent='';status.className='warn';}
 function open(){overlay.hidden=false;}
@@ -208,6 +209,9 @@ async function drawingsView(){
     el('div',{class:'bar'},button('გახსნა / ექსპორტი',async()=>{try{
       const f=await call('drawing_get',{id:d.id});
       if(f.external)throw Error('გარე საცავი: '+f.ref);
+      if(editor && typeof editor.deserialize==='function' && f.format===editor.format){
+        await editor.deserialize(f.content);close();return;
+      }
       const blob=new Blob([f.content],{type:'application/octet-stream'});
       const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=f.title+'.'+(f.format||'snark');a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }catch(e){error(e);}}),button('წაშლა',async()=>{if(!confirm('წავშალოთ ეს ნახაზი?'))return;try{await call('drawing_delete',{id:d.id});show('drawings');}catch(e){error(e);}}))));
@@ -234,5 +238,23 @@ function mount(target){
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close();});
  refresh();
 }
-window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,getUser:()=>account,isGuest:()=>!account};
+async function saveCurrent(){
+  if(!editor)return;
+  if(!account){requireAccount(()=>saveCurrent());return;}
+  try{
+    const value=await editor.serialize();
+    const content=typeof value==='string'?value:JSON.stringify(value);
+    const name=window.prompt('ნახაზის სახელი','Untitled');
+    if(name===null)return;
+    if(!name.trim())throw Error('ნახაზის სახელი აუცილებელია');
+    const r=await call('drawing_save',{title:name.trim(),format:editor.format,content});
+    if(root.getElementById('cabinet-dialog')?.hidden===false)show('drawings');
+    else window.alert('SNARK-ში შენახულია: '+r.id);
+  }catch(e){error(e);window.alert(e.message);}
+}
+function registerEditor(adapter){
+  if(!adapter || typeof adapter.serialize!=='function' || !adapter.format)throw Error('Invalid SNARK editor adapter');
+  editor=adapter;if(root)renderTop();
+}
+window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,getUser:()=>account,isGuest:()=>!account};
 })();
