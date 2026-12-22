@@ -1,29 +1,176 @@
 {
-  "note": "Stage 1 catalog of the workspace. Stage 2: the same shape comes from gg_tools through the admin (Admin v2); the workspace only changes the CATALOG address.",
-  "tools": [
-    {"id": "3d", "type": "editor", "order": 1, "default_skin": "3d-lightwave", "image": "",
-     "name": {"ka": "3D რედაქტორი", "en": "3D editor"},
-     "description": {"ka": "სამგანზომილებიანი დეტალების აგება, შეცვლა და წარმოებისთვის მომზადება.", "en": "Build, change and prepare 3D parts for manufacturing."},
-     "published": true},
-    {"id": "2d", "type": "editor", "order": 2, "default_skin": "2d-snark", "image": "",
-     "name": {"ka": "2D რედაქტორი", "en": "2D editor"},
-     "description": {"ka": "ზუსტი ბრტყელი კონტურები, ზომები და ფენები; SVG/DXF ექსპორტი ლაზერისა და EDM-ისთვის.", "en": "Exact flat contours, dimensions and layers; SVG/DXF export for laser and EDM."},
-     "published": true},
-    {"id": "3d-lightwave", "type": "skin", "editor": "3d", "entry": "Snark_relis_75.html",
-     "name": {"ka": "LightWave", "en": "LightWave"},
-     "description": {"ka": "ოთხი ხედი, ტერმინალი და ხმოვანი ასისტენტი.", "en": "Four views, terminal and voice assistant."},
-     "published": true},
-    {"id": "3d-rhino", "type": "skin", "editor": "3d", "entry": "", "soon": true,
-     "name": {"ka": "Rhino", "en": "Rhino"},
-     "description": {"ka": "მომავალი სკინი.", "en": "Coming later."},
-     "published": true},
-    {"id": "3d-freecad", "type": "skin", "editor": "3d", "entry": "", "soon": true,
-     "name": {"ka": "FreeCAD", "en": "FreeCAD"},
-     "description": {"ka": "მომავალი სკინი.", "en": "Coming later."},
-     "published": true},
-    {"id": "2d-snark", "type": "skin", "editor": "2d", "entry": "Snark-2D/Snark2D_44.html",
-     "name": {"ka": "SNARK 2D", "en": "SNARK 2D"},
-     "description": {"ka": "ფენები, ინსტრუმენტები, ჩონჩხი.", "en": "Layers, tools, skeleton."},
-     "published": true}
-  ]
+ "note": "Stage 1 catalog of the workspace. Stage 2: the same shape comes from gg_tools through the admin (Admin v2); the workspace only changes the CATALOG address.",
+ "tools": [
+  {
+   "id": "3d",
+   "type": "editor",
+   "order": 1,
+   "default_skin": "3d-lightwave",
+   "image": "",
+   "name": {
+    "ka": "3D რედაქტორი",
+    "en": "3D editor"
+   },
+   "description": {
+    "ka": "სამგანზომილებიანი დეტალების აგება, შეცვლა და წარმოებისთვის მომზადება.",
+    "en": "Build, change and prepare 3D parts for manufacturing."
+   },
+   "published": true
+  },
+  {
+   "id": "2d",
+   "type": "editor",
+   "order": 2,
+   "default_skin": "2d-snark",
+   "image": "",
+   "name": {
+    "ka": "2D რედაქტორი",
+    "en": "2D editor"
+   },
+   "description": {
+    "ka": "ზუსტი ბრტყელი კონტურები, ზომები და ფენები; SVG/DXF ექსპორტი ლაზერისა და EDM-ისთვის.",
+    "en": "Exact flat contours, dimensions and layers; SVG/DXF export for laser and EDM."
+   },
+   "published": true
+  },
+  {
+   "id": "3d-lightwave",
+   "type": "skin",
+   "editor": "3d",
+   "entry": "Snark_relis_75.html",
+   "name": {
+    "ka": "LightWave",
+    "en": "LightWave"
+   },
+   "description": {
+    "ka": "ოთხი ხედი, ტერმინალი და ხმოვანი ასისტენტი.",
+    "en": "Four views, terminal and voice assistant."
+   },
+   "published": true
+  },
+  {
+   "id": "3d-rhino",
+   "type": "skin",
+   "editor": "3d",
+   "entry": "",
+   "soon": true,
+   "name": {
+    "ka": "Rhino",
+    "en": "Rhino"
+   },
+   "description": {
+    "ka": "მომავალი სკინი.",
+    "en": "Coming later."
+   },
+   "published": true
+  },
+  {
+   "id": "3d-freecad",
+   "type": "skin",
+   "editor": "3d",
+   "entry": "",
+   "soon": true,
+   "name": {
+    "ka": "FreeCAD",
+    "en": "FreeCAD"
+   },
+   "description": {
+    "ka": "მომავალი სკინი.",
+    "en": "Coming later."
+   },
+   "published": true
+  },
+  {
+   "id": "2d-snark",
+   "type": "skin",
+   "editor": "2d",
+   "entry": "Snark-2D/Snark2D_44.html",
+   "name": {
+    "ka": "SNARK 2D",
+    "en": "SNARK 2D"
+   },
+   "description": {
+    "ka": "ფენები, ინსტრუმენტები, ჩონჩხი.",
+    "en": "Layers, tools, skeleton."
+   },
+   "published": true
+  },
+  {
+   "id": "scan",
+   "type": "editor",
+   "order": 3,
+   "default_skin": "scan-auto",
+   "image": "",
+   "name": {
+    "ka": "სკანიდან ნახაზი",
+    "en": "Scan to drawing"
+   },
+   "description": {
+    "ka": "ნამდვილი დეტალის 3D სკანიდან (OBJ, STEP) საინჟინრო ნახაზი და ზუსტი მოდელი: DXF, STEP.",
+    "en": "From a 3D scan of a real part (OBJ, STEP) to an engineering drawing and an exact model: DXF, STEP."
+   },
+   "published": true
+  },
+  {
+   "id": "demo",
+   "type": "editor",
+   "order": 4,
+   "default_skin": "demo-10",
+   "image": "",
+   "name": {
+    "ka": "დემო",
+    "en": "Demo"
+   },
+   "description": {
+    "ka": "სწრაფი გაცნობა: გახსენი და სცადე, რეგისტრაციის გარეშეც მუშაობს.",
+    "en": "A quick look: open and try, works without an account too."
+   },
+   "published": true
+  },
+  {
+   "id": "scan-auto",
+   "type": "skin",
+   "editor": "scan",
+   "entry": "scan/SnarkAuto_06.html",
+   "name": {
+    "ka": "SnarkAuto 06 — ფენებად",
+    "en": "SnarkAuto 06 — by layers"
+   },
+   "description": {
+    "ka": "სრულად ავტომატური: დეტალს ბრტყელ ფენებად კითხულობს, ხვრელებს და PCD-ს პოულობს; ჩამოსხმულისთვის STEP.",
+    "en": "Fully automatic: reads the part as flat layers, finds holes and PCD; STEP for castings."
+   },
+   "published": true
+  },
+  {
+   "id": "scan-prims",
+   "type": "skin",
+   "editor": "scan",
+   "entry": "scan/SnarkScan_09.html",
+   "name": {
+    "ka": "SnarkScan 09 — პრიმიტივებით",
+    "en": "SnarkScan 09 — by primitives"
+   },
+   "description": {
+    "ka": "პოულობს წახნაგებს, წიბოებს, ცილინდრებს და დეტალს თავიდან აგებს.",
+    "en": "Finds faces, edges and cylinders and rebuilds the part."
+   },
+   "published": true
+  },
+  {
+   "id": "demo-10",
+   "type": "skin",
+   "editor": "demo",
+   "entry": "/3D/demo/demo.html",
+   "name": {
+    "ka": "SNARK Demo 10",
+    "en": "SNARK Demo 10"
+   },
+   "description": {
+    "ka": "საიტის დემო-ვერსია.",
+    "en": "The site's demo."
+   },
+   "published": true
+  }
+ ]
 }
