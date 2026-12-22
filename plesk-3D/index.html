@@ -326,9 +326,10 @@ const m=k=>(M[lang]||M.en)[k];
 let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
   let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
-function showSigned(me){const on=!!(me&&me.user);$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
+function showSigned(me){const on=!!(me&&me.user);const q=$('#browse');if(q)q.href=on?WORKSPACE:'/3D/demo/demo.html';$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
   if(on){$('#signedas').textContent=m('as');$('#signedname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out')}}
 const embed=/[?&]embed=login/.test(location.search);
+const WORKSPACE='workspace.html';
 async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
 $('#forgot').addEventListener('click',()=>msg.textContent=m('soon'));
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}csrf='';await refreshMe()});
@@ -343,6 +344,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
     if(reg&&name)try{await api('profile_save',{name})}catch(e){}
     $('#pw').value='';const me=await refreshMe();
     if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
+    else if(me&&me.user){location.href=WORKSPACE;return}
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
 refreshMe();
