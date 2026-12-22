@@ -329,6 +329,8 @@ async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',creden
 function showSigned(me){window.lastMe=me;const on=!!(me&&me.user);$('#form').hidden=on;$('#google').hidden=on;document.querySelector('.reg').hidden=on;$('#signed').hidden=!on;
   if(on){$('#signedas').textContent=m('as');$('#signedname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out');$('#go3d').textContent=m('e3');$('#go2d').textContent=m('e2')}}
 const embed=/[?&]embed=login/.test(location.search);
+// ?next=page.html — a page of this site sent a guest here; after sign-in go back there (same folder only)
+const next=(()=>{const v=new URLSearchParams(location.search).get('next')||'';return /^[\w.-]+\.html([?#][^:]*)?$/.test(v)?v:''})();
 async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
 $('#forgot').addEventListener('click',()=>msg.textContent=m('soon'));
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}csrf='';await refreshMe()});
@@ -343,9 +345,10 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
     if(reg&&name)try{await api('profile_save',{name})}catch(e){}
     $('#pw').value='';const me=await refreshMe();
     if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
+    else if(next&&me&&me.user){location.href=next;return}
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
-refreshMe();
+refreshMe().then(me=>{if(next&&me&&me.user&&!embed)location.replace(next)});
 document.querySelectorAll('.x').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
 paint();
 resolveCountrySuggestion();
