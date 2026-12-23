@@ -373,6 +373,49 @@ case 'ai': {
   out(['candidates' => $d['candidates'] ?? []]);
 }
 
+// ---------- the phone as a remote: a QR joins the phone to this computer's channel (same account); our server only introduces them
+// (WebRTC offer/answer) and relays small messages when a direct link cannot be made ----------
+case 'remote_open': {
+  limit_or_fail('acct:' . $uid, 'remote_try', 30, 3600); hit_mark('acct:' . $uid, 'remote_try');
+  $ch = bin2hex(random_bytes(12)); $tok = bin2hex(random_bytes(16));
+  rec_add('ch:' . $ch, 'remote', null, ['uid' => $uid, 'tok' => hash('sha256', $tok), 'exp' => time() + 120, 'joined' => false,
+    'offer' => null, 'answer' => null, 'q' => ['pc' => [], 'phone' => []]]);
+  out(['channel' => $ch, 'token' => $tok, 'url' => site_base() . 'remote.html#c=' . $ch . '&t=' . $tok]);
+}
+case 'remote_join': case 'remote_put': case 'remote_get': case 'remote_close': {
+  $ch = $in['channel'] ?? '';
+  if (!is_string($ch) || !preg_match('/^[0-9a-f]{24}$/', $ch)) fail('bad channel');
+  $side = ($in['side'] ?? '') === 'phone' ? 'phone' : 'pc';
+  $res = tx(function () use ($a, $ch, $side, $uid, $in) {
+    $r = q("SELECT id, data FROM records WHERE owner_id=? AND kind='remote' LIMIT 1 FOR UPDATE", ['ch:' . $ch])->fetch();
+    $d = $r ? json_decode($r['data'], true) : null;
+    if (!$d || $d['uid'] !== $uid) return ['err' => 'no such link', 'code' => 404];
+    if ($d['exp'] < time()) return ['err' => 'link expired', 'code' => 410];
+    if ($a === 'remote_close') { q('DELETE FROM records WHERE id=?', [$r['id']]); return ['ok' => true]; }
+    if ($a === 'remote_join') {
+      if ($d['joined']) return ['err' => 'already joined', 'code' => 409];
+      if (!is_string($in['token'] ?? null) || !hash_equals($d['tok'], hash('sha256', $in['token']))) return ['err' => 'bad token', 'code' => 403];
+      $d['joined'] = true; $d['exp'] = time() + 12 * 3600; $d['tok'] = '';          // one use; the link then lives 12 hours
+      rec_set($r['id'], $d); return ['ok' => true, 'offer' => $d['offer']];
+    }
+    if ($a === 'remote_put') {
+      if ($side === 'pc' && is_string($in['offer'] ?? null) && strlen($in['offer']) < 20000) $d['offer'] = $in['offer'];
+      if ($side === 'phone' && is_string($in['answer'] ?? null) && strlen($in['answer']) < 20000) $d['answer'] = $in['answer'];
+      $to = $side === 'pc' ? 'phone' : 'pc';
+      foreach ((is_array($in['msgs'] ?? null) ? $in['msgs'] : []) as $m) {
+        $j = json_encode($m, JSON_UNESCAPED_UNICODE);
+        if ($j !== false && strlen($j) <= 1500000 && count($d['q'][$to]) < 200) $d['q'][$to][] = $m;
+      }
+      rec_set($r['id'], $d); return ['ok' => true];
+    }
+    $msgs = $d['q'][$side]; $d['q'][$side] = [];                                         // remote_get: take what waits for this side
+    if ($msgs) rec_set($r['id'], $d, false);
+    return ['joined' => $d['joined'], 'offer' => $side === 'phone' ? $d['offer'] : null, 'answer' => $side === 'pc' ? $d['answer'] : null, 'msgs' => $msgs];
+  });
+  if (isset($res['err'])) fail($res['err'], $res['code']);
+  out($res);
+}
+
 case 'login_dev': {                      // TEST servers only
   if (empty($c['dev_login'])) fail('not here', 404);
   $n = str_in($in, 'name', 40, true);

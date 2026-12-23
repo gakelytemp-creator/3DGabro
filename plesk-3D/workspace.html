@@ -22,6 +22,7 @@ body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--
 </style>
 <script src="account.js"></script>
 <script src="snark-voice.js"></script>
+<script src="snark-remote.js"></script>
 </head>
 <body class="wait">
 <style>
@@ -231,7 +232,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.SnarkVoice)SnarkVoice.repaint();if(window.renderWs)renderWs()}
+  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.SnarkVoice)SnarkVoice.repaint();if(window.SnarkRemote)SnarkRemote.repaint();if(window.renderWs)renderWs()}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -344,7 +345,7 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true})}
+  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true});SnarkRemote.mount({api,lang:()=>lang})}
 // the workspace's own part of the assistant's prompt
 function wsPrompt(){return 'You are now in the WORKSPACE (the room after sign-in): here the person chooses a tool — an editor and its skin — or opens a saved drawing, '+
   'and the menu on top has the panels Tools, My files, 3D search (being prepared), Gallery (being prepared). Help them find their way: explain what each tool is for, '+

@@ -34,7 +34,7 @@ Not code yet. The mobile side will be refined step by step; first comes the link
 - Flow: scan from several angles → SnarkScan/SnarkAuto finds the template → the assistant asks for the sizes ("this hole came out 12 — measure it, is it right?") → the person measures with a caliper and says the number → drawing → DXF/STEP → manufacturing.
 
 ## Order
-1. Phone page by QR: microphone, touch pad, on-screen buttons (vibration).
+1. ✅ (2026-12-23, tested locally) Phone page by QR: microphone, touch pad, on-screen buttons (vibration) — `remote.html`, `snark-remote.js`, API `remote_*`. WebRTC direct link with server relay fallback (both tested); in the workspace and Snark_relis_78.
 2. Pointing by gyroscope with on-screen calibration + quantized rotation; direct link (WebRTC).
 3. Projector mode (assistant on the phone, screen = drawing).
 4. Assistant answers with pictures/videos from our library.
