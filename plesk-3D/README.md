@@ -33,3 +33,7 @@ The landing page honours `?next=` only for a page file in the same folder (`name
 - Signed in, click your name (`account.js`, shared by every page made from `template.html`): change password (needs the current one), change e-mail (link to the new address; the old address is told, and told again when it changes).
 - A password change signs out every other device (sessions carry a password version; remember-me tokens are deleted) and a notice is mailed.
 - Links in letters use only the hosts in `site_hosts` (config), never the request's Host header. All tokens are stored only as sha256.
+
+## `assistant.js` — the voice assistant of the workspace
+
+The same assistant as in the 3D editor: Gemini hears (hold the microphone button, or Space when not typing), answers in the user's language and speaks with Gemini's voice (it knows Georgian). It knows the page — every tool and skin with its guide text, the open panel, the user's saved files — and can open a tool, switch the panel or open a file. The Gemini key is never in a file: it is kept only in the browser (`snark00.geminiKey`, shared with the 3D editor on the same site; `KEY <key>` works as in the editor). With a key, the speaker buttons also speak with Gemini's voice; without one they use the browser's voice.
