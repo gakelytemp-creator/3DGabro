@@ -15,10 +15,10 @@
 - Voice assistant in the workspace (Gemini; key only in the browser); speaker buttons.
 
 ## In progress
-- Google sign-in: code done and tested locally (Google mocked); a Google address that Google confirmed opens the e-mail account with the same address. Needs: a Client ID from Google Cloud → `google_client_id` in both config.php files.
+- Google sign-in: works on the live site for the test user (Google Cloud project "Googuly 3D", Web client). To open it to everyone: privacy page (plesk-3D/privacy.html) → Branding (home page, privacy link, authorised domain) → Audience → Publish app. Then delete the unused client secret.
 
 ## Next, in this order
-1. Google sign-in on the live site (Client ID).
+1. Publish the Google sign-in for everyone.
 2. Check the "tested locally" items on the live address.
 3. Cron for personal-cabinet/api/cleanup.php (once a day).
 
