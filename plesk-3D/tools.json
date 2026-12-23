@@ -52,6 +52,7 @@
    "type": "skin",
    "editor": "3d",
    "entry": "Snark_relis_78.html",
+   "image": "skin-3d-lightwave.png",
    "name": {
     "ka": "LightWave",
     "en": "LightWave"
@@ -111,6 +112,7 @@
    "type": "skin",
    "editor": "2d",
    "entry": "Snark-2D/Snark2D_44.html",
+   "image": "skin-2d-lightwave.png",
    "name": {
     "ka": "SNARK 2D",
     "en": "SNARK 2D"

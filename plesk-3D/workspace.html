@@ -325,7 +325,7 @@ function renderWs(){renderTabs();
     const d=defSkin(ed),v=skinsOf(ed).find(t=>t.id===view[ed.id])||d,vlive=!!(v&&!v.soon&&safeEntry(v.entry));
     const img=v&&safeImg(v.image)?v.image:(safeImg(ed.image)?ed.image:''),pic=E('div',{class:'pic'+(v&&!vlive?' grey':'')});
     if(img)pic.append(E('img',{src:'/3D/gallery/tools/'+img,alt:''}));else pic.innerHTML=ICON[ed.id]||ICON['3d'];
-    if(v)pic.append(E('span',{class:'cap',text:tr(v.name)}));
+    if(v&&!img)pic.append(E('span',{class:'cap',text:tr(v.name)}));
     const card=E('section',{class:'card'},pic,E('h3',{},E('span',{text:tr(ed.name)}),sayBtn(()=>tr(ed.guide)||tr(ed.name)+'. '+tr(ed.description))),E('p',{text:tr(ed.description)}));
     if(v)card.append(E('div',{class:'skin'},w('skin')+' ',E('b',{text:tr(v.name)})));
     const row=E('div',{class:'row'});
