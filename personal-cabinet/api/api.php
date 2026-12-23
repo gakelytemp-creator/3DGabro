@@ -346,6 +346,30 @@ case 'email_change': {
   out(['ok' => true]);
 }
 
+// ---------- the assistant through the site: the Gemini key stays in config.php, never in the browser ----------
+case 'ai': {
+  $key = $c['gemini_key'] ?? '';
+  if ($key === '') fail('assistant not configured', 503);
+  $allowed = $c['ai_models'] ?? ['gemini-flash-latest', 'gemini-3.8-flash-lite-tts'];
+  $model = (string) ($in['model'] ?? '');
+  if (!in_array($model, $allowed, true)) fail('model not allowed');
+  $p = $in['payload'] ?? null;
+  if (!is_array($p) || !isset($p['contents']) || !is_array($p['contents'])) fail('bad payload');
+  limit_or_fail('acct:' . $uid, 'ai_use', (int) ($c['ai_daily_limit'] ?? 300), 86400);   // per person per day
+  hit_mark('acct:' . $uid, 'ai_use');
+  $body = array_intersect_key($p, array_flip(['contents', 'system_instruction', 'generationConfig']));
+  if (!empty($p['tools'])) $body['tools'] = [['google_search' => new stdClass]];   // the only tool allowed
+  $json = json_encode($body, JSON_UNESCAPED_UNICODE);
+  if ($json === false || strlen($json) > 6 * 1024 * 1024) fail('request too large', 413);
+  $ch = curl_init(($c['gemini_base'] ?? 'https://generativelanguage.googleapis.com/v1beta/models/') . rawurlencode($model) . ':generateContent');   // gemini_base: only for tests
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_TIMEOUT => 60,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $key]]);
+  $raw = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  $d = json_decode((string) $raw, true);
+  if ($code !== 200 || !is_array($d)) fail((is_array($d) && isset($d['error']['message'])) ? 'Gemini: ' . $d['error']['message'] : 'assistant unavailable', 502);
+  out(['candidates' => $d['candidates'] ?? []]);
+}
+
 case 'login_dev': {                      // TEST servers only
   if (empty($c['dev_login'])) fail('not here', 404);
   $n = str_in($in, 'name', 40, true);

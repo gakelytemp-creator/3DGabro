@@ -18,6 +18,9 @@
 - Google Cloud project "Googuly 3D", Web client; published (In production); privacy page googuly.online/3D/privacy.html.
 - Tested on the live site with two different Google accounts.
 
+## Assistant for everyone (2026-12-23, waiting for the site key)
+- Without an own key, the workspace assistant and the 3D editor (Snark_relis_76) ask Gemini through the site: api.php `ai`, key `gemini_key` only in config.php on the server, signed-in users only, `ai_daily_limit` requests per person per day (default 300), only the configured models, only the Google-search tool. An own key (🔑 / KEY …;) still works and goes direct.
+
 ## Next, in this order
 1. Check the "tested locally" items on the live address.
 2. Cron for personal-cabinet/api/cleanup.php (once a day).

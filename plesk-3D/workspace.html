@@ -345,7 +345,7 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  GGAssistant.init({lang:()=>lang,where:$('#content'),context:wsContext,act:wsAct})}
+  GGAssistant.init({lang:()=>lang,api,where:$('#content'),context:wsContext,act:wsAct})}
 // what the assistant knows about this page, and what it may do on it
 function wsContext(){
   const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being prepared), gallery (being prepared). Open panel now: '+cur+'.');
