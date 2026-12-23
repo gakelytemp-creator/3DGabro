@@ -1,9 +1,9 @@
 # Sign-in and workspace — status (one list, kept current)
 
 ## ⏳ Waiting to be uploaded (collected; one zip when Gakely says)
-Last upload: frame-3D.zip (2026-12-23, with schema_frame.sql). Changed since then:
-- `workspace.html` — a click on a card's picture opens the editor.
-- `snark-voice.js` — two speaker buttons pressed one after another: only the last one speaks.
+Last upload: fix-speaker-picture.zip (2026-12-23: picture opens the editor; only the last speaker speaks). Changed since then:
+- Flags (`flags/*.svg`, flag-icons MIT): the language button shows the flag and a short mark (GE, EN, UA…); the list shows flag + name. `site.js`, `index.html`.
+- Russian added (last in the list); slogans of all languages now say "Engineer in the cloud". Site texts are still only ka/en — the dictionaries come next.
 
 Earlier (now uploaded with frame-3D.zip):
 - `snark-voice.js` — the phone remote now lives inside it (every page with the assistant gets 📱); the link survives a page change (same tab: the next page takes the phone over).
