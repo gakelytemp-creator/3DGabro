@@ -21,7 +21,7 @@ body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="account.js"></script>
-<script src="assistant.js"></script>
+<script src="snark-voice.js"></script>
 </head>
 <body class="wait">
 <style>
@@ -142,7 +142,6 @@ body.night .say,body.night .file,body.night .soonp{background:#0f1726;border-col
 /* workspace: editor cards in the landing style */
 .ws h2{margin:0 0 18px;font-size:clamp(22px,1.9vw,30px);line-height:1.25;font-weight:800;color:#1b2230}
 .ws>*{max-width:1240px;margin-left:auto;margin-right:auto}   /* the content in the middle of the page */
-.ws>.gas{max-width:none;margin:24px -24px -24px}   /* the assistant bar stays the full width */
 .cards{align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,400px));justify-content:center;gap:18px}
 .card{display:flex;flex-direction:column;gap:12px;padding:18px;background:linear-gradient(#f7f9fb,#e9eef3);border:1px solid #c9d0da;box-shadow:0 6px 18px rgba(0,0,0,.14)}
 .card .pic{height:170px;display:grid;place-items:center;background:#e2e8f0;border:1px solid #c9d0da;overflow:hidden}
@@ -232,7 +231,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.GGAssistant)GGAssistant.repaint();if(window.renderWs)renderWs()}
+  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.SnarkVoice)SnarkVoice.repaint();if(window.renderWs)renderWs()}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -282,10 +281,10 @@ let speaking=null;
 function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=E('div',{class:'toast',role:'status',text:t});document.body.append(e);setTimeout(()=>e.remove(),4000)}
 function voiceFor(l){const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang.replace('_','-').toLowerCase()===(LOC[l]||l).toLowerCase())||vs.find(v=>v.lang.toLowerCase().startsWith(l))}
 function say(text,btn){
-  if(window.GGAssistant&&GGAssistant.hasKey()){
-    if(btn.classList.contains('on')){GGAssistant.hush();btn.classList.remove('on');return}
+  if(window.SnarkVoice&&SnarkVoice.hasKey()){
+    if(btn.classList.contains('on')){SnarkVoice.hush();btn.classList.remove('on');return}
     document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
-    GGAssistant.speak(text,()=>btn.classList.remove('on'));return}
+    SnarkVoice.speak(text,()=>btn.classList.remove('on'));return}
   if(!('speechSynthesis' in window))return;
   if(speaking===btn){speechSynthesis.cancel();return}
   speechSynthesis.cancel();
@@ -294,7 +293,7 @@ function say(text,btn){
   const off=()=>{if(speaking===btn)speaking=null;btn.classList.remove('on')};u.onend=off;u.onerror=off;
   document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));speaking=btn;btn.classList.add('on');speechSynthesis.speak(u)}
 if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener?.('voiceschanged',()=>{})}
-function sayBtn(getText){if(!('speechSynthesis' in window)&&!window.GGAssistant)return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
+function sayBtn(getText){if(!('speechSynthesis' in window)&&!window.SnarkVoice)return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
   b.addEventListener('click',e=>{e.stopPropagation();say(getText(),b)});return b}
 // ---- menu of panels ----
 const PANELS=['tools','files','search','gallery'];
@@ -345,7 +344,11 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  GGAssistant.init({lang:()=>lang,api,where:$('#content'),context:wsContext,act:wsAct})}
+  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,act:a=>a.action&&wsAct(a.action)})}
+// the workspace's own part of the assistant's prompt
+function wsPrompt(){return 'This page is the WORKSPACE: the person chooses a tool (editor) and a skin, or opens a saved drawing. '+
+  'Explain what each tool is for when asked, and open things for them. Your extra JSON field: "action": null, or {"do":"open","id":"<tool or skin id>"}, '+
+  'or {"do":"panel","id":"tools|files|search|gallery"}, or {"do":"file","id":<drawing id>}. Use an action only when the person asks to open or show something.'}
 // what the assistant knows about this page, and what it may do on it
 function wsContext(){
   const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being prepared), gallery (being prepared). Open panel now: '+cur+'.');
