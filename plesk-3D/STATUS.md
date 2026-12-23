@@ -8,6 +8,8 @@
 - Forgot password: the letter arrives (Inbox), the link sets a new password, then the workspace opens.
 - Workspace: cards, skins with default radio, menu (Tools · My files · 3D search · Gallery).
 
+## Checked on the live site 2026-12-23: account window, cloud save from the 2D editor, assistant through the site key (3D editor runs commands)
+
 ## Done, tested locally, waiting for a check on the hosting
 - E-mail confirmation letter after registration; the reminder bar; resend.
 - Account window (click your name): change password (other devices signed out, notice by e-mail), change e-mail (link to the new address, old address told).
@@ -22,8 +24,8 @@
 - Without an own key, the workspace assistant and the 3D editor (Snark_relis_76) ask Gemini through the site: api.php `ai`, key `gemini_key` only in config.php on the server, signed-in users only, `ai_daily_limit` requests per person per day (default 300), only the configured models, only the Google-search tool. An own key (🔑 / KEY …;) still works and goes direct.
 
 ## Next, in this order
-1. Check the "tested locally" items on the live address.
-2. Cron for personal-cabinet/api/cleanup.php (once a day).
+1. Cron for personal-cabinet/api/cleanup.php (once a day).
 
 ## Later (not part of sign-in)
+- My files: a viewer / pictures of the drawings.
 - 3D search and Gallery content; card pictures; admin catalog (gg_tools, GPT).
