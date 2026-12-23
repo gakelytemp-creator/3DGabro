@@ -12,12 +12,19 @@ return [
   'dev_login' => false,
 
   'secure_cookie' => true,          // https only
-  'start_balance' => '200.000000',  // given once, at the first login
+  'start_balance' => '2.000000',    // the gift, given once at the first login (the admin page can change it)
+  'low_balance' => '1.000000',      // at or below this the money in the top bar turns orange
   'platform_account' => '__snark_platform__',
+  // who may open admin.html: e-mail addresses (a confirmed e-mail account, or the address Google confirmed) or account ids
+  'admins' => ['you@example.com'],
+  // the assistant's estimated cost on the admin page: USD per 1 million tokens (check Google's current price)
+  'ai_cost_per_mtok' => ['in' => '0.10', 'out' => '0.40'],
 
-  // server-side prices of paid operations, USD units (the browser never sends a price)
+  // server-side prices of paid operations, USD (the browser never sends a price). The admin page can change them.
+  // short form: 'op' => '0.05'; full form with the breakdown the user sees when pressing the price:
   'prices' => [
-    'demo_op' => '7.000000',
+    'demo_op' => ['usd' => '0.05', 'name' => ['ka' => 'საცდელი ოპერაცია', 'en' => 'Test operation'],
+                  'parts' => [['ka' => 'ასისტენტი (Gemini)', 'en' => 'Assistant (Gemini)', 'usd' => '0.03'], ['ka' => 'სერვერი', 'en' => 'Server', 'usd' => '0.02']]],
   ],
 
   'max_text' => 8000,               // one message, characters

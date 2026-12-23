@@ -8,6 +8,11 @@
 
 The gallery is read from `/3D/gallery/`, so the same file also works from a test folder (e.g. `/3D/cabinet-test/index.html`).
 
+## `site.js` — the site frame (FRAME.md)
+One file draws the top bar, the top menu, the account menu, the money in the bar and the small dialogs on every page.
+A page writes only `<main id="content" class="page">` and calls `GGSite.start({need:'user'|'any', tabs, tab, onTab, onLang})`.
+Pages on it: template, workspace, account, admin, privacy. Money: `GGSite.priceTag(op)` shows the server's price (press → what it is made of); `GGSite.pay(op)` after the work is done.
+
 ## `template.html` — the empty page of this system
 
 Start every new page of the site from a copy of `template.html`, so nothing is built from zero and every page looks the same:
@@ -30,7 +35,7 @@ The landing page honours `?next=` only for a page file in the same folder (`name
 
 - Registration sends a confirmation link (2 days). Until it is confirmed, a thin bar under the header reminds and can resend it.
 - Forgot password: e-mail → one-hour, one-use link → new password in the same sign-in panel; the same answer for unknown e-mails; 3 letters an hour per e-mail. Opening the link also confirms the e-mail.
-- Signed in, click your name (`account.js`, shared by every page made from `template.html`): change password (needs the current one), change e-mail (link to the new address; the old address is told, and told again when it changes).
+- Signed in, the round sign → Security (`account.html#security`, on the frame): change password (needs the current one), change e-mail (link to the new address; the old address is told, and told again when it changes). Google-only accounts see no password forms.
 - A password change signs out every other device (sessions carry a password version; remember-me tokens are deleted) and a notice is mailed.
 - Links in letters use only the hosts in `site_hosts` (config), never the request's Host header. All tokens are stored only as sha256.
 

@@ -98,7 +98,7 @@
     if (!text || (tok && tok.dead)) return;
     if (voiceOut) { voiceOut(text); return; }
     try {
-      const { c } = await gemini([{ parts: [{ text }] }], { generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }, ls(TTSN, 'gemini-3.8-flash-lite-tts'));
+      const { c } = await gemini([{ parts: [{ text }] }], { generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls('gas-voice', 'Kore') } } } } }, ls(TTSN, 'gemini-3.8-flash-lite-tts'));
       const part = c && c.content && c.content.parts && c.content.parts.find(x => x.inlineData || x.inline_data); if (!part) throw Error('no audio');
       const inl = part.inlineData || part.inline_data, bin = atob(inl.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const rate = +((/rate=(\d+)/.exec(inl.mimeType || inl.mime_type || '') || [])[1] || 24000);
@@ -160,7 +160,7 @@
         { role: 'model', parts: [{ text: JSON.stringify({ reply: a.reply, commands: a.commands }) }] });
       if (a.steps.length) { ui().state(null); await runSteps(a.steps, voice ? a.reply : ''); return; }
       const bad = runCmds(a.commands); if (bad) ui().note(t('failed') + bad, 'er');
-      if (voice || o.speakTyped) await speak(bad ? t('notdone') + bad.replace(/^[^:]*:\s*/, '') : a.reply);
+      if (voice || (ls('gas-typed', '') === 'on' ? true : ls('gas-typed', '') === 'off' ? false : o.speakTyped)) await speak(bad ? t('notdone') + bad.replace(/^[^:]*:\s*/, '') : a.reply);
     } catch (e) { h.reply(why(e), 'er'); }
     if (!V.rec && !TEACH.tok) ui().state(null);
   }
@@ -256,7 +256,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
   window.SnarkVoice = {
     init(opts) { o = opts || {}; if (o.where && !$('gasMic')) build(o.where);
       /* the phone remote comes with the assistant on every page (the phone's own page does not show it) */
-      if (!o.onVoice && o.remote !== false) { const go = () => window.SnarkRemote && SnarkRemote.mount({ api: o.api || ((a, b) => window.SNARKCabinet.call(a, b)), lang: o.lang, place: o.remotePlace });
+      if (!o.onVoice && o.remote !== false) { const go = () => window.SnarkRemote && SnarkRemote.mount({ api: o.api || ((a, b) => window.SNARKCabinet.call(a, b)), lang: o.lang, place: o.remotePlace, button: o.remoteButton });
         document.body ? go() : addEventListener('DOMContentLoaded', go, { once: true }); } },
     askVoice: w => ask(null, w, []), voiceOut: f => { voiceOut = f || null; },
     repaint: paint, ask: (text) => ask(text), hold, release, open, speak, hush, plain, key,
@@ -279,9 +279,11 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
 (function () {
   const T = {
     ka: { btn: '📱 ტელეფონი', title: 'ტელეფონი — პულტი', scan: 'ტელეფონის კამერით დაასკანერე ეს კოდი (2 წუთი). ტელეფონზე იმავე ანგარიშით უნდა იყო შესული.',
-      wait: 'ველოდები ტელეფონს…', on: '📱 ტელეფონი მიერთებულია', direct: 'პირდაპირ', relay: 'სერვერით', off: 'გათიშვა', expired: 'კოდს ვადა გაუვიდა — დახურე და თავიდან სცადე.', close: 'დახურვა', err: 'ვერ მოხერხდა: ' },
+      wait: 'ველოდები ტელეფონს…', on: '📱 ტელეფონი მიერთებულია', direct: 'პირდაპირ', relay: 'სერვერით', off: 'გათიშვა', expired: 'კოდს ვადა გაუვიდა — დახურე და თავიდან სცადე.', close: 'დახურვა', err: 'ვერ მოხერხდა: ',
+      intro: 'ტელეფონი ამ გვერდის პულტი ხდება: კურსორი, დაჭერა და ხმა. გვერდიდან გვერდზე გადასვლისას კავშირი რჩება.', show: 'QR კოდის ჩვენება' },
     en: { btn: '📱 Phone', title: 'Phone — remote', scan: 'Scan this code with the phone camera (2 minutes). Be signed in on the phone with the same account.',
-      wait: 'Waiting for the phone…', on: '📱 Phone connected', direct: 'direct', relay: 'via server', off: 'Disconnect', expired: 'The code expired — close and try again.', close: 'Close', err: 'Failed: ' }
+      wait: 'Waiting for the phone…', on: '📱 Phone connected', direct: 'direct', relay: 'via server', off: 'Disconnect', expired: 'The code expired — close and try again.', close: 'Close', err: 'Failed: ',
+      intro: 'The phone becomes the remote of this page: cursor, clicks and voice. The link stays when you go to another page.', show: 'Show the QR code' }
   };
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -325,11 +327,16 @@ body.night .srm-btn{background:#0f1726;border-color:#33445e;color:#8fc1ff}body.n
 .srm h3{margin:0;color:#0b4fae;font-size:20px}.srm .qr{background:#fff;padding:12px;line-height:0}.srm .qr img,.srm .qr canvas{width:240px;height:240px;image-rendering:pixelated}
 .srm button{padding:8px 16px;border:1px solid #c9d0da;background:#fff;cursor:pointer;font:600 14px 'Noto Sans Georgian',sans-serif;border-radius:7px!important}
 body.night .srm{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}body.night .srm h3{color:#8fc1ff}
+.srm.srm-in{width:auto;max-width:520px;margin:0 auto;box-shadow:none;border:1px solid #c9d0da;border-radius:12px!important}
+.srm .srm-go{padding:12px 22px;border:0;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);font-size:16px}
+body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){background:#0f1726;color:#e6edf8;border-color:#33445e}
 .srm-cur{position:fixed;z-index:110;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%!important;border:3px solid #f28c1b;background:rgba(242,140,27,.25);pointer-events:none;box-shadow:0 0 0 2px #fff}
 .srm-cur.dn{background:#f28c1b}`;
   const E = (tag, a = {}, ...k) => { const e = document.createElement(tag); for (const x in a) { if (x === 'text') e.textContent = a[x]; else if (x.startsWith('on')) e.addEventListener(x.slice(2), a[x]); else e.setAttribute(x, a[x]); } e.append(...k); return e; };
   const qrLib = () => window.qrcode ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
-  function btnPaint() { const b = document.getElementById('srmBtn'); if (!b) return; const on = !!(link && link.joined); b.classList.toggle('on', on); b.textContent = on ? t('on') + ' · ' + (link.mode === 'direct' ? t('direct') : t('relay')) : t('btn'); }
+  let panelEl = null; const listeners = [];
+  function btnPaint() { listeners.forEach(f => { try { f(); } catch (e) {} }); if (panelEl && panelEl.isConnected && !panelEl.querySelector('.qr img')) panelPaint();
+    const b = document.getElementById('srmBtn'); if (!b) return; const on = !!(link && link.joined); b.classList.toggle('on', on); b.textContent = on ? t('on') + ' · ' + (link.mode === 'direct' ? t('direct') : t('relay')) : t('btn'); }
   function cursor(show) { if (show && !cur) { cur = E('div', { class: 'srm-cur' }); document.body.append(cur); cx = innerWidth / 2; cy = innerHeight / 2; place(); } if (!show && cur) { cur.remove(); cur = null; } }
   function place() { cx = Math.max(0, Math.min(innerWidth - 1, cx)); cy = Math.max(0, Math.min(innerHeight - 1, cy)); cur.style.left = cx + 'px'; cur.style.top = cy + 'px'; }
   function fire(type, button, extra) {   /* a real-looking mouse event at the cursor, on what lies under it */
@@ -355,14 +362,26 @@ body.night .srm{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}body.n
   function hideBar(h) { document.querySelectorAll('.gas').forEach(b => { b.style.display = h ? 'none' : ''; }); }
   function stop() { try { sessionStorage.removeItem('srm-ch'); } catch (e) {} if (link) { try { link.send({ t: 'bye' }); } catch (e) {} const L = link; link = null; setTimeout(() => L.close(), 300); if (L.channel) o.api('remote_close', { channel: L.channel }).catch(() => {}); }
     cursor(false); hideBar(false); window.SnarkVoice && SnarkVoice.voiceOut(null); closeBox(); btnPaint(); }
-  function closeBox() { document.querySelectorAll('.srm-back').forEach(b => b.remove()); }
-  async function openBox() {
+  function closeBox() { document.querySelectorAll('.srm-back').forEach(b => b.remove()); if (panelEl && panelEl.isConnected) panelPaint(); }
+  /* the menu panel "Remote": the same QR, inside the page instead of a window */
+  function panelPaint() {
+    if (!panelEl) return; panelEl.textContent = '';
+    if (link && link.joined) {
+      panelEl.append(E('div', { class: 'srm srm-in' }, E('h3', { text: t('on') }), E('div', { text: link.mode === 'direct' ? t('direct') : t('relay') }),
+        E('button', { type: 'button', text: t('off'), onclick: () => stop() })));
+    } else panelEl.append(E('div', { class: 'srm srm-in' }, E('h3', { text: t('title') }), E('div', { text: t('intro') }),
+      E('button', { type: 'button', class: 'srm-go', text: t('show'), onclick: () => openBox(panelEl) })));
+  }
+  function panel(el) { panelEl = el; if (!document.getElementById('srm-css')) document.head.append(E('style', { id: 'srm-css' }, css)); panelPaint(); }
+  async function openBox(target) {
     if (link && link.joined) { stop(); return; }
     if (link) { link.close(); link = null; }
+    const inPanel = !!(target && target.nodeType === 1);
     const qr = E('div', { class: 'qr' }), st = E('div', { text: t('wait') });
-    const box = E('div', { class: 'srm', role: 'dialog', 'aria-modal': 'true' }, E('h3', { text: t('title') }), qr, E('div', { text: t('scan') }), st,
+    const box = E('div', { class: 'srm' + (inPanel ? ' srm-in' : ''), role: inPanel ? 'region' : 'dialog', 'aria-modal': inPanel ? null : 'true' }, E('h3', { text: t('title') }), qr, E('div', { text: t('scan') }), st,
       E('button', { type: 'button', text: t('close'), onclick: () => { stop(); } }));
-    document.body.append(E('div', { class: 'srm-back', onclick: e => { if (e.target.classList.contains('srm-back')) stop(); } }, box));
+    if (inPanel) { target.textContent = ''; target.append(box); }
+    else document.body.append(E('div', { class: 'srm-back', onclick: e => { if (e.target.classList.contains('srm-back')) stop(); } }, box));
     try {
       const r = await o.api('remote_open', {});
       const L = link = Link(o.api, r.channel, 'pc', onMsg); L.channel = r.channel;
@@ -392,7 +411,9 @@ body.night .srm{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}body.n
     o = Object.assign({}, o, opts || {});
     if (!document.getElementById('srm-css')) document.head.append(E('style', { id: 'srm-css' }, css));
     const ex = document.getElementById('srmBtn');
-    if (ex) { if (o.place) ex.setAttribute('style', o.place); } else document.body.append(E('button', { type: 'button', id: 'srmBtn', class: 'srm-btn', style: o.place || '', onclick: openBox }));
+    if (o.button === false) { if (ex) ex.remove(); }   /* the site frame has its own phone button in the top bar */
+    else if (ex) { if (o.place) ex.setAttribute('style', o.place); } else document.body.append(E('button', { type: 'button', id: 'srmBtn', class: 'srm-btn', style: o.place || '', onclick: () => openBox() }));
+    if (mount.done) return; mount.done = true;
     btnPaint();
     addEventListener('beforeunload', () => { if (link && link.joined) { link.send({ t: 'away' }); o.api('remote_put', { channel: link.channel, side: 'pc', msgs: [{ t: 'away' }] }).catch(() => {}); } });   /* another page of the site comes: the phone waits */
     let ch = null; try { ch = sessionStorage.getItem('srm-ch'); } catch (e) {}
@@ -420,5 +441,5 @@ body.night .srm{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}body.n
     L.send({ t: 'hello' }); L.poll();
     return L;
   }
-  window.SnarkRemote = { mount, join, repaint: btnPaint, stop };
+  window.SnarkRemote = { mount, join, repaint: btnPaint, stop, panel, open: () => openBox(), state: () => ({ joined: !!(link && link.joined), mode: link ? link.mode : '' }), onChange: f => listeners.push(f) };
 })();

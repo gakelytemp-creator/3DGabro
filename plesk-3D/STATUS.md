@@ -7,6 +7,13 @@ Last upload: phone-remote.zip (2026-12-23). Changed since then:
 - `remote.html` — loads only snark-voice.js; shows "the computer is opening another page…".
 - `workspace.html` — no separate remote script.
 - `personal-cabinet/api/api.php` — a new offer from the computer clears the old answer.
+- **The site frame (FRAME.md), 2026-12-23:** `site.js` (new: top bar, top menu with Remote, account menu, money in the bar, feedback, price breakdown),
+  `account.html` (new: profile · security · wallet · my data · assistant), `admin.html` (new), `template.html`, `workspace.html`, `privacy.html` (on the frame; privacy text updated),
+  `snark-voice.js` (remote panel inside the page, assistant voice/typed settings), `account.js` removed (moved into site.js/account.html),
+  `gallery/tools/*.png` + `tools.json` (skin pictures and names), `personal-cabinet/api/api.php` + `cleanup.php` + `config.example.php`,
+  **`personal-cabinet/schema_frame.sql` — run once in phpMyAdmin BEFORE the files** (money history, activity, daily counters). Live `config.php` gets one line: `'admins' => ['…']`.
+  Tested locally: guest/user bars, menus, day/night/auto, languages, wallet history and price breakdown, payment flash, 60 parallel payments (balance = sum of the history),
+  feedback → admin, admin stats/users/adjust/settings, my-data download, account delete, Google link by account number (survives an e-mail change), phone joins from the Remote panel and stays linked on the account page.
 
 ## Live since 2026-12-23: googuly.online/3D/ (sign-in confirmed there)
 
