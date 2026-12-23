@@ -284,7 +284,7 @@ function say(text,btn){
   if(window.SnarkVoice&&SnarkVoice.hasKey()){
     if(btn.classList.contains('on')){SnarkVoice.hush();btn.classList.remove('on');return}
     document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
-    SnarkVoice.speak(text,()=>btn.classList.remove('on'));return}
+    SnarkVoice.speak(text).then(()=>btn.classList.remove('on'));return}
   if(!('speechSynthesis' in window))return;
   if(speaking===btn){speechSynthesis.cancel();return}
   speechSynthesis.cancel();
@@ -344,11 +344,19 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,act:a=>a.action&&wsAct(a.action)})}
+  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true})}
 // the workspace's own part of the assistant's prompt
-function wsPrompt(){return 'This page is the WORKSPACE: the person chooses a tool (editor) and a skin, or opens a saved drawing. '+
-  'Explain what each tool is for when asked, and open things for them. Your extra JSON field: "action": null, or {"do":"open","id":"<tool or skin id>"}, '+
-  'or {"do":"panel","id":"tools|files|search|gallery"}, or {"do":"file","id":<drawing id>}. Use an action only when the person asks to open or show something.'}
+function wsPrompt(){return 'You are now in the WORKSPACE (the room after sign-in): here the person chooses a tool — an editor and its skin — or opens a saved drawing, '+
+  'and the menu on top has the panels Tools, My files, 3D search (being prepared), Gallery (being prepared). Help them find their way: explain what each tool is for, '+
+  'compare the skins, and open what they ask for. Each card has a speaker button that reads its explanation, Open → (the default skin) and Skins (radio = default skin).\n'+
+  'Commands of this page (one per item of "commands"):\n- OPEN <tool or skin id> — opens it (an editor opens in its default skin)\n- PANEL tools|files|search|gallery — shows that panel\n- FILE <drawing id> — opens a saved drawing in its editor\n'+
+  'Example — "show me how to open my drawing": steps [{"say":"Your drawings are under My files.","cmd":"PANEL files"},{"say":"Here is the drawing; Open loads it into its editor.","cmd":""}].'}
+// one command of this page
+function wsExec(c){const m=/^(OPEN|PANEL|FILE)\s+(\S+)$/i.exec(c.trim());if(!m)return {text:'?',kind:'er'};
+  const k=m[1].toUpperCase(),id=m[2];
+  if(k==='PANEL'){if(!PANELS.includes(id.toLowerCase()))return {text:'no panel',kind:'er'};go(id.toLowerCase());return {text:'ok',kind:'ok'}}
+  if(k==='OPEN'){const t=tools.find(x=>x.id===id);if(!t)return {text:'no tool',kind:'er'};wsAct({do:'open',id});return {text:'ok',kind:'ok'}}
+  const f=(files||[]).find(x=>String(x.id)===id);if(!f)return {text:'no file',kind:'er'};wsAct({do:'file',id});return {text:'ok',kind:'ok'}}
 // what the assistant knows about this page, and what it may do on it
 function wsContext(){
   const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being prepared), gallery (being prepared). Open panel now: '+cur+'.');
