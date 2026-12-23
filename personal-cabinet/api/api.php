@@ -181,24 +181,38 @@ switch ($a) {
 
 // ---------- identity ----------
 case 'me':
-  if (!$uid) out(['user' => null, 'csrf' => $_SESSION['csrf']]);
+  if (!$uid) out(['user' => null, 'csrf' => $_SESSION['csrf'], 'google_client_id' => $c['google_client_id'] ?? '']);
   $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
   $n = 0; foreach (q("SELECT data FROM records WHERE owner_id=? AND kind='notification'", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $d) if (empty(json_decode($d, true)['read'])) $n++;
   $acc = email_of($uid);
   out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => profile_of($uid), 'balance' => $b, 'unread' => (int) $n,
-       'email' => $acc, 'email_verified' => $acc === null ? null : email_ok($uid, $acc)]);
+       'email' => $acc, 'email_verified' => $acc === null ? null : email_ok($uid, $acc), 'google_client_id' => $c['google_client_id'] ?? '']);
 
 case 'login_google': {
+  if (empty($c['google_client_id'])) fail('Google sign-in is not configured', 503);
+  $ip = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+  limit_or_fail($ip, 'login_fail', 30, 900);
   $tok = str_in($in, 'id_token', 4096, true);
-  $ch = curl_init('https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($tok));
+  $ch = curl_init(($c['google_tokeninfo'] ?? 'https://oauth2.googleapis.com/tokeninfo') . '?id_token=' . urlencode($tok));
   curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
   $g = json_decode((string) curl_exec($ch), true);
   curl_close($ch);
   if (!is_array($g) || ($g['aud'] ?? '') !== $c['google_client_id']
       || !in_array($g['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)
-      || (int) ($g['exp'] ?? 0) < time() || empty($g['sub'])) fail('Google sign-in not confirmed', 401);
-  login_as('g:' . $g['sub']);           // 'g:' prefix: can never equal the platform account
-  out(['user' => $_SESSION['uid'], 'csrf' => $_SESSION['csrf']]);
+      || (int) ($g['exp'] ?? 0) < time() || empty($g['sub'])) { hit_mark($ip, 'login_fail'); fail('Google sign-in not confirmed', 401); }
+  // the same person, the same account: a Google address that Google itself confirmed opens the e-mail account with that address
+  $email = mb_strtolower((string) ($g['email'] ?? ''), 'UTF-8');
+  $verified = ($g['email_verified'] ?? '') === true || ($g['email_verified'] ?? '') === 'true';
+  $acc = ($verified && $email !== '') ? q('SELECT id FROM login_accounts WHERE email=?', [$email])->fetchColumn() : false;
+  $u = $acc ?: 'g:' . $g['sub'];           // 'g:' prefix: can never equal the platform account
+  login_as($u);
+  if ($acc) email_mark_ok($u, $email);
+  if (!q("SELECT 1 FROM records WHERE owner_id=? AND kind='profile' LIMIT 1", [$u])->fetchColumn()) {
+    $nm = trim((string) ($g['given_name'] ?? $g['name'] ?? ''));
+    if ($nm !== '') rec_add($u, 'profile', null, array_filter(['name' => mb_substr($nm, 0, 80), 'surname' => mb_substr(trim((string) ($g['family_name'] ?? '')), 0, 80)]));
+  }
+  if (!empty($in['remember'])) remember_set($u);
+  out(['user' => $u, 'csrf' => $_SESSION['csrf']]);
 }
 
 
