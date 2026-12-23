@@ -216,16 +216,16 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
       const v = micro(me.balance), low = micro(me.low_balance || '1');
       const money = E('a', { href: 'account.html#wallet', class: 'gs-pill gs-money' + (v <= 0 ? ' zero' : v <= low ? ' low' : ''), id: 'gsMoney', title: t('money') + (v <= 0 ? ' — ' + t('zero') : v <= low ? ' — ' + t('low') : ''), html: I.wallet },
         E('span', { text: usd(me.balance) }));
-      right.append(bell, money, dayNight(), phoneBtn());
+      right.append(bell, money, dayNight(), langBtn(), phoneBtn());
       const ring = E('button', { type: 'button', class: 'gs-ring', 'aria-label': displayName(me), title: displayName(me), 'aria-haspopup': 'true', onclick: () => openDrop(ring, fillAccount) }, avatar(me));
       right.append(ring);
     } else {
-      const lb = E('button', { type: 'button', class: 'gs-pill gs-lb', 'aria-label': t('language') + ': ' + (LANGS[lang] || LANGS.en)[0], title: t('language'), 'aria-haspopup': 'true',
-        onclick: () => openDrop(lb, d => d.append(langList())) }, flag(lang), E('span', { text: code(lang) }));
       const guest = E('a', { class: 'gs-pill', href: 'index.html?next=' + encodeURIComponent(here()), text: t('guest') + ' · ' + t('signin') });
-      right.append(lb, dayNight(), guest);
+      right.append(langBtn(), dayNight(), guest);
     }
   }
+  function langBtn() { const lb = E('button', { type: 'button', class: 'gs-pill gs-lb', 'aria-label': t('language') + ': ' + (LANGS[lang] || LANGS.en)[0], title: t('language'), 'aria-haspopup': 'true',
+      onclick: () => openDrop(lb, d => d.append(langList())) }, flag(lang), E('span', { text: code(lang) })); return lb; }
   const here = () => location.pathname.split('/').pop() + location.search + location.hash;
   function dayNight() { return E('button', { type: 'button', class: 'gs-pill gs-dn', 'aria-label': t('day') + ' / ' + t('night'), title: t('theme'),
     onclick: () => setTheme(document.body.classList.contains('night') ? 'day' : 'night') }, E('span', { class: 'sun', text: '☀' }), E('span', { class: 'moon', text: '☾' })); }

@@ -1,9 +1,9 @@
 # Sign-in and workspace — status (one list, kept current)
 
 ## ⏳ Waiting to be uploaded (collected; one zip when Gakely says)
-Last upload: fix-speaker-picture.zip (2026-12-23: picture opens the editor; only the last speaker speaks). Changed since then:
-- Flags (`flags/*.svg`, flag-icons MIT): the language button shows the flag and a short mark (GE, EN, UA…); the list shows flag + name. `site.js`, `index.html`.
-- Russian added (last in the list); slogans of all languages now say "Engineer in the cloud". Site texts are still only ka/en — the dictionaries come next.
+Last upload: flags-3D.zip (2026-12-23: flags, Russian, slogans). Changed since then:
+- `site.js` — the flag button also in the signed-in bar, between day/night and the phone.
+- Other languages postponed (FRAME.md §8): we work in ka/en and translate everything at once later.
 
 Earlier (now uploaded with frame-3D.zip):
 - `snark-voice.js` — the phone remote now lives inside it (every page with the assistant gets 📱); the link survives a page change (same tab: the next page takes the phone over).
