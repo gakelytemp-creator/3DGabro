@@ -30,6 +30,7 @@ return [
   // the voice assistant for everyone: the site's Gemini key, only here on the server
   'gemini_key' => '',
   'ai_daily_limit' => 300,            // requests per person per day
+  // optional: 'ai_chat_model' => 'gemini-flash-latest', 'ai_tts_model' => 'gemini-3.8-flash-lite-tts'
   'mail_from' => 'noreply@googuly.online',
   'site_hosts' => ['googuly.online', 'www.googuly.online'],  // 2 MiB for initial SNARK JSON projects; big scans use external storage
 ];
