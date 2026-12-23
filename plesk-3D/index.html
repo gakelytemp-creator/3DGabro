@@ -378,7 +378,7 @@ const verifyTok=(()=>{const v=new URLSearchParams(location.search).get('verify')
 if(verifyTok){history.replaceState(null,'',location.pathname);(async()=>{try{await api('me');await api('email_verify',{token:verifyTok});msg.textContent=m('vok');
   const me=await refreshMe();if(me&&me.user&&!embed)setTimeout(()=>location.href='workspace.html',1500)}
   catch(err){msg.textContent=err.status===410?m('expired'):err.status===409?m('taken2'):m('err')}})()}
-refreshMe().then(me=>{if(resetTok){showSigned(null);resetPaint();return}if(next&&me&&me.user&&!embed)location.replace(next)});
+refreshMe().then(me=>{if(resetTok){showSigned(null);resetPaint();return}if(me&&me.user&&!embed&&!verifyTok)location.replace(next||'workspace.html')});   /* signed in already: straight to work, no extra panel */
 document.querySelectorAll('.x').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
 paint();
 resolveCountrySuggestion();
