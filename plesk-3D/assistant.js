@@ -20,16 +20,16 @@
   const $ = id => document.getElementById(id);
   const css = `
 .gas{position:sticky;bottom:0;z-index:40;margin:24px -24px -24px;padding:12px 24px;background:linear-gradient(#f7f9fb,#e9eef3);border-top:1px solid #c9d0da;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
-.gas .row{display:flex;gap:10px;align-items:center;max-width:1240px}
+.gas .row{display:flex;gap:10px;align-items:center;max-width:1240px;margin:0 auto}
 .gas .mic{flex:none;width:52px;height:52px;border-radius:50%!important;border:0;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(11,99,209,.35);touch-action:none}
 .gas .mic svg{width:22px;height:26px}.gas .mic.rec{background:linear-gradient(#ff6b5b,#d0281b);animation:gasp 1s infinite}.gas .mic.think{background:#8a98ab}.gas .mic.speak{background:linear-gradient(#ffb347,#f28c1b)}
 @keyframes gasp{50%{box-shadow:0 0 0 8px rgba(208,40,27,.18)}}
 .gas input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid #c4cbd5;background:#fff;font:16px 'Noto Sans Georgian',sans-serif;color:var(--ink,#1d2533);border-radius:7px}
 .gas .go{flex:none;height:48px;padding:0 18px;border:0;border-radius:7px;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:700 16px 'Noto Sans Georgian',sans-serif;cursor:pointer}
 .gas .k{flex:none;width:44px;height:44px;border:1px solid #c9d0da;background:#fff;border-radius:7px;cursor:pointer;font-size:18px}
-.gas .out{max-width:1240px;margin-bottom:8px;font-size:15px;line-height:1.5}.gas .out:empty{display:none}
+.gas .out{max-width:1240px;margin:0 auto 8px;font-size:15px;line-height:1.5}.gas .out:empty{display:none}
 .gas .out .h{color:var(--muted,#5d6675)}.gas .out .a{color:#0b4fae;font-weight:600}.gas .out .e{color:#a5281b}
-.gas .keyrow{display:flex;gap:8px;max-width:1240px;margin-bottom:8px}.gas .keyrow[hidden]{display:none}
+.gas .keyrow{display:flex;gap:8px;max-width:1240px;margin:0 auto 8px}.gas .keyrow[hidden]{display:none}
 body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e}body.night .gas input,body.night .gas .k{background:#0f1726;border-color:#33445e;color:#e6edf8}body.night .gas .out .a{color:#8fc1ff}`;
   const MIC = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
