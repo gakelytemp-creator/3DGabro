@@ -11,7 +11,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
 <script src="snark-voice.js"></script>
-<script src="snark-remote.js"></script>
 <style>
 :root{--blue:#0b63d1;--orange:#f28c1b;--ink:#1d2533;--muted:#5d6675;--panel:#eef1f5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -51,10 +50,10 @@ const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')re
 try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
 const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',mic:'დაიჭირე და ილაპარაკე',
   joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
-  bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.'},
+  bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.',away:'კომპიუტერი გვერდს ცვლის…'},
  en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',mic:'Hold and speak',
   joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
-  bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.'}};
+  bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.',away:'The computer is opening another page…'}};
 const t=k=>(T[lang]||T.en)[k];
 $('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('micT').textContent=t('mic');
 const API='personal-cabinet/api/api.php';let csrf='';
@@ -75,6 +74,8 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
   try{L=await SnarkRemote.join({api,channel,token,onMsg:m=>{
     if(m.t==='_mode'){$('st').textContent=t('on')+' · '+(m.mode==='direct'?t('direct'):t('relay'));$('st').className='st on';return}
     if(m.t==='_gone'||m.t==='bye'){show(t('gone'));L&&L.close();return}
+    if(m.t==='away'){$('st').textContent=t('away');$('st').className='st';return}
+    if(m.t==='back'){$('st').textContent=t('on')+' · '+t('relay');$('st').className='st on';return}
     if(m.t==='speak'){$('say').textContent=m.text;state(null);SnarkVoice.speak(m.text);return}}});
     $('st').textContent=t('on')+' · '+t('relay');$('st').className='st on'}
   catch(e){show(e.status===409||e.status===403||e.status===410||e.status===404?t('bad'):(e.message||'?'))}
