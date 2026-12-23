@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b63d1">
+<title>Googuly 3D — remote</title>
+<!-- Googuly 3D — the phone as the remote of an open editor or the workspace (joined by the QR code shown there).
+     Phase 1 (browser): touch pad, two big click buttons where the thumb is (in place of the volume keys), hold = drag,
+     double tap on the pad = cursor to the middle, hold the microphone and speak; a short vibration on every press. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
+<script src="snark-voice.js"></script>
+<script src="snark-remote.js"></script>
+<style>
+:root{--blue:#0b63d1;--orange:#f28c1b;--ink:#1d2533;--muted:#5d6675;--panel:#eef1f5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink);font:16px/1.4 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding:10px;gap:10px}
+.top{display:flex;align-items:center;gap:10px}.top svg{width:28px;height:28px}.top b{font-size:20px;color:#0b4fae}.top b span{color:var(--orange)}
+.top .st{margin-left:auto;font-size:13px;color:var(--muted)}.top .st.on{color:#1d7a3a;font-weight:700}
+.say{min-height:2.8em;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;overflow:hidden}
+.say:empty{display:none}
+.mid{display:grid;grid-template-columns:1fr 92px;gap:10px;min-height:0}
+.pad{position:relative;background:#fff;border:1px solid #c9d0da;display:grid;place-items:center;color:#9aa3b0;font-size:14px;text-align:center;padding:10px}
+.keys{display:grid;grid-template-rows:1fr 1fr;gap:10px}
+.key{border:0;border-radius:12px!important;font:800 18px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.key.r{background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
+.key.dn{transform:translateY(2px);filter:brightness(.85)}
+.mic{height:76px;border:0;border-radius:14px!important;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:800 18px 'Noto Sans Georgian',sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.mic svg{width:26px;height:30px}.mic.rec{background:linear-gradient(#ff6b5b,#d0281b)}.mic.speak{background:linear-gradient(#ffb347,#f28c1b)}.mic.think{background:#8a98ab}
+.msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--panel);font-size:17px}.msg[hidden]{display:none}
+body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.night .say{background:#0f1726;border-color:#33445e}body.night .top b{color:#8fc1ff}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span></div>
+  <div class="say" id="say" aria-live="polite"></div>
+  <div class="mid">
+    <div class="pad" id="pad"></div>
+    <div class="keys"><button class="key" id="kL" type="button"></button><button class="key r" id="kR" type="button"></button></div>
+  </div>
+  <button class="mic" id="mic" type="button"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micT"></span></button>
+</div>
+<div class="msg" id="msg" hidden></div>
+<script>
+{
+const $=s=>document.getElementById(s);
+const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')return v}catch(e){}return /^ka/i.test(navigator.language||'')?'ka':'en'})();
+try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
+const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',mic:'დაიჭირე და ილაპარაკე',
+  joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
+  bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.'},
+ en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',mic:'Hold and speak',
+  joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
+  bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.'}};
+const t=k=>(T[lang]||T.en)[k];
+$('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('micT').textContent=t('mic');
+const API='personal-cabinet/api/api.php';let csrf='';
+async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
+  let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms||15)}catch(e){}};
+const show=x=>{$('msg').textContent=x;$('msg').hidden=false};
+const h=new URLSearchParams(location.hash.slice(1)),channel=h.get('c')||'',token=h.get('t')||'';
+let L=null;const send=m=>{L&&L.send(m)};
+function state(st){$('mic').className='mic'+(st?' '+st:'')}
+(async()=>{
+  if(!/^[0-9a-f]{24}$/.test(channel)||!/^[0-9a-f]{32}$/.test(token))return show(t('nocode'));
+  let me;try{me=await api('me')}catch(e){me={}}
+  if(!me.user)return location.replace('index.html?next='+encodeURIComponent('remote.html'+location.hash));   /* sign in once, then back here */
+  history.replaceState(null,'',location.pathname);   /* the one-use token leaves the address bar */
+  $('st').textContent=t('joining');
+  SnarkVoice.init({lang:()=>lang,api,ui:{ask:()=>({heard(){},reply(){}}),note:x=>{$('say').textContent=x},state},onVoice:w=>{send({t:'voice',b64:w.b64,sec:w.sec});$('say').textContent='🎤 '+w.sec.toFixed(1)+' s …';state('think')}});
+  try{L=await SnarkRemote.join({api,channel,token,onMsg:m=>{
+    if(m.t==='_mode'){$('st').textContent=t('on')+' · '+(m.mode==='direct'?t('direct'):t('relay'));$('st').className='st on';return}
+    if(m.t==='_gone'||m.t==='bye'){show(t('gone'));L&&L.close();return}
+    if(m.t==='speak'){$('say').textContent=m.text;state(null);SnarkVoice.speak(m.text);return}}});
+    $('st').textContent=t('on')+' · '+t('relay');$('st').className='st on'}
+  catch(e){show(e.status===409||e.status===403||e.status===410||e.status===404?t('bad'):(e.message||'?'))}
+})();
+/* the touch pad: one finger moves the cursor (a little faster than the finger), two fingers zoom, double tap = middle */
+const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0];
+pad.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
+  if(e.touches.length===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}},{passive:false});
+pad.addEventListener('touchmove',e=>{e.preventDefault();
+  if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2,dy=(p.clientY-last[1])*2.2;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
+  if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d}}},{passive:false});
+pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0}},{passive:false});
+setInterval(()=>{if(acc[0]||acc[1]){send({t:'move',dx:Math.round(acc[0]),dy:Math.round(acc[1])});acc=[0,0]}},33);   /* ~30 moves a second */
+/* the two keys: press = button down, release = up (held = drag) */
+for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);
+  k.addEventListener('touchstart',e=>{e.preventDefault();k.classList.add('dn');buzz(15);send({t:'down',b})},{passive:false});
+  const up=e=>{e.preventDefault();if(!k.classList.contains('dn'))return;k.classList.remove('dn');buzz(8);send({t:'up',b})};
+  k.addEventListener('touchend',up,{passive:false});k.addEventListener('touchcancel',up,{passive:false});
+  k.addEventListener('mousedown',e=>{k.classList.add('dn');send({t:'down',b})});k.addEventListener('mouseup',up)}
+/* the microphone: hold and speak */
+const mic=$('mic');
+mic.addEventListener('touchstart',e=>{e.preventDefault();buzz(20);SnarkVoice.hold()},{passive:false});
+mic.addEventListener('touchend',e=>{e.preventDefault();buzz(10);SnarkVoice.release()},{passive:false});
+mic.addEventListener('mousedown',()=>SnarkVoice.hold());mic.addEventListener('mouseup',()=>SnarkVoice.release());
+addEventListener('pagehide',()=>{if(L)L.send({t:'bye'})});
+}
+</script>
+</body>
+</html>

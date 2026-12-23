@@ -93,8 +93,10 @@
   function pcmWav(u8, rate) { const b = new ArrayBuffer(44 + u8.length), v = new DataView(b), w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
     w(0, 'RIFF'); v.setUint32(4, 36 + u8.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, u8.length, true);
     new Uint8Array(b, 44).set(u8); return b; }
+  let voiceOut = null;   /* set while a phone is connected: the answer is spoken by the phone */
   async function speak(text, tok) {
     if (!text || (tok && tok.dead)) return;
+    if (voiceOut) { voiceOut(text); return; }
     try {
       const { c } = await gemini([{ parts: [{ text }] }], { generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }, ls(TTSN, 'gemini-3.8-flash-lite-tts'));
       const part = c && c.content && c.content.parts && c.content.parts.find(x => x.inlineData || x.inline_data); if (!part) throw Error('no audio');
@@ -190,7 +192,9 @@
   function release() {
     if (!V.rec) return; V.rec = false;
     if (performance.now() - V.t0 < 350) { ui().state(null); ui().note(t('short'), 'ai'); V.tel = null; return; }
-    const tel = V.tel || []; V.tel = null; ask(null, wav16(V.buf, V.rate), tel);
+    const tel = V.tel || []; V.tel = null; const w = wav16(V.buf, V.rate);
+    if (o.onVoice) { ui().state(null); o.onVoice(w); return; }   /* the phone as a remote: its voice goes to the computer */
+    ask(null, w, tel);
   }
   const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
   addEventListener('keydown', e => {
@@ -251,6 +255,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
 
   window.SnarkVoice = {
     init(opts) { o = opts || {}; if (o.where && !$('gasMic')) build(o.where); },
+    askVoice: w => ask(null, w, []), voiceOut: f => { voiceOut = f || null; },
     repaint: paint, ask: (text) => ask(text), hold, release, open, speak, hush, plain, key,
     teachBegin, teachStop, runSteps, runCmds,
     tel: line => { if (V.rec && V.tel) V.tel.push(line); }, since: () => ((performance.now() - V.t0) / 1000).toFixed(1),

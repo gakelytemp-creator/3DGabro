@@ -41,7 +41,7 @@ async function call(a,data={}){
    method:'POST',credentials:'include',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(data)
  });
  let v;try{v=await r.json();}catch{throw Error('API მიუწვდომელია ან JSON არ დააბრუნა');}
- if(!r.ok)throw Error(v.error||'სერვერის შეცდომა '+r.status);
+ if(!r.ok){const e=Error(v.error||'სერვერის შეცდომა '+r.status);e.status=r.status;throw e;}
  return v;
 }
 async function refresh(){
