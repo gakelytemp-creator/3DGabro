@@ -21,6 +21,7 @@ body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="account.js"></script>
+<script src="assistant.js"></script>
 </head>
 <body class="wait">
 <style>
@@ -229,7 +230,7 @@ function paint(){const t=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
   const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.renderWs)renderWs()}
+  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.GGAssistant)GGAssistant.repaint();if(window.renderWs)renderWs()}
 function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
 const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
 try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
@@ -279,6 +280,10 @@ let speaking=null;
 function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=E('div',{class:'toast',role:'status',text:t});document.body.append(e);setTimeout(()=>e.remove(),4000)}
 function voiceFor(l){const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang.replace('_','-').toLowerCase()===(LOC[l]||l).toLowerCase())||vs.find(v=>v.lang.toLowerCase().startsWith(l))}
 function say(text,btn){
+  if(window.GGAssistant&&GGAssistant.hasKey()){
+    if(btn.classList.contains('on')){GGAssistant.hush();btn.classList.remove('on');return}
+    document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+    GGAssistant.speak(text,()=>btn.classList.remove('on'));return}
   if(!('speechSynthesis' in window))return;
   if(speaking===btn){speechSynthesis.cancel();return}
   speechSynthesis.cancel();
@@ -287,7 +292,7 @@ function say(text,btn){
   const off=()=>{if(speaking===btn)speaking=null;btn.classList.remove('on')};u.onend=off;u.onerror=off;
   document.querySelectorAll('.say.on').forEach(b=>b.classList.remove('on'));speaking=btn;btn.classList.add('on');speechSynthesis.speak(u)}
 if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener?.('voiceschanged',()=>{})}
-function sayBtn(getText){if(!('speechSynthesis' in window))return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
+function sayBtn(getText){if(!('speechSynthesis' in window)&&!window.GGAssistant)return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
   b.addEventListener('click',e=>{e.stopPropagation();say(getText(),b)});return b}
 // ---- menu of panels ----
 const PANELS=['tools','files','search','gallery'];
@@ -336,7 +341,26 @@ function renderWs(){renderTabs();
       card.append(list)}
     box.append(card)}}
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
-  try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs()}
+  try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
+  loadFiles();
+  GGAssistant.init({lang:()=>lang,where:$('#content'),context:wsContext,act:wsAct})}
+// what the assistant knows about this page, and what it may do on it
+function wsContext(){
+  const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being prepared), gallery (being prepared). Open panel now: '+cur+'.');
+  L.push('Tools (editors and their skins). Open an editor = its default skin.');
+  for(const ed of tools.filter(t=>t.type==='editor')){const d=defSkin(ed);
+    L.push('- editor id "'+ed.id+'": '+tr(ed.name)+' — '+(tr(ed.guide)||tr(ed.description))+(d?' Default skin: "'+d.id+'".':''));
+    for(const sk of skinsOf(ed))L.push('   - skin id "'+sk.id+'": '+tr(sk.name)+(sk.soon?' (coming later, cannot be opened)':'')+' — '+(tr(sk.guide)||tr(sk.description)))}
+  if(files&&files.length){L.push('The user\'s saved drawings (My files):');for(const f of files.slice(0,60)){const ed=editorFor((f.meta&&f.meta.format)||'');L.push('- file id '+f.id+': "'+f.title+'" ('+(ed?tr(ed.name):'other')+', '+String(f.updated||'').slice(0,16)+')')}}
+  else L.push('The user has no saved drawings yet.');
+  if(window.lastMe&&lastMe.profile&&lastMe.profile.display)L.push('The user\'s name: '+lastMe.profile.display+'.');
+  return L.join('\n')}
+function wsAct(a){
+  if(a.do==='panel'&&PANELS.includes(a.id))return go(a.id);
+  if(a.do==='open'){const t=tools.find(x=>x.id===a.id);if(!t)return;
+    const sk=t.type==='editor'?defSkin(t):(!t.soon&&safeEntry(t.entry)?t:null);if(sk)location.href=sk.entry;return}
+  if(a.do==='file'){const f=(files||[]).find(x=>String(x.id)===String(a.id));if(!f)return;const ed=editorFor((f.meta&&f.meta.format)||''),sk=ed&&defSkin(ed);
+    if(sk)location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}}
 window.renderWs=renderWs;
 paint();resolveCountrySuggestion();
 api('me').then(me=>{if(!me.user)return toLogin();showWho(me);GGAccount.init({api,lang:()=>lang,me});document.body.classList.remove('wait');loadWs()}).catch(()=>{$('#content').textContent='—';document.body.classList.remove('wait')});
