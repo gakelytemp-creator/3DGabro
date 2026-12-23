@@ -18,8 +18,12 @@
 (function () {
   'use strict';
   const API = 'personal-cabinet/api/api.php';
-  const LANGS = {"ka": ["ქართული", "Georgian", 0, "ინჟინერი ღრუბელზე"], "en": ["English", "English", 0, "Engineer in the cloud"], "uk": ["Українська", "Ukrainian", 0, "Ваша повноцінна веб-майстерня"], "de": ["Deutsch", "German", 0, "Ihre vollwertige Web-Werkstatt"], "fr": ["Français", "French", 0, "Votre atelier web complet"], "es": ["Español", "Spanish", 0, "Tu taller web completo"], "it": ["Italiano", "Italian", 0, "La tua officina web completa"], "pt": ["Português", "Portuguese", 0, "A sua oficina web completa"], "tr": ["Türkçe", "Turkish", 0, "Eksiksiz web atölyeniz"], "pl": ["Polski", "Polish", 0, "Twój kompletny warsztat w sieci"], "hy": ["Հայերեն", "Armenian", 0, "Ձեր լիարժեք վեբ արհեստանոցը"], "az": ["Azərbaycanca", "Azerbaijani", 0, "Tam veb emalatxananız"], "ar": ["العربية", "Arabic", 1, "ورشتك الإلكترونية المتكاملة"], "he": ["עברית", "Hebrew", 1, "סדנת הרשת המלאה שלך"], "fa": ["فارسی", "Persian", 1, "کارگاه اینترنتی کامل شما"], "zh": ["中文", "Chinese", 0, "您的全能网络工坊"], "ja": ["日本語", "Japanese", 0, "あなたの本格的なウェブ工房"], "ko": ["한국어", "Korean", 0, "완벽한 웹 작업장"], "hi": ["हिन्दी", "Hindi", 0, "आपकी संपूर्ण वेब कार्यशाला"]};
-  const COUNTRY = { GE: 'ka', GB: 'en', US: 'en', IE: 'en', AU: 'en', NZ: 'en', CA: 'en', RU: 'en', UA: 'uk', FR: 'fr', DE: 'de', ES: 'es', IT: 'it', TR: 'tr', AZ: 'az', AM: 'hy', PL: 'pl', PT: 'pt', BR: 'pt', CN: 'zh', JP: 'ja', KR: 'ko' };
+  const LANGS = {"ka": ["ქართული", "Georgian", 0, "ინჟინერი ღრუბელზე"], "en": ["English", "English", 0, "Engineer in the cloud"], "uk": ["Українська", "Ukrainian", 0, "Інженер у хмарі"], "de": ["Deutsch", "German", 0, "Ingenieur in der Cloud"], "fr": ["Français", "French", 0, "L'ingénieur dans le cloud"], "es": ["Español", "Spanish", 0, "Ingeniero en la nube"], "it": ["Italiano", "Italian", 0, "Ingegnere nel cloud"], "pt": ["Português", "Portuguese", 0, "Engenheiro na nuvem"], "tr": ["Türkçe", "Turkish", 0, "Buluttaki mühendis"], "pl": ["Polski", "Polish", 0, "Inżynier w chmurze"], "hy": ["Հայերեն", "Armenian", 0, "Ինժեներ ամպում"], "az": ["Azərbaycanca", "Azerbaijani", 0, "Buludda mühəndis"], "ar": ["العربية", "Arabic", 1, "مهندس في السحابة"], "he": ["עברית", "Hebrew", 1, "מהנדס בענן"], "fa": ["فارسی", "Persian", 1, "مهندس در ابر"], "zh": ["中文", "Chinese", 0, "云端工程师"], "ja": ["日本語", "Japanese", 0, "クラウドのエンジニア"], "ko": ["한국어", "Korean", 0, "클라우드 속 엔지니어"], "hi": ["हिन्दी", "Hindi", 0, "क्लाउड में इंजीनियर"], "ru": ["Русский", "Russian", 0, "Инженер в облаке"]};
+  /* flags: pictures in flags/<language>.svg (flag-icons, MIT) — emoji flags do not show on Windows. A flag stands for the language. */
+  const CODE = { ka: 'GE', en: 'EN', uk: 'UA' };   /* the short mark next to the flag; others: the language code */
+  const code = l => CODE[l] || l.toUpperCase();
+  const flag = l => E('img', { class: 'gs-flag', src: 'flags/' + l + '.svg', alt: '', width: '24', height: '18', loading: 'lazy' });
+  const COUNTRY = { GE: 'ka', GB: 'en', US: 'en', IE: 'en', AU: 'en', NZ: 'en', CA: 'en', RU: 'ru', BY: 'ru', KZ: 'ru', UA: 'uk', FR: 'fr', DE: 'de', ES: 'es', IT: 'it', TR: 'tr', AZ: 'az', AM: 'hy', PL: 'pl', PT: 'pt', BR: 'pt', CN: 'zh', JP: 'ja', KR: 'ko' };
   const T = {
     ka: { guest: 'სტუმარი', signin: 'შესვლა', tools: 'ინსტრუმენტები', files: 'ჩემი ფაილები', search: '3D ძებნა', gallery: 'გალერეა', remote: 'რემოუთი',
       bell: 'შეტყობინებები', nonote: 'ახალი შეტყობინება არ არის.', money: 'საფულე', phone: 'ტელეფონი (რემოუთი)', phoneon: 'ტელეფონი მიერთებულია',
@@ -121,12 +125,13 @@ body.night .gs-dn .sun{background:none;color:#7d8aa0}body.night .gs-dn .moon{bac
 .gs-drop{position:absolute;right:12px;top:calc(100% + 6px);z-index:60;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow:auto;background:#fff;border:1px solid #c4cbd5;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.22);padding:8px 0;font:15px/1.4 'Noto Sans Georgian',sans-serif;color:var(--ink)}
 .gs-drop hr{border:0;border-top:1px solid #e3e8ef;margin:6px 0}
 .gs-mi{display:flex;align-items:center;gap:14px;width:100%;min-height:42px;padding:6px 18px;border:0;background:none;color:inherit;font:inherit;text-align:start;text-decoration:none;cursor:pointer}
+.gs-flag{width:24px;height:18px;flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15);object-fit:cover}.gs-lb{gap:8px}.gs-lr{display:flex;align-items:center;gap:6px}
 .gs-mi:hover,.gs-mi:focus-visible{background:#eef3fa;outline:0}.gs-mi svg{width:22px;height:22px;flex:none;color:#4a5563}.gs-mi .r{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .gs-head{display:flex;gap:14px;align-items:center;padding:10px 18px 12px}.gs-head .gs-av{width:52px;height:52px;font-size:22px;flex:none}.gs-head b{display:block;font-size:17px}.gs-head small{color:var(--muted);word-break:break-all}.gs-head a{display:block;margin-top:4px;color:#1565d8;font-weight:600;font-size:14px}
 .gs-seg{display:flex;gap:6px;padding:4px 18px 8px 54px;flex-wrap:wrap}.gs-seg button{padding:6px 12px;border:1.5px solid #dbe3ee;border-radius:7px;background:#fff;color:#1565d8;font:600 14px 'Noto Sans Georgian',sans-serif;cursor:pointer}.gs-seg button[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}
 .gs-ll{display:flex;flex-direction:column;padding:0 10px 6px 50px}.gs-ll input{height:36px;margin:4px 0;padding:0 10px;border:1px solid #c4cbd5;border-radius:7px;font:15px 'Noto Sans Georgian',sans-serif}
-.gs-ll .list{max-height:220px;overflow:auto;display:flex;flex-direction:column}.gs-ll .list button{display:flex;justify-content:space-between;gap:10px;min-height:34px;padding:0 10px;border:0;background:none;font:600 14px 'Noto Sans Georgian',sans-serif;color:#2a3342;cursor:pointer;text-align:start}
-.gs-ll .list button small{font-weight:400;color:#8a93a1}.gs-ll .list button:hover{background:#eef3fa}.gs-ll .list button[aria-current=true]{color:#1565d8}
+.gs-ll .list{max-height:300px;overflow:auto;display:flex;flex-direction:column}.gs-ll .list button{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border:0;background:none;font:600 14px 'Noto Sans Georgian',sans-serif;color:#2a3342;cursor:pointer;text-align:start}
+.gs-ll .list button small{margin-left:auto;font-weight:400;color:#8a93a1}.gs-ll .list button:hover{background:#eef3fa}.gs-ll .list button[aria-current=true]{color:#1565d8}
 .gs-note{padding:8px 18px;border-bottom:1px solid #eef1f5}.gs-note.new{background:#f3f8ff}.gs-note small{display:block;color:var(--muted);font-size:12px}.gs-empty{padding:14px 18px;color:var(--muted)}
 .gs-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto 20px;max-width:1240px;border-bottom:2px solid #c9d0da}
 .gs-tabs a{display:flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid transparent;border-bottom:0;margin-bottom:-2px;font:700 16px 'Noto Sans Georgian',sans-serif;color:var(--muted);text-decoration:none;border-radius:7px 7px 0 0}
@@ -215,11 +220,10 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
       const ring = E('button', { type: 'button', class: 'gs-ring', 'aria-label': displayName(me), title: displayName(me), 'aria-haspopup': 'true', onclick: () => openDrop(ring, fillAccount) }, avatar(me));
       right.append(ring);
     } else {
-      const ka = E('button', { type: 'button', class: 'gs-pill', 'aria-pressed': String(lang === 'ka'), text: 'ქართული', onclick: () => setLang('ka') });
-      const en = E('button', { type: 'button', class: 'gs-pill', 'aria-pressed': String(lang === 'en'), text: 'English', onclick: () => setLang('en') });
-      const other = E('button', { type: 'button', class: 'gs-pill', 'aria-pressed': String(lang !== 'ka' && lang !== 'en'), 'aria-label': t('other'), title: t('other'), html: I.lang + ' ▾', onclick: () => openDrop(other, d => d.append(langList())) });
+      const lb = E('button', { type: 'button', class: 'gs-pill gs-lb', 'aria-label': t('language') + ': ' + (LANGS[lang] || LANGS.en)[0], title: t('language'), 'aria-haspopup': 'true',
+        onclick: () => openDrop(lb, d => d.append(langList())) }, flag(lang), E('span', { text: code(lang) }));
       const guest = E('a', { class: 'gs-pill', href: 'index.html?next=' + encodeURIComponent(here()), text: t('guest') + ' · ' + t('signin') });
-      right.append(ka, en, other, dayNight(), guest);
+      right.append(lb, dayNight(), guest);
     }
   }
   const here = () => location.pathname.split('/').pop() + location.search + location.hash;
@@ -244,11 +248,11 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
     const q = E('input', { type: 'search', autocomplete: 'off', placeholder: t('lsearch'), 'aria-label': t('lsearch') }), list = E('div', { class: 'list', role: 'listbox' });
     const build = () => { list.textContent = ''; const s = q.value.trim().toLowerCase(); let n = 0;
       for (const c in LANGS) { const [nm, en] = LANGS[c]; if (s && !(nm.toLowerCase().includes(s) || en.toLowerCase().includes(s) || c.startsWith(s))) continue; n++;
-        list.append(E('button', { type: 'button', role: 'option', 'aria-current': String(c === lang), onclick: () => { closeDrop(); setLang(c); } }, E('span', { text: nm }), E('small', { text: en }))); }
+        list.append(E('button', { type: 'button', role: 'option', 'aria-current': String(c === lang), onclick: () => { closeDrop(); setLang(c); } }, flag(c), E('span', { text: nm }), E('small', { text: en }))); }
       if (!n) list.append(E('div', { class: 'gs-empty', text: t('nores') })); };
     q.addEventListener('input', build); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = list.querySelector('button'); if (f) f.click(); } });
     build(); setTimeout(() => q.focus(), 0);
-    return E('div', { class: 'gs-ll', style: 'padding-left:10px' }, q, list);
+    return E('div', { class: 'gs-ll', style: 'padding-left:10px' }, list, q);
   }
   function mi(icon, text, href, right) {
     const a = E(href ? 'a' : 'button', href ? { class: 'gs-mi', href, role: 'menuitem' } : { type: 'button', class: 'gs-mi', role: 'menuitem' });
@@ -264,13 +268,10 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
       mi('mic', t('assistant'), 'account.html#assistant'), E('hr'));
     const th = themeChoice();
     d.append(mi('moon', t('theme')), E('div', { class: 'gs-seg' }, ...['day', 'night', 'auto'].map(v => E('button', { type: 'button', 'aria-pressed': String(th === v), text: t(v), onclick: () => setTheme(v) }))));
-    const lb = mi('lang', t('language'), null, (LANGS[lang] || LANGS.en)[0]);
-    const seg = E('div', { class: 'gs-seg' }, E('button', { type: 'button', 'aria-pressed': String(lang === 'ka'), text: 'ქართული', onclick: () => setLang('ka') }),
-      E('button', { type: 'button', 'aria-pressed': String(lang === 'en'), text: 'English', onclick: () => setLang('en') }));
-    const more = E('button', { type: 'button', 'aria-pressed': String(lang !== 'ka' && lang !== 'en'), text: t('other') + ' ▾' }); seg.append(more);
-    let ll = null; more.addEventListener('click', () => { if (ll) { ll.remove(); ll = null; return; } ll = langList(); ll.style.paddingLeft = '50px'; seg.after(ll); });
-    lb.addEventListener('click', () => more.click());
-    d.append(lb, seg, E('hr'));
+    const lb = mi('lang', t('language')); const r = E('span', { class: 'r gs-lr' }, flag(lang), E('span', { text: code(lang) + ' ▾' })); lb.append(r);
+    lb.setAttribute('aria-expanded', 'false');
+    let ll = null; lb.addEventListener('click', () => { if (ll) { ll.remove(); ll = null; lb.setAttribute('aria-expanded', 'false'); return; } ll = langList(); ll.style.paddingLeft = '50px'; lb.after(ll); lb.setAttribute('aria-expanded', 'true'); });
+    d.append(lb, E('hr'));
     if (me.admin) d.append(mi('admin', t('admin'), 'admin.html'));
     const fb = mi('fb', t('feedback')); fb.addEventListener('click', () => { closeDrop(); feedback(); });
     const hp = mi('help', t('help')); hp.addEventListener('click', () => { closeDrop(); dialog(t('help'), E('p', { style: 'margin:0', text: t('helpsoon') })); });
