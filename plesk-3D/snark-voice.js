@@ -89,7 +89,7 @@
 
   /* ---------- the spoken answer (Gemini TTS) ---------- */
   const V = { ctx: null, src: null, stream: null, buf: [], rec: false, t0: 0, rate: 48000, tel: null };
-  function hush() { if (V.src) { try { V.src.onended = null; V.src.stop(); } catch (e) {} V.src = null; } }
+  function hush() { V.gen = (V.gen || 0) + 1; if (V.src) { try { V.src.onended = null; V.src.stop(); } catch (e) {} V.src = null; } if (V.end) { const f = V.end; V.end = null; f(); } }   /* only the last one speaks */
   function pcmWav(u8, rate) { const b = new ArrayBuffer(44 + u8.length), v = new DataView(b), w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
     w(0, 'RIFF'); v.setUint32(4, 36 + u8.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, u8.length, true);
     new Uint8Array(b, 44).set(u8); return b; }
@@ -97,6 +97,7 @@
   async function speak(text, tok) {
     if (!text || (tok && tok.dead)) return;
     if (voiceOut) { voiceOut(text); return; }
+    hush(); const my = V.gen;
     try {
       const { c } = await gemini([{ parts: [{ text }] }], { generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls('gas-voice', 'Kore') } } } } }, ls(TTSN, 'gemini-3.8-flash-lite-tts'));
       const part = c && c.content && c.content.parts && c.content.parts.find(x => x.inlineData || x.inline_data); if (!part) throw Error('no audio');
@@ -104,12 +105,12 @@
       const rate = +((/rate=(\d+)/.exec(inl.mimeType || inl.mime_type || '') || [])[1] || 24000);
       const C = V.ctx || (V.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (C.state !== 'running') await C.resume().catch(() => {});
       const buf = await C.decodeAudioData(bin.startsWith('RIFF') ? u8.buffer : pcmWav(u8, rate));
-      if (V.rec || (tok && tok.dead)) return;
+      if (V.rec || (tok && tok.dead) || my !== V.gen) return;   /* a newer one was asked for meanwhile */
       ui().state('speak');
-      await new Promise(res => { const s = C.createBufferSource(); s.buffer = buf; s.connect(C.destination); s.onended = res; V.src = s; s.start(); });
+      await new Promise(res => { const s = C.createBufferSource(); s.buffer = buf; s.connect(C.destination); s.onended = () => { V.end = null; res(); }; V.end = res; V.src = s; s.start(); });
       V.src = null;
-    } catch (e) { ui().note(t('voice') + why(e), 'er'); }
-    finally { if (!V.rec && !(TEACH.tok && TEACH.tok !== tok)) ui().state(null); }
+    } catch (e) { if (my === V.gen) ui().note(t('voice') + why(e), 'er'); }
+    finally { if (my === V.gen && !V.rec && !(TEACH.tok && TEACH.tok !== tok)) ui().state(null); }
   }
 
   /* ---------- the teacher: steps shown one by one; any action of the person stops it (one Undo for all) ---------- */

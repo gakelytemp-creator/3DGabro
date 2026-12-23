@@ -1,7 +1,11 @@
 # Sign-in and workspace — status (one list, kept current)
 
 ## ⏳ Waiting to be uploaded (collected; one zip when Gakely says)
-Last upload: phone-remote.zip (2026-12-23). Changed since then:
+Last upload: frame-3D.zip (2026-12-23, with schema_frame.sql). Changed since then:
+- `workspace.html` — a click on a card's picture opens the editor.
+- `snark-voice.js` — two speaker buttons pressed one after another: only the last one speaks.
+
+Earlier (now uploaded with frame-3D.zip):
 - `snark-voice.js` — the phone remote now lives inside it (every page with the assistant gets 📱); the link survives a page change (same tab: the next page takes the phone over).
 - `snark-remote.js` — now an empty stub (kept so Snark_relis_78 keeps loading).
 - `remote.html` — loads only snark-voice.js; shows "the computer is opening another page…".
