@@ -1,181 +1,259 @@
-/* SNARK voice — ONE voice assistant for every page and editor of Googuly 3D.
-   Here, once: recording (hold the microphone button, or Space when not typing), Gemini (through the site — its key stays on the
-   server — or the person's own key, kept only in this browser), the spoken answer (Gemini's voice, Georgian too), the conversation,
-   the BASE prompt (who it is, language, answer format), and the bar (day and night style, follows the site's day/night).
+/* SNARK voice — ONE voice assistant for every page and editor of Googuly 3D (the 3D editor's assistant, made common).
+   Written once, here: recording (hold the microphone button, or Space), Gemini (through the site — its key stays on the server —
+   or the person's own key, kept only in this browser: 🔑 or "KEY <key>;"), the spoken answer (Gemini's voice, Georgian too),
+   the conversation, the BASE prompt, commands, the teacher (show-me steps: the button blinks, the words are spoken, the command runs;
+   any action of the person stops it), and a bar with day and night styles for pages that have no bar of their own.
+
    Each page or editor gives only its own part:
      SnarkVoice.init({
-       lang:   ()=>'ka',                      // the site language
-       api:    (action, body)=>Promise,       // the page's call to personal-cabinet/api (with CSRF); without it only an own key works
-       prompt: ()=>'what this page is, its commands, the JSON fields it wants', // the page's prompt, added to the base one
-       context:()=>'what is on the screen now',                                 // sent with every question
-       act:    (answer)=>{...},               // the whole JSON answer: the page does what its own fields say
-       where:  element                        // where the bar goes (omit when the page has its own bar, e.g. a terminal)
+       lang:    ()=>'ka',                      // the site language
+       api:     (action, body)=>Promise,       // the page's call to personal-cabinet/api (CSRF); omit → window.SNARKCabinet.call
+       prompt:  ()=>'who you are HERE, the screen, the commands, examples',   // added to the base prompt
+       context: ()=>'what is on the screen now',                             // sent with every question
+       exec:    cmd=>({text, kind:'ok'|'er'}), // runs ONE command of this page
+       flash, flashOff, batch:{begin,end}, after(persp), teachIgnore(e)    // optional, for the teacher and Undo
+       attach:  ()=>parts[],                   // optional: files the person attached (Gemini parts)
+       ui:      {ask(label)->{heard(t),reply(t,kind)}, note(t,kind), state(st), level(pct)}   // a page with its own bar (a terminal)
+       where:   element,                       // or: where the common bar goes
+       canHold: e=>bool, onHold: ()=>[lines], speakTyped: bool
      })
-   The answer is always ONE JSON object {"heard","reply", ...the page's own fields}. */
+   Every answer is ONE JSON object: {"heard","reply","commands":[...],"steps":[{"say","cmd"}]}. */
 (function () {
   const KEYN = 'snark00.geminiKey', MODN = 'snark00.relisModel', TTSN = 'snark00.voiceTts';
   const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
   const T = {
-    ka: { ph: 'ჰკითხე ასისტენტს ან უთხარი, რა გახსნას…', hold: 'დააჭირე და ილაპარაკე (ან Space)', send: 'გაგზავნა', key: 'გასაღები',
+    ka: { ph: 'ჰკითხე ასისტენტს ან უთხარი, რა გააკეთოს…', hold: 'დააჭირე და ილაპარაკე (ან Space)', send: 'გაგზავნა', key: 'საკუთარი გასაღები',
       keyph: 'საკუთარი Gemini გასაღები (არასავალდებულო) — ინახება მხოლოდ ამ ბრაუზერში', keysave: 'შენახვა', keydel: 'წაშლა', keyok: 'გასაღები შენახულია ამ ბრაუზერში.',
-      nokey: 'ასისტენტს Gemini-ს გასაღები სჭირდება — დააჭირე 🔑-ს.', nomic: 'მიკროფონი ვერ ჩაირთო: ', think: 'ვფიქრობ…', heard: 'თქვენ: ', err: 'შეცდომა: ', short: 'ძალიან მოკლე იყო — დაიჭირე და ილაპარაკე.', limit: 'დღევანდელი ლიმიტი ამოიწურა — ხვალ ისევ იმუშავებს.', login: 'ასისტენტისთვის შედით საიტზე.' },
-    en: { ph: 'Ask the assistant or tell it what to open…', hold: 'Hold and speak (or Space)', send: 'Send', key: 'Key',
+      nokey: 'ასისტენტისთვის შედით საიტზე — ან ჩაწერეთ საკუთარი: KEY შენი_გასაღები;', nomic: 'მიკროფონი ვერ ჩაირთო: ', think: 'ვფიქრობ…', heard: 'თქვენ: ',
+      err: 'შეცდომა: ', short: 'ძალიან მოკლე იყო — დაიჭირე და ილაპარაკე.', limit: 'დღევანდელი ლიმიტი ამოიწურა — ხვალ ისევ იმუშავებს.', failed: 'ვერ შესრულდა — ',
+      stopped: 'ჩვენება შეწყდა — ', empty: 'ცარიელი პასუხი', voice: '🔊 ხმა: ', notdone: 'ვერ შევასრულე: ' },
+    en: { ph: 'Ask the assistant or tell it what to do…', hold: 'Hold and speak (or Space)', send: 'Send', key: 'Own key',
       keyph: 'Your own Gemini key (optional) — kept only in this browser', keysave: 'Save', keydel: 'Delete', keyok: 'The key is saved in this browser.',
-      nokey: 'The assistant needs a Gemini key — press 🔑.', nomic: 'The microphone did not start: ', think: 'Thinking…', heard: 'You: ', err: 'Error: ', short: 'Too short — hold and speak.', limit: 'Today\'s limit is used up — it works again tomorrow.', login: 'Sign in to use the assistant.' }
+      nokey: 'Sign in to use the assistant — or give your own: KEY your_key;', nomic: 'The microphone did not start: ', think: 'Thinking…', heard: 'You: ',
+      err: 'Error: ', short: 'Too short — hold and speak.', limit: "Today's limit is used up — it works again tomorrow.", failed: 'Not done — ',
+      stopped: 'The show stopped — ', empty: 'empty answer', voice: '🔊 voice: ', notdone: 'Could not do it: ' }
   };
-  let o = null; const chat = [];
-  const ready = () => !!ls(KEYN, '') || !!(o && o.api);   /* own key, or the site's (signed in) */
-  const t = k => (T[o.lang()] || T.en)[k];
+  let o = {}; const chat = [];
+  const t = k => (T[(o.lang && o.lang()) || 'ka'] || T.en)[k];
   const $ = id => document.getElementById(id);
-  const css = `
-.gas{position:sticky;bottom:0;z-index:40;margin:24px auto 0;max-width:1240px;padding:12px 16px;border:1px solid #c9d0da;border-bottom:0;background:linear-gradient(#f7f9fb,#e9eef3);border-top:1px solid #c9d0da;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
-.gas .row{display:flex;gap:10px;align-items:center;max-width:1240px;margin:0 auto}
-.gas .mic{flex:none;width:52px;height:52px;border-radius:50%!important;border:0;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(11,99,209,.35);touch-action:none}
-.gas .mic svg{width:22px;height:26px}.gas .mic.rec{background:linear-gradient(#ff6b5b,#d0281b);animation:gasp 1s infinite}.gas .mic.think{background:#8a98ab}.gas .mic.speak{background:linear-gradient(#ffb347,#f28c1b)}
-@keyframes gasp{50%{box-shadow:0 0 0 8px rgba(208,40,27,.18)}}
-.gas input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid #c4cbd5;background:#fff;font:16px 'Noto Sans Georgian',sans-serif;color:var(--ink,#1d2533);border-radius:7px}
-.gas .go{flex:none;height:48px;padding:0 18px;border:0;border-radius:7px;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:700 16px 'Noto Sans Georgian',sans-serif;cursor:pointer}
-.gas .k{flex:none;width:44px;height:44px;border:1px solid #c9d0da;background:#fff;border-radius:7px;cursor:pointer;font-size:18px}
-.gas .out{max-width:1240px;margin:0 auto 8px;font-size:15px;line-height:1.5}.gas .out:empty{display:none}
-.gas .out .h{color:var(--muted,#5d6675)}.gas .out .a{color:#0b4fae;font-weight:600}.gas .out .e{color:#a5281b}
-.gas .keyrow{display:flex;gap:8px;max-width:1240px;margin:0 auto 8px}.gas .keyrow[hidden]{display:none}
-body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e}body.night .gas input,body.night .gas .k{background:#0f1726;border-color:#33445e;color:#e6edf8}body.night .gas .out .a{color:#8fc1ff}`;
-  const MIC = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const callApi = (a, b) => o.api ? o.api(a, b) : window.SNARKCabinet ? window.SNARKCabinet.call(a, b) : Promise.reject(Object.assign(Error(t('nokey')), { status: 401 }));
+  const ready = () => !!ls(KEYN, '') || !!o.api || !!window.SNARKCabinet;
+  const SEARCH = [{ google_search: {} }];   /* Gemini may look up what changes: weather, news */
 
-  /* ---- Gemini ---- */
+  /* ---------- the BASE prompt: the same on every page; the page adds its own part and its state ---------- */
+  const BASE = voice => {
+    const d = new Date(); let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    return 'You are the voice assistant of Googuly 3D (SNARK), a web CAD for engineers and workshops — a patient, exact helper and teacher. ' +
+      'Answer in the language the person speaks (the site language now is "' + ((o.lang && o.lang()) || 'ka') + '"), plainly, without markdown. ' +
+      'First understand what is asked: an action on this page, a question about it, or a general question. ' +
+      'For an action write commands — ONLY from the page\'s command list below, exactly in that form. Never invent commands, files, tools or buttons. ' +
+      'If it is ambiguous, leave commands empty and ask ONE short question. For a general question answer like an ordinary assistant (you may search the web for what changes). ' +
+      'TEACHING: when asked to show or teach how something is done ("show me", "how do I", "teach me"), do not just do it: give steps — each step {"say": one short sentence about what you press and why, "cmd": the command of that step or ""}. ' +
+      'Each step: the button blinks, your words are spoken, then the command runs; any action of the person stops the show. ' +
+      (voice ? 'This is a VOICE conversation: the recording is the person speaking; your reply is read aloud — 1 to 3 short sentences, no symbols or lists. If you did not understand, ask to repeat. ' : '') +
+      'Reply with ONE JSON object only, no other text: {"heard": what you heard (voice only, in the letters of its language), "reply": your answer, "commands": [commands or empty], "steps": [steps or empty]}. ' +
+      'Now: ' + d.toLocaleString() + (tz ? ' (' + tz + ')' : '') + '.\n\n' +
+      (o.prompt ? o.prompt() : '') + '\n\nThe page now:\n' + (o.context ? o.context() : '');
+  };
+  function readJ(txt) {
+    try { const m = /\{[\s\S]*\}/.exec(txt); const a = JSON.parse(m ? m[0] : txt);
+      return { heard: String(a.heard || ''), reply: String(a.reply || ''), commands: Array.isArray(a.commands) ? a.commands.map(String) : [],
+        steps: Array.isArray(a.steps) ? a.steps.filter(x => x && typeof x === 'object') : [] }; }
+    catch (e) { return { heard: '', reply: txt, commands: [], steps: [] }; }
+  }
+
+  /* ---------- Gemini: own key → straight from the browser; otherwise through the site ---------- */
   async function gemini(contents, extra, model) {
-    const key = ls(KEYN, '');
     model = model || ls(MODN, 'gemini-flash-latest');
-    if (!key) {                                   /* no own key: through the site (its key stays on the server) */
-      if (!o.api) throw Error(t('nokey'));
-      const d = await o.api('ai', { model, payload: Object.assign({ contents }, extra || {}) });
+    const payload = Object.assign({ contents }, extra || {});
+    const key = ls(KEYN, '');
+    if (!key) {
+      if (window.SNARKCabinet && !o.api && window.SNARKCabinet.isGuest()) { try { await window.SNARKCabinet.refresh(); } catch (e) {} if (window.SNARKCabinet.isGuest()) throw Object.assign(Error(t('nokey')), { status: 401 }); }
+      const d = await callApi('ai', { model, payload });
       const c = d.candidates && d.candidates[0];
       return { c, txt: c && c.content && c.content.parts ? c.content.parts.map(x => x.text || '').join('').trim() : '' };
     }
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 45000);
     let r, d;
     try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-        { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(Object.assign({ contents }, extra || {})) });
+        { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload) });
       d = await r.json().catch(() => ({})); }
     catch (e) { throw Error(e.name === 'AbortError' ? '45 s' : e.message); } finally { clearTimeout(to); }
     if (!r.ok) throw Error((d.error && d.error.message) || 'HTTP ' + r.status);
     const c = d.candidates && d.candidates[0];
     return { c, txt: c && c.content && c.content.parts ? c.content.parts.map(x => x.text || '').join('').trim() : '' };
   }
-  /* the BASE prompt — the same everywhere; the page adds its own part and its state */
-  const BASE = () => 'You are the voice assistant of Googuly 3D (SNARK), a web CAD for engineers and workshops. ' +
-    'Answer in the language the person uses (the site language now is "' + o.lang() + '"), briefly, plainly, without markdown, like a friendly expert. ' +
-    'If a request is unclear, ask ONE short question and do nothing. Never invent commands, files or tools that the page did not give you. ' +
-    'Reply with ONE JSON object only, no other text: {"heard": what you heard (for voice, in the letters of its language), "reply": your answer to say aloud, ' +
-    'plus the fields the page describes below}. Today is ' + new Date().toLocaleString() + '.';
-  const SYS = () => BASE() + '\n\n' + (o.prompt ? o.prompt() : '') + '\n\nThe page now:\n' + (o.context ? o.context() : '');
-  function readJ(txt) { try { const m = /\{[\s\S]*\}/.exec(txt); const a = JSON.parse(m ? m[0] : txt); a.heard = String(a.heard || ''); a.reply = String(a.reply || ''); return a; }
-    catch (e) { return { heard: '', reply: txt }; } }
+  const why = e => e.status === 429 ? t('limit') : e.status === 401 ? t('nokey') : e.message;
 
-  /* ---- the answer spoken by Gemini TTS (knows Georgian and many languages) ---- */
-  const V = { ctx: null, src: null, stream: null, node: null, buf: [], rec: false, t0: 0, rate: 48000, tok: 0 };
-  function hush() { V.tok++; if (V.src) { try { V.src.onended = null; V.src.stop(); } catch (e) {} V.src = null; } state(null); }
+  /* ---------- the spoken answer (Gemini TTS) ---------- */
+  const V = { ctx: null, src: null, stream: null, buf: [], rec: false, t0: 0, rate: 48000, tel: null };
+  function hush() { if (V.src) { try { V.src.onended = null; V.src.stop(); } catch (e) {} V.src = null; } }
   function pcmWav(u8, rate) { const b = new ArrayBuffer(44 + u8.length), v = new DataView(b), w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
     w(0, 'RIFF'); v.setUint32(4, 36 + u8.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, u8.length, true);
     new Uint8Array(b, 44).set(u8); return b; }
-  async function speak(text, onEnd) {
-    hush(); const my = V.tok;
+  async function speak(text, tok) {
+    if (!text || (tok && tok.dead)) return;
     try {
       const { c } = await gemini([{ parts: [{ text }] }], { generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }, ls(TTSN, 'gemini-3.8-flash-lite-tts'));
       const part = c && c.content && c.content.parts && c.content.parts.find(x => x.inlineData || x.inline_data); if (!part) throw Error('no audio');
       const inl = part.inlineData || part.inline_data, bin = atob(inl.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const rate = +((/rate=(\d+)/.exec(inl.mimeType || inl.mime_type || '') || [])[1] || 24000);
-      const C = V.ctx || (V.ctx = new AudioContext()); if (C.state !== 'running') await C.resume().catch(() => {});
+      const C = V.ctx || (V.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (C.state !== 'running') await C.resume().catch(() => {});
       const buf = await C.decodeAudioData(bin.startsWith('RIFF') ? u8.buffer : pcmWav(u8, rate));
-      if (my !== V.tok || V.rec) return;
-      state('speak');
+      if (V.rec || (tok && tok.dead)) return;
+      ui().state('speak');
       await new Promise(res => { const s = C.createBufferSource(); s.buffer = buf; s.connect(C.destination); s.onended = res; V.src = s; s.start(); });
-      V.src = null; if (my === V.tok) state(null);
-    } catch (e) { if (my === V.tok) { state(null); show('e', t('err') + e.message); } }
-    finally { onEnd && onEnd(); }
+      V.src = null;
+    } catch (e) { ui().note(t('voice') + why(e), 'er'); }
+    finally { if (!V.rec && !(TEACH.tok && TEACH.tok !== tok)) ui().state(null); }
   }
 
-  /* ---- microphone: hold the button (or Space) — nothing is recorded or sent unless it is held ---- */
-  async function vOpen() {
+  /* ---------- the teacher: steps shown one by one; any action of the person stops it (one Undo for all) ---------- */
+  const TEACH = { tok: null };
+  function teachStop() { const k = TEACH.tok; if (k) { k.dead = true; TEACH.tok = null; for (const [n, f] of k.ls) removeEventListener(n, f, true); if (k.batch) { k.batch = false; o.batch && o.batch.end(); } }
+    hush(); o.flashOff && o.flashOff(); if (!V.rec) ui().state(null); }
+  function teachBegin() { teachStop(); const tok = { dead: false, ls: [] }; TEACH.tok = tok;
+    setTimeout(() => { if (tok.dead) return; const f = e => { if (e.type === 'keydown' && (e.key === 'Shift' || e.key === 'Control')) return;
+        if (o.teachIgnore && o.teachIgnore(e, tok)) return; teachStop(); };
+      for (const n of ['pointerdown', 'keydown', 'wheel']) { addEventListener(n, f, true); tok.ls.push([n, f]); } }, 350);
+    return tok; }
+  function exec1(c) { try { const r = o.exec ? o.exec(c) : null; return r && typeof r === 'object' ? r : { text: String(r || ''), kind: 'ok' }; } catch (e) { return { text: e.message, kind: 'er' }; } }
+  async function runSteps(steps, intro) {
+    const tok = teachBegin(); if (o.batch) { o.batch.begin(); tok.batch = true; }
+    try {
+      if (intro) { ui().note(intro, 'ok'); await speak(intro, tok); }
+      for (const st of steps) {
+        if (tok.dead) break; const c = String(st.cmd || '').trim().replace(/;+$/, '');
+        if (c && o.flash) o.flash(c);
+        if (st.say) { ui().note('👉 ' + st.say, 'ok'); await speak(String(st.say), tok); }
+        if (tok.dead) break;
+        if (c) { await wait(250); const r = exec1(c); ui().line && ui().line(c + ';', r.text, r.kind); if (r.kind === 'er') { ui().note(t('stopped') + c + ': ' + r.text, 'er'); break; } o.after && o.after(!!tok.persp); }
+        await wait(600);
+      }
+    } finally { if (tok.batch) { tok.batch = false; o.batch && o.batch.end(); } if (TEACH.tok === tok) teachStop(); }
+  }
+  function runCmds(L) {
+    if (!L.length) return null; o.batch && o.batch.begin(); let bad = null;
+    try { for (let c of L) { c = c.trim().replace(/;+$/, ''); if (!c) continue; const r = exec1(c); ui().line && ui().line(c + ';', r.text, r.kind); if (r.kind === 'er') { bad = c + ': ' + r.text; break; } } }
+    finally { o.batch && o.batch.end(); o.after && o.after(); }
+    return bad;
+  }
+
+  /* ---------- one question: typed words, or the recorded voice (with what the person clicked meanwhile) ---------- */
+  async function ask(text, wav, tel) {
+    if (!ready()) { ui().note(t('nokey'), 'er'); keyBox(true); return; }
+    const voice = !!wav, at = o.attach ? o.attach() : [], tt = tel && tel.length ? [{ text: 'telemetry (seconds from the press):\n' + tel.join('\n') }] : [];
+    const h = ui().ask(voice ? '🎤 ' + wav.sec.toFixed(1) + ' s' : text, at); ui().state('think');
+    const part = voice ? { inlineData: { mimeType: 'audio/wav', data: wav.b64 } } : { text: text || '(attached file)' };
+    try {
+      const { c, txt } = await gemini(chat.slice(-20).concat([{ role: 'user', parts: at.concat(tt, [part]) }]),
+        { system_instruction: { parts: [{ text: BASE(voice) }] }, tools: SEARCH, generationConfig: { temperature: voice ? 0.4 : 0.3 } });
+      if (!txt) throw Error(t('empty') + (c && c.finishReason ? ' (' + c.finishReason + ')' : ''));
+      const a = readJ(txt);
+      if (voice) h.heard(a.heard || '?');
+      h.reply(a.reply, 'ai');
+      chat.push({ role: 'user', parts: at.concat(tt, [{ text: voice ? (a.heard || '(voice)') : (text || '(attached file)') }]) },
+        { role: 'model', parts: [{ text: JSON.stringify({ reply: a.reply, commands: a.commands }) }] });
+      if (a.steps.length) { ui().state(null); await runSteps(a.steps, voice ? a.reply : ''); return; }
+      const bad = runCmds(a.commands); if (bad) ui().note(t('failed') + bad, 'er');
+      if (voice || o.speakTyped) await speak(bad ? t('notdone') + bad.replace(/^[^:]*:\s*/, '') : a.reply);
+    } catch (e) { h.reply(why(e), 'er'); }
+    if (!V.rec && !TEACH.tok) ui().state(null);
+  }
+  /* a plain answer (no JSON), e.g. "explain this button" */
+  async function plain(q) { const { txt } = await gemini([{ role: 'user', parts: [{ text: q }] }], { system_instruction: { parts: [{ text: BASE(false).split('Reply with ONE JSON')[0] + '\n\n' + (o.prompt ? o.prompt() : '') }] } }); return txt; }
+
+  /* ---------- the microphone: nothing is recorded or sent unless it is held ---------- */
+  async function open() {
     if (V.stream) return;
     const C = V.ctx || (V.ctx = new (window.AudioContext || window.webkitAudioContext)());
     V.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     if (C.state !== 'running') await C.resume().catch(() => {}); V.rate = C.sampleRate;
     const src = C.createMediaStreamSource(V.stream), node = C.createScriptProcessor(4096, 1, 1);
-    node.onaudioprocess = e => { if (V.rec) V.buf.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
-    src.connect(node); node.connect(C.destination); V.node = node;
+    node.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); if (V.rec) V.buf.push(new Float32Array(d));
+      if (ui().level) { let q = 0; for (let i = 0; i < d.length; i++) q += d[i] * d[i]; const db = 20 * Math.log10(Math.sqrt(q / d.length) + 1e-9); ui().level(Math.max(0, Math.min(100, (db + 60) / 50 * 100))); } };
+    src.connect(node); node.connect(C.destination);
+    const go = () => { if (V.ctx && V.ctx.state !== 'running') V.ctx.resume().catch(() => {}); };
+    addEventListener('pointerdown', go, { once: true, capture: true }); addEventListener('keydown', go, { once: true, capture: true });
   }
   function wav16(chunks, rate) { let n = 0; for (const c of chunks) n += c.length; const all = new Float32Array(n); let p = 0; for (const c of chunks) { all.set(c, p); p += c.length; }
     const R = 16000, k = rate / R, m = Math.floor(n / k), pcm = new Int16Array(m); for (let i = 0; i < m; i++) { const x = Math.max(-1, Math.min(1, all[Math.floor(i * k)])); pcm[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
     const u = new Uint8Array(pcmWav(new Uint8Array(pcm.buffer), R)); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return { b64: btoa(s), sec: m / R }; }
-  async function recStart() {
-    if (V.rec) return; hush();
-    if (!ready()) { show('e', t('nokey')); keyBox(true); return; }
-    try { await vOpen(); } catch (e) { show('e', t('nomic') + (e.name === 'NotAllowedError' ? '✕' : e.message)); return; }
-    V.buf = []; V.rec = true; V.t0 = performance.now(); state('rec');
+  async function hold() {
+    if (V.rec) return; hush(); teachStop();
+    if (!ready()) { ui().note(t('nokey'), 'er'); keyBox(true); return; }
+    try { await open(); if (V.ctx.state !== 'running') await V.ctx.resume(); } catch (e) { ui().note(t('nomic') + (e.name === 'NotAllowedError' ? '✕' : e.message), 'er'); ui().state(null); return; }
+    V.buf = []; V.rec = true; V.t0 = performance.now(); V.tel = o.onHold ? (o.onHold() || []) : []; ui().state('rec');
   }
-  function recStop() {
+  function release() {
     if (!V.rec) return; V.rec = false;
-    if (performance.now() - V.t0 < 350) { state(null); show('h', t('short')); return; }
-    ask(null, wav16(V.buf, V.rate));
+    if (performance.now() - V.t0 < 350) { ui().state(null); ui().note(t('short'), 'ai'); V.tel = null; return; }
+    const tel = V.tel || []; V.tel = null; ask(null, wav16(V.buf, V.rate), tel);
   }
+  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' && V.rec) { e.preventDefault(); return; }
+    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !o.lang || document.querySelector('.gga-back')) return;
+    if (o.canHold ? !o.canHold(e) : typing()) return;
+    e.preventDefault(); hold();
+  });
+  addEventListener('keyup', e => { if (e.code === 'Space' && V.rec) { e.preventDefault(); release(); } });
+  addEventListener('blur', () => { if (V.rec) { V.rec = false; ui().state(null); } });
 
-  /* ---- one question: typed text or recorded voice ---- */
-  async function ask(text, wav) {
-    if (!ready()) { show('e', t('nokey')); keyBox(true); return; }
-    state('think'); show('h', text ? t('heard') + text : '🎤 ' + wav.sec.toFixed(1) + ' s', t('think'));
-    const part = text ? { text } : { inlineData: { mimeType: 'audio/wav', data: wav.b64 } };
-    try {
-      const { c, txt } = await gemini(chat.slice(-16).concat([{ role: 'user', parts: [part] }]),
-        { system_instruction: { parts: [{ text: SYS() }] }, generationConfig: { temperature: 0.4 } });
-      if (!txt) throw Error('empty' + (c && c.finishReason ? ' (' + c.finishReason + ')' : ''));
-      const a = readJ(txt);
-      const keep = Object.assign({}, a); delete keep.heard;
-      chat.push({ role: 'user', parts: [{ text: text || a.heard || '(voice)' }] }, { role: 'model', parts: [{ text: JSON.stringify(keep) }] });
-      show('h', t('heard') + (text || a.heard || '?'), a.reply);
-      state(null);
-      const go = () => { if (o.act) try { o.act(a); } catch (e) {} };
-      if (a.reply) await speak(a.reply, go); else go();
-    } catch (e) { state(null); show('e', e.status === 429 ? t('limit') : e.status === 401 ? t('login') : t('err') + e.message); }
-  }
-
-  /* ---- the bar ---- */
-  function state(st) { const m = $('gasMic'); if (!m) return; m.className = 'mic' + (st ? ' ' + st : ''); }
-  function show(kind, line1, line2) { const out = $('gasOut'); if (!out) return; out.textContent = '';
-    const a = document.createElement('div'); a.className = kind === 'e' ? 'e' : 'h'; a.textContent = line1; out.append(a);
-    if (line2) { const b = document.createElement('div'); b.className = 'a'; b.textContent = line2; out.append(b); } }
-  function keyBox(open) { const r = $('gasKey'); r.hidden = !open; if (open) $('gasKeyIn').focus(); }
+  /* ---------- the common bar (day and night), for pages without their own ---------- */
+  const css = `
+.gas{position:sticky;bottom:0;z-index:40;margin:24px auto 0;max-width:1240px;padding:12px 16px;border:1px solid #c9d0da;border-bottom:0;background:linear-gradient(#f7f9fb,#e9eef3);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.gas .row{display:flex;gap:10px;align-items:center}
+.gas .mic{flex:none;width:52px;height:52px;border-radius:50%!important;border:0;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(11,99,209,.35);touch-action:none}
+.gas .mic svg{width:22px;height:26px}.gas .mic.rec{background:linear-gradient(#ff6b5b,#d0281b);animation:gasp 1s infinite}.gas .mic.think{background:#8a98ab}.gas .mic.speak{background:linear-gradient(#ffb347,#f28c1b)}
+@keyframes gasp{50%{box-shadow:0 0 0 8px rgba(208,40,27,.18)}}
+.gas input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid #c4cbd5;background:#fff;font:16px 'Noto Sans Georgian',sans-serif;color:var(--ink,#1d2533);border-radius:7px}
+.gas .go{flex:none;height:48px;padding:0 18px;border:0;border-radius:7px;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:700 16px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.gas .k{flex:none;width:44px;height:44px;border:1px solid #c9d0da;background:#fff;border-radius:7px;cursor:pointer;font-size:18px}
+.gas .out{margin:0 0 8px;font-size:15px;line-height:1.5;max-height:9em;overflow:auto}.gas .out:empty{display:none}
+.gas .out .h{color:var(--muted,#5d6675)}.gas .out .ai,.gas .out .ok{color:#0b4fae;font-weight:600}.gas .out .er{color:#a5281b}
+.gas .keyrow{display:flex;gap:8px;margin:0 0 8px}.gas .keyrow[hidden]{display:none}
+body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e}body.night .gas input,body.night .gas .k{background:#0f1726;border-color:#33445e;color:#e6edf8}body.night .gas .out .ai,body.night .gas .out .ok{color:#8fc1ff}`;
+  const MIC = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const barUI = {
+    ask(label) { const out = $('gasOut'); out.textContent = ''; const a = document.createElement('div'); a.className = 'h'; a.textContent = (label && label[0] === '🎤' ? '' : t('heard')) + label; out.append(a);
+      const b = document.createElement('div'); b.className = 'h'; b.textContent = t('think'); out.append(b);
+      return { heard: x => { a.textContent = t('heard') + x; }, reply: (x, k) => { b.className = k; b.textContent = x; } }; },
+    note(x, k) { const out = $('gasOut'); const d = document.createElement('div'); d.className = k; d.textContent = x; out.append(d); out.scrollTop = out.scrollHeight; },
+    state(st) { const m = $('gasMic'); if (m) m.className = 'mic' + (st ? ' ' + st : ''); }
+  };
+  const NOUI = { ask: () => ({ heard() {}, reply() {} }), note() {}, state() {} };
+  const ui = () => o.ui || ($('gasMic') ? barUI : NOUI);
+  function keyBox(open) { const r = $('gasKey'); if (!r) return; r.hidden = !open; if (open) $('gasKeyIn').focus(); }
   function paint() { if (!$('gasIn')) return; $('gasIn').placeholder = t('ph'); $('gasMic').title = t('hold'); $('gasMic').setAttribute('aria-label', t('hold'));
     $('gasGo').textContent = t('send'); $('gasK').title = t('key'); $('gasKeyIn').placeholder = t('keyph'); $('gasKeySave').textContent = t('keysave'); $('gasKeyDel').textContent = t('keydel'); }
   function build(where) {
-    if (!document.getElementById('gas-css')) { const s = document.createElement('style'); s.id = 'gas-css'; s.textContent = css; document.head.append(s); }
+    if (!$('gas-css')) { const s = document.createElement('style'); s.id = 'gas-css'; s.textContent = css; document.head.append(s); }
     const box = document.createElement('section'); box.className = 'gas'; box.setAttribute('aria-label', 'assistant');
     box.innerHTML = '<div class="out" id="gasOut" aria-live="polite"></div>' +
       '<div class="keyrow" id="gasKey" hidden><input id="gasKeyIn" type="password" autocomplete="off" spellcheck="false"><button type="button" class="go" id="gasKeySave"></button><button type="button" class="k" id="gasKeyDel" style="width:auto;padding:0 12px"></button></div>' +
       '<form class="row" id="gasForm"><button type="button" class="mic" id="gasMic">' + MIC + '</button><input id="gasIn" autocomplete="off"><button type="submit" class="go" id="gasGo"></button><button type="button" class="k" id="gasK">🔑</button></form>';
     where.append(box);
     const mic = $('gasMic');
-    mic.addEventListener('pointerdown', e => { e.preventDefault(); mic.setPointerCapture(e.pointerId); recStart(); });
-    mic.addEventListener('pointerup', recStop); mic.addEventListener('pointercancel', recStop);
-    $('gasForm').addEventListener('submit', e => { e.preventDefault(); const v = $('gasIn').value.trim(); if (!v) return;
-      const m = /^KEY\s+(\S+);?$/i.exec(v); if (m) { lsSet(KEYN, m[1]); $('gasIn').value = ''; show('h', t('keyok')); return; }   /* the same KEY command as in the 3D editor */
-      $('gasIn').value = ''; ask(v); });
+    mic.addEventListener('pointerdown', e => { e.preventDefault(); mic.setPointerCapture(e.pointerId); hold(); });
+    mic.addEventListener('pointerup', release); mic.addEventListener('pointercancel', release);
+    $('gasForm').addEventListener('submit', e => { e.preventDefault(); const v = $('gasIn').value.trim(); if (!v) return; $('gasIn').value = '';
+      if (key(v)) return; ask(v); });
     $('gasK').addEventListener('click', () => keyBox($('gasKey').hidden));
-    $('gasKeySave').addEventListener('click', () => { const v = $('gasKeyIn').value.trim(); if (!v) return; lsSet(KEYN, v); $('gasKeyIn').value = ''; keyBox(false); show('h', t('keyok')); });
+    $('gasKeySave').addEventListener('click', () => { const v = $('gasKeyIn').value.trim(); if (!v) return; lsSet(KEYN, v); $('gasKeyIn').value = ''; keyBox(false); barUI.note(t('keyok'), 'ok'); });
     $('gasKeyDel').addEventListener('click', () => { lsSet(KEYN, ''); $('gasKeyIn').value = ''; keyBox(false); });
-    const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
-    addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || typing() || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.gga-back')) return; e.preventDefault(); recStart(); });
-    addEventListener('keyup', e => { if (e.code === 'Space' && V.rec) { e.preventDefault(); recStop(); } });
-    addEventListener('blur', () => { if (V.rec) { V.rec = false; state(null); } });
     paint();
   }
+  /* "KEY <key>;" — the same command everywhere */
+  function key(v) { const m = /^KEY\s+(\S+?);?$/i.exec(v.trim()); if (!m) return false; lsSet(KEYN, m[1]); ui().note(t('keyok'), 'ok'); return true; }
+
   window.SnarkVoice = {
-    init(opts) { o = opts; if (opts.where && !$('gasMic')) build(opts.where); },
-    ask: (text) => ask(text), hold: recStart, release: recStop,   /* for pages with their own bar (a terminal) */
-    repaint: paint,
-    hasKey: () => ready(),
-    speak, hush,
-    speaking: () => !!V.src
+    init(opts) { o = opts || {}; if (o.where && !$('gasMic')) build(o.where); },
+    repaint: paint, ask: (text) => ask(text), hold, release, open, speak, hush, plain, key,
+    teachBegin, teachStop, runSteps, runCmds,
+    tel: line => { if (V.rec && V.tel) V.tel.push(line); }, since: () => ((performance.now() - V.t0) / 1000).toFixed(1),
+    recording: () => V.rec, speaking: () => !!V.src, hasKey: ready
   };
 })();
