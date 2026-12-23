@@ -350,11 +350,14 @@ case 'email_change': {
 case 'ai': {
   $key = $c['gemini_key'] ?? '';
   if ($key === '') fail('assistant not configured', 503);
-  $allowed = $c['ai_models'] ?? ['gemini-flash-latest', 'gemini-3.8-flash-lite-tts'];
-  $model = (string) ($in['model'] ?? '');
-  if (!in_array($model, $allowed, true)) fail('model not allowed');
   $p = $in['payload'] ?? null;
   if (!is_array($p) || !isset($p['contents']) || !is_array($p['contents'])) fail('bad payload');
+  // the site decides the model: a voice request gets the voice model, anything else the talk model;
+  // a model the browser names is used only if it is on the allowed list (an old setting in a browser cannot break it)
+  $tts = !empty($p['generationConfig']['responseModalities']);
+  $def = $tts ? ($c['ai_tts_model'] ?? 'gemini-3.8-flash-lite-tts') : ($c['ai_chat_model'] ?? 'gemini-flash-latest');
+  $model = (string) ($in['model'] ?? '');
+  if (!in_array($model, $c['ai_models'] ?? [$def], true)) $model = $def;
   limit_or_fail('acct:' . $uid, 'ai_use', (int) ($c['ai_daily_limit'] ?? 300), 86400);   // per person per day
   hit_mark('acct:' . $uid, 'ai_use');
   $body = array_intersect_key($p, array_flip(['contents', 'system_instruction', 'generationConfig']));
