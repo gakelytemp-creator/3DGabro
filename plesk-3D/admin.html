@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<!-- Googuly 3D — the admin page (built from template.html; the top bar is the frame, site.js).
+     Only the accounts listed in config.php 'admins' get anything here; the server checks every action.
+     Numbers, money, settings and feedback — never the content of anyone's drawings. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Googuly 3D — ადმინკა</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M16 3 29 10 16 17 3 10z%27 fill=%27%23ffb347%27/%3E%3Cpath d=%27M3 10 16 17V31L3 24z%27 fill=%27%231e6fd9%27/%3E%3Cpath d=%27M16 17 29 10V24L16 31z%27 fill=%27%23f28c1b%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
+<script src="site.js"></script>
+<style>
+.adm{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.atabs{display:flex;gap:6px;flex-wrap:wrap}.atabs button{padding:9px 16px;border:1.5px solid #dbe3ee;border-radius:7px;background:#fff;color:#1565d8;font:700 15px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.atabs button[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}.atabs .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:#d93025;color:#fff;font-size:12px}
+.box{background:#fff;border:1px solid #c9d0da;border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.box h2{margin:0;font-size:20px;color:#0b4fae}.mut{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.k{padding:14px 16px;border:1px solid #e3e8ef;border-radius:10px;background:#f7f9fb}.k small{display:block;color:var(--muted);font-size:13px;font-weight:600}.k b{font-size:26px;font-variant-numeric:tabular-nums}
+.k.warn b{color:#c25e00}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th{text-align:left;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:2px solid #e3e8ef}
+table.t td{padding:7px 8px;border-bottom:1px solid #eef1f5;vertical-align:top}table.t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.t tr.click{cursor:pointer}table.t tr.click:hover{background:#eef3fa}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select,textarea{height:40px;padding:0 10px;border:1px solid #c4cbd5;border-radius:7px;font:15px 'Noto Sans Georgian',sans-serif;color:var(--ink);background:#fff}
+textarea{height:auto;padding:8px 10px}
+.go{min-height:40px;padding:0 18px;border:0;border-radius:7px;color:#fff;font:700 15px 'Noto Sans Georgian',sans-serif;background:linear-gradient(#3a93f5,#0b63d1);cursor:pointer}.go:disabled{opacity:.6}
+.sec{min-height:36px;padding:0 12px;border:1.5px solid #dbe3ee;border-radius:7px;background:#fff;color:#1565d8;font:600 14px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.m{margin:0;font-size:14px}.m.e{color:#a5281b}.m.g{color:#1d7a3a}.m:empty{display:none}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px;border-bottom:1px solid #c9d0da}.bars div{flex:1;background:#1565d8;min-height:1px;border-radius:3px 3px 0 0;position:relative}
+.bars div:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1d2533;color:#fff;font-size:12px;padding:2px 6px;border-radius:4px}
+.fb{padding:12px 14px;border:1px solid #e3e8ef;border-radius:10px;display:flex;flex-direction:column;gap:6px}.fb.done{opacity:.55}.fb p{margin:0;white-space:pre-wrap}.fb small{color:var(--muted)}
+.tag{display:inline-block;padding:0 8px;border-radius:9px;font-size:12px;font-weight:700;background:#eef3fa;color:#0b4fae}.tag.bug{background:#fdeceb;color:#a5281b}.tag.idea{background:#e8f6ec;color:#1d7a3a}
+.prow{display:grid;grid-template-columns:150px 1fr 1fr 110px 40px;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid #eef1f5}.prow .parts{grid-column:2/5;display:flex;flex-direction:column;gap:6px}
+.part{display:grid;grid-template-columns:1fr 1fr 110px 40px;gap:8px}
+.plus{color:#1d7a3a}.minus{color:#a5281b}
+@media(max-width:800px){.prow{grid-template-columns:1fr}.prow .parts{grid-column:1}.part{grid-template-columns:1fr 1fr}}
+body.night .box,body.night .atabs button:not([aria-pressed=true]),body.night .sec,body.night input,body.night select,body.night textarea{background:#141c2a;border-color:#33445e;color:#e6edf8}
+body.night .box h2{color:#8fc1ff}body.night .k{background:#0f1726;border-color:#26344b}body.night table.t th,body.night table.t td,body.night .fb,body.night .prow{border-color:#26344b}
+body.night table.t tr.click:hover{background:#1d2a40}
+</style>
+</head>
+<body class="wait">
+<main class="page" id="content"><div class="adm"><div class="atabs" id="atabs"></div><div id="abox"></div></div></main>
+<script>
+{
+const G=GGSite,E=G.E,$=s=>document.querySelector(s);
+const T={
+ka:{over:'მიმოხილვა',users:'მომხმარებლები',money:'ფული',ai:'ასისტენტი',settings:'პარამეტრები',feedback:'უკუკავშირი',notadmin:'ეს გვერდი მხოლოდ ადმინისტრატორისთვისაა.',
+ nready:'ბაზაში ჯერ არ არის ახალი ცხრილები (schema_frame.sql). აქტიურობა, ისტორია და ასისტენტის რიცხვები მის მერე გამოჩნდება.',
+ u_all:'სულ მომხმარებელი',u_new1:'ახალი — დღეს',u_new7:'ახალი — 7 დღე',u_new30:'ახალი — 30 დღე',u_act1:'აქტიური — დღეს',u_act7:'აქტიური — 7 დღე',u_act30:'აქტიური — 30 დღე',
+ m_left:'ბალანსებზე დარჩა (ვალდებულება)',m_gifts:'გაცემული საჩუქრები',m_open:'საწყისი ნაშთები',m_spent:'დახარჯული',m_admin:'ხელით (ადმინი)',m_plat:'პლატფორმის ანგარიში',m_byop:'რისზე დაიხარჯა',
+ op:'მოქმედება',count:'რამდენჯერ',sum:'თანხა',fbopen:'ღია უკუკავშირი',
+ find:'ძებნა: ელ. ფოსტა ან ანგარიში',search:'ძებნა',acc:'ანგარიში',mail:'ელ. ფოსტა',name:'სახელი',bal:'ბალანსი',first:'პირველი',last:'ბოლო',
+ hist:'მოძრაობის ისტორია',when:'თარიღი',kind:'სახე',amount:'თანხა',after:'დარჩა',note:'მიზეზი',by:'ვინ',drawings:'ნახაზი',
+ adj:'ხელით ჩარიცხვა / ჩამოჭრა',adjamt:'თანხა (− = ჩამოჭრა)',adjwhy:'მიზეზი (ჩანს ისტორიაში)',adjgo:'შესრულება',adjok:'შესრულდა. მომხმარებელს შეტყობინება მიუვა.',
+ days:'ბოლო 30 დღე',req:'მოთხოვნები',chat:'საუბარი',tts:'ხმა',tokin:'ტოკენი შემავალი',tokout:'ტოკენი გამავალი',cost:'მიახლოებითი ხარჯი',costnote:'ფასი 1 მლნ ტოკენზე config.php-ში: ai_cost_per_mtok. ეს შეფასებაა, ზუსტ ანგარიშს Google Cloud აჩვენებს.',
+ gift:'საჩუქარი პირველ შესვლაზე ($)',low:'„ცოტა დარჩა“ ზღვარი ($)',limit:'ასისტენტის ლიმიტი დღეში (ერთ ადამიანზე)',prices:'ფასების სია',pid:'id (a-z 0-9 _)',pka:'სახელი ქართულად',pen:'სახელი ინგლისურად',pusd:'ფასი $',
+ parts:'შემადგენლობა',addpart:'+ ნაწილი',addprice:'+ ფასი',save:'შენახვა',saved:'შეინახა.',psum:'ნაწილების ჯამი არ უდრის ფასს',
+ done:'მოგვარებულია',undo:'თავიდან გახსნა',nofb:'უკუკავშირი ჯერ არ არის.',err:'ვერ მოხერხდა: ',k_opening:'საწყისი',k_gift:'საჩუქარი',k_pay:'გადახდა',k_refund:'დაბრუნება',k_topup:'შევსება',k_admin:'ადმინი'},
+en:{over:'Overview',users:'Users',money:'Money',ai:'Assistant',settings:'Settings',feedback:'Feedback',notadmin:'This page is for the administrator only.',
+ nready:'The new tables are not in the database yet (schema_frame.sql). Activity, history and assistant numbers appear after that.',
+ u_all:'Users in all',u_new1:'New — today',u_new7:'New — 7 days',u_new30:'New — 30 days',u_act1:'Active — today',u_act7:'Active — 7 days',u_act30:'Active — 30 days',
+ m_left:'Left on balances (liability)',m_gifts:'Gifts given',m_open:'Opening balances',m_spent:'Spent',m_admin:'By hand (admin)',m_plat:'Platform account',m_byop:'Spent on',
+ op:'Action',count:'Times',sum:'Amount',fbopen:'Open feedback',
+ find:'Find: e-mail or account',search:'Find',acc:'Account',mail:'E-mail',name:'Name',bal:'Balance',first:'First',last:'Last',
+ hist:'History',when:'Date',kind:'Kind',amount:'Amount',after:'Left',note:'Reason',by:'By',drawings:'drawings',
+ adj:'Add / take money by hand',adjamt:'Amount (− = take)',adjwhy:'Reason (shown in the history)',adjgo:'Do it',adjok:'Done. The user gets a notification.',
+ days:'Last 30 days',req:'Requests',chat:'talk',tts:'voice',tokin:'tokens in',tokout:'tokens out',cost:'Estimated cost',costnote:'Price per 1M tokens in config.php: ai_cost_per_mtok. An estimate; Google Cloud shows the exact bill.',
+ gift:'Gift at the first sign-in ($)',low:'"Little left" mark ($)',limit:'Assistant limit per day (per person)',prices:'Price list',pid:'id (a-z 0-9 _)',pka:'Name in Georgian',pen:'Name in English',pusd:'Price $',
+ parts:'Made of',addpart:'+ part',addprice:'+ price',save:'Save',saved:'Saved.',psum:'The parts do not add up to the price',
+ done:'Handled',undo:'Open again',nofb:'No feedback yet.',err:'Failed: ',k_opening:'opening',k_gift:'gift',k_pay:'payment',k_refund:'refund',k_topup:'top-up',k_admin:'admin'}};
+const w=k=>G.t(T)[k];
+const TABS=['over','users','money','ai','settings','feedback'];
+let cur=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'over',S=null,FB=null;
+const msg=()=>E('p',{class:'m'});const bad=(m,e)=>{m.className='m e';m.textContent=w('err')+(e.message||e.status)};const good=(m,k)=>{m.className='m g';m.textContent=w(k)};
+function tabs(){const t=$('#atabs');t.textContent='';for(const k of TABS){const b=E('button',{type:'button','aria-pressed':String(k===cur),text:w(k),onclick:()=>{cur=k;history.replaceState(null,'','#'+k);paint()}});
+  if(k==='feedback'&&S&&S.feedback_open)b.append(E('span',{class:'n',text:String(S.feedback_open)}));t.append(b)}}
+const card=(label,val,warn)=>E('div',{class:'k'+(warn?' warn':'')},E('small',{text:label}),E('b',{text:String(val??'—')}));
+const usdAbs=v=>G.usd(String(Math.abs(G.micro(v))/1e6));
+async function load(){S=await G.api('admin_stats')}
+async function paint(){tabs();const b=$('#abox');b.textContent='';const box=E('div',{class:'box'});b.append(box);
+  if(S&&!S.ready)box.append(E('p',{class:'m e',text:w('nready')}));
+  ({over,users,money,ai,settings,feedback})[cur](box)}
+function over(b){
+  b.append(E('h2',{text:w('users')}),E('div',{class:'cards'},card(w('u_all'),S.users),card(w('u_act1'),S.active_1),card(w('u_act7'),S.active_7),card(w('u_act30'),S.active_30),card(w('u_new1'),S.new_1),card(w('u_new7'),S.new_7),card(w('u_new30'),S.new_30)),
+    E('h2',{text:w('money')}),E('div',{class:'cards'},card(w('m_left'),G.usd(S.balances_left),true),card(w('m_gifts'),G.usd(S.gifts)),card(w('m_spent'),usdAbs(S.spent)),card(w('fbopen'),S.feedback_open)))}
+function money(b){
+  b.append(E('div',{class:'cards'},card(w('m_left'),G.usd(S.balances_left),true),card(w('m_gifts'),G.usd(S.gifts)),card(w('m_open'),G.usd(S.opening)),card(w('m_spent'),usdAbs(S.spent)),card(w('m_admin'),G.usd(S.admin_in,true)),card(w('m_plat'),G.usd(S.platform))));
+  const t=E('table',{class:'t'},E('tr',{},E('th',{text:w('op')}),E('th',{text:w('count'),style:'text-align:right'}),E('th',{text:w('sum'),style:'text-align:right'})));
+  for(const r of S.by_op||[])t.append(E('tr',{},E('td',{text:r.op||'—'}),E('td',{class:'n',text:r.n}),E('td',{class:'n',text:G.usd(r.usd)})));
+  b.append(E('h2',{text:w('m_byop')}),t)}
+function users(b){
+  const q=E('input',{type:'search',placeholder:w('find'),style:'min-width:300px'}),go=E('button',{type:'submit',class:'go',text:w('search')}),list=E('div',{}),det=E('div',{});
+  const f=E('form',{class:'row'},q,go);b.append(f,list,det);
+  const run=async()=>{list.textContent='…';try{const r=await G.api('admin_users',{find:q.value.trim()});list.textContent='';
+    const t=E('table',{class:'t'},E('tr',{},...[w('acc'),w('mail'),w('name'),w('bal'),w('first'),w('last')].map((h,i)=>E('th',{text:h,style:i===3?'text-align:right':null}))));
+    for(const u of r.users)t.append(E('tr',{class:'click',onclick:()=>user(det,u.id)},E('td',{text:u.id}),E('td',{text:u.email||''}),E('td',{text:u.name||''}),E('td',{class:'n',text:G.usd(u.balance)}),E('td',{text:String(u.first||'').slice(0,10)}),E('td',{text:String(u.last||'').slice(0,10)})));
+    list.append(t)}catch(e){list.textContent=w('err')+e.message}};
+  f.addEventListener('submit',e=>{e.preventDefault();run()});run()}
+async function user(det,id){det.textContent='…';let u;try{u=await G.api('admin_user',{id})}catch(e){det.textContent=w('err')+e.message;return}
+  det.textContent='';det.append(E('h2',{text:(u.name||'')+' · '+(u.email||u.id)}),E('p',{class:'mut',text:u.id+' · '+u.drawings+' '+w('drawings')}),E('div',{style:'font-size:30px;font-weight:800',text:G.usd(u.balance)}));
+  const amt=E('input',{placeholder:'5 / -2.5',style:'width:130px'}),why=E('input',{style:'min-width:280px',maxlength:'200'}),go=E('button',{type:'submit',class:'go',text:w('adjgo')}),m=msg();
+  const f=E('form',{class:'row'},E('label',{},w('adjamt'),amt),E('label',{},w('adjwhy'),why),go);
+  f.addEventListener('submit',async e=>{e.preventDefault();go.disabled=true;try{await G.api('admin_adjust',{id,amount:amt.value.trim(),reason:why.value.trim()});await load();await user(det,id);good(det.querySelector('.m')||m,'adjok')}catch(x){bad(m,x)}go.disabled=false});
+  det.append(E('h2',{text:w('adj'),style:'font-size:17px'}),f,m);
+  const t=E('table',{class:'t'},E('tr',{},...[w('when'),w('kind'),w('amount'),w('after'),w('note'),w('by')].map((h,i)=>E('th',{text:h,style:i===2||i===3?'text-align:right':null}))));
+  for(const r of u.history){const v=G.micro(r.amount_usd);t.append(E('tr',{},E('td',{text:String(r.created_at).slice(0,16)}),E('td',{text:w('k_'+r.kind)||r.kind}),E('td',{class:'n '+(v>0?'plus':v<0?'minus':''),text:G.usd(r.amount_usd,true)}),E('td',{class:'n',text:G.usd(r.balance_after)}),E('td',{text:[r.op,r.note].filter(Boolean).join(' · ')}),E('td',{text:r.by_account||''})))}
+  det.append(E('h2',{text:w('hist'),style:'font-size:17px'}),t)}
+function ai(b){
+  const by={};for(const r of S.days||[]){(by[r.day]=by[r.day]||{})[r.metric]=+r.n}
+  const days=[];for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5);days.push(d.toISOString().slice(0,10))}
+  const req=d=>((by[d]||{}).ai_chat||0)+((by[d]||{}).ai_tts||0),mx=Math.max(1,...days.map(req));
+  const bars=E('div',{class:'bars'});for(const d of days){const x=E('div',{'data-tip':d.slice(5)+': '+req(d)});x.style.height=(req(d)/mx*100)+'%';bars.append(x)}
+  let tin=0,tout=0,ch=0,ts=0;for(const d in by){tin+=by[d].ai_tok_in||0;tout+=by[d].ai_tok_out||0;ch+=by[d].ai_chat||0;ts+=by[d].ai_tts||0}
+  const c=S.ai_cost||{in:'0',out:'0'},cost=tin/1e6*parseFloat(c.in)+tout/1e6*parseFloat(c.out);
+  b.append(E('h2',{text:w('req')+' — '+w('days')}),bars,E('div',{class:'cards'},card(w('req')+' ('+w('chat')+')',ch),card(w('req')+' ('+w('tts')+')',ts),card(w('tokin'),tin.toLocaleString()),card(w('tokout'),tout.toLocaleString()),card(w('cost'),'$'+cost.toFixed(2),true)),
+    E('p',{class:'mut',style:'font-size:14px',text:w('costnote')}),E('p',{class:'mut',text:w('limit')+': '+S.settings.ai_daily_limit}))}
+function settings(b){
+  const s=S.settings;const gift=E('input',{value:s.start_balance,style:'width:130px'}),low=E('input',{value:s.low_balance,style:'width:130px'}),lim=E('input',{value:String(s.ai_daily_limit),type:'number',min:'0',style:'width:130px'});
+  const plist=E('div',{});const rows=[];
+  const partRow=(box,x)=>{const r={ka:E('input',{value:x.ka||'',placeholder:w('pka')}),en:E('input',{value:x.en||'',placeholder:w('pen')}),usd:E('input',{value:x.usd||'',placeholder:'$'})};
+    const del=E('button',{type:'button',class:'sec',text:'✕'});const el=E('div',{class:'part'},r.ka,r.en,r.usd,del);del.addEventListener('click',()=>{el.remove();r.gone=1});box.append(el);return r};
+  const priceRow=p=>{const nm=p.name||{};const r={id:E('input',{value:p.id||'',placeholder:w('pid')}),ka:E('input',{value:nm.ka||'',placeholder:w('pka')}),en:E('input',{value:nm.en||'',placeholder:w('pen')}),usd:E('input',{value:p.usd||'',placeholder:w('pusd')}),parts:[]};
+    const pb=E('div',{class:'parts'}),add=E('button',{type:'button',class:'sec',text:w('addpart')});for(const x of p.parts||[])r.parts.push(partRow(pb,x));add.addEventListener('click',()=>r.parts.push(partRow(pb,{})));
+    const del=E('button',{type:'button',class:'sec',text:'✕'});const el=E('div',{class:'prow'},r.id,r.ka,r.en,r.usd,del,E('div',{class:'parts'},E('small',{class:'mut',text:w('parts')}),pb,E('div',{},add)));
+    del.addEventListener('click',()=>{el.remove();r.gone=1});plist.append(el);rows.push(r)};
+  const list=[];for(const id in s.prices){const p=s.prices[id];list.push(typeof p==='object'?Object.assign({id},p):{id,usd:String(p)})}list.forEach(priceRow);
+  const addp=E('button',{type:'button',class:'sec',text:w('addprice')});addp.addEventListener('click',()=>priceRow({}));
+  const go=E('button',{type:'button',class:'go',text:w('save')}),m=msg();
+  go.addEventListener('click',async()=>{const prices=rows.filter(r=>!r.gone).map(r=>({id:r.id.value.trim(),usd:r.usd.value.trim(),name:{ka:r.ka.value.trim(),en:r.en.value.trim()},parts:r.parts.filter(x=>!x.gone).map(x=>({ka:x.ka.value.trim(),en:x.en.value.trim(),usd:x.usd.value.trim()||'0'}))}));
+    for(const p of prices)if(p.parts.length&&p.parts.reduce((a,x)=>a+G.micro(x.usd),0)!==G.micro(p.usd)){m.className='m e';m.textContent=w('psum')+': '+p.id;return}
+    go.disabled=true;try{await G.api('admin_settings_save',{start_balance:gift.value.trim(),low_balance:low.value.trim(),ai_daily_limit:lim.value.trim(),prices});await load();good(m,'saved')}catch(e){bad(m,e)}go.disabled=false});
+  b.append(E('div',{class:'row'},E('label',{},w('gift'),gift),E('label',{},w('low'),low),E('label',{},w('limit'),lim)),E('h2',{text:w('prices')}),plist,E('div',{},addp),go,m)}
+async function feedback(b){b.append(E('p',{text:'…'}));try{FB=(await G.api('admin_feedback')).items}catch(e){b.textContent=w('err')+e.message;return}b.textContent='';
+  if(!FB.length){b.append(E('p',{class:'mut',text:w('nofb')}));return}
+  for(const f of FB){const btn=E('button',{type:'button',class:'sec',text:f.done?w('undo'):w('done')});
+    btn.addEventListener('click',async()=>{try{await G.api('admin_feedback',{done:f.id,undo:f.done?1:0});await load();paint()}catch(e){}});
+    b.append(E('div',{class:'fb'+(f.done?' done':'')},E('div',{},E('span',{class:'tag '+f.kind,text:f.kind}),' ',E('small',{text:String(f.at).slice(0,16)+' · '+(f.email||f.from)+' · '+(f.page||'')})),E('p',{text:f.text}),E('div',{},btn)))}}
+G.start({need:'user',tabs:true,onLang:()=>{if(S)paint()}}).then(async me=>{
+  if(!me.admin){$('#abox').append(E('div',{class:'box'},E('p',{text:w('notadmin')})));return}
+  try{await load()}catch(e){$('#abox').textContent=w('err')+e.message;return}paint()});
+}
+</script>
+</body>
+</html>

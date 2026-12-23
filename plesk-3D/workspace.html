@@ -1,131 +1,18 @@
 <!DOCTYPE html>
 <html lang="ka">
 <head>
-<!-- Googuly 3D — workspace (built from template.html). Editor cards come from the catalog (tools.json now, gg_tools later, same JSON shape). -->
+<!-- Googuly 3D — workspace (built from template.html; the top bar and the top menu are the frame's, site.js).
+     Editor cards come from the catalog (tools.json now, gg_tools later, same JSON shape). -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Googuly 3D — სამუშაო ოთახი</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M16 3 29 10 16 17 3 10z%27 fill=%27%23ffb347%27/%3E%3Cpath d=%27M3 10 16 17V31L3 24z%27 fill=%27%231e6fd9%27/%3E%3Cpath d=%27M16 17 29 10V24L16 31z%27 fill=%27%23f28c1b%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
-<style>
-/* VOICE: friendly, tidy, a little nostalgic — the owner's own old "Georgia Home Systems" windows.
-   IDEA: two desktop windows on the orange desk: one holds today's object, one lets you in.
-   PICTURE: a real black digital caliper in 3D, light background, that you can measure with.
-   COLOUR and TYPE: orange desk, glossy blue window frames, light panels; blue = act, orange = secondary. Noto Sans Georgian.
-   LAYOUT: white name plate on top · object window left · sign-in window right. */
-:root{--ink:#1d2533;--muted:#5d6675;--blue:#0b63d1;--orange:#d9822b;--panel:#eef1f5;color-scheme:light}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{margin:0}
-body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--ink);background:#ffa41f;padding:14px;min-height:100vh;overflow-x:clip}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<script src="account.js"></script>
+<script src="site.js"></script>
 <script src="snark-voice.js"></script>
-</head>
-<body class="wait">
 <style>
-.top{max-width:1640px;margin:0 auto 14px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 26px;border-radius:18px;background:linear-gradient(#ffffff,#f1f4f8);box-shadow:0 0 0 2px #0a3a86,0 6px 16px rgba(110,55,0,.3)}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-.cube{width:50px;height:50px;flex:none}
-.brand b{font-size:clamp(28px,3vw,42px);font-weight:800;letter-spacing:-.5px;color:#0b4fae;white-space:nowrap;line-height:1}
-.brand b span{color:#f28c1b}
-.slogan{padding-left:18px;border-left:2px solid #cfd6e0;font-size:clamp(16px,1.5vw,22px);font-weight:600;color:var(--muted);line-height:1.25}
-
-/* ===== overlay layout: photo across the whole stage, caliper on it, sign-in window lying on the right ===== */
-body{background:#e6e9ee;padding:8px}
-.top{max-width:none;margin:0 0 0;padding:0;gap:0;border-radius:12px 12px 0 0;overflow:hidden;align-items:stretch;flex-wrap:nowrap;background:none;box-shadow:0 0 0 2px #8f98a6}
-.cream{flex:1;display:flex;align-items:center;gap:16px;padding:10px 90px 10px 24px;background:linear-gradient(#fbf7ef,#efe7d9);clip-path:polygon(0 0,100% 0,calc(100% - 60px) 100%,0 100%)}
-.stripes{display:block;width:120px;height:40px;margin-left:auto;flex:none;background:repeating-linear-gradient(-60deg,transparent 0 6px,#f28c1b 6px 21px,transparent 21px 29px)}
-.blue{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 80px;margin-left:-60px;background:linear-gradient(170deg,#2f64a8,#1f4d86)}
-.pill{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:22px;background:#fff;border:2px solid #d6e3f5;color:#1565d8;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.pill svg{width:20px;height:20px;flex:none}.pill select{border:0;background:transparent;color:#1565d8;font:600 15px 'Noto Sans Georgian',sans-serif;height:38px;cursor:pointer;max-width:240px}
-.vbadge{color:#eaf2ff;opacity:.85;font:600 14px 'Noto Sans Georgian',sans-serif;letter-spacing:.02em;margin-right:10px;white-space:nowrap}@media(max-width:980px){.vbadge{display:none}}body.night .vbadge{color:#c9d6ea}.daynight{padding:3px;cursor:pointer}.daynight span{width:40px;height:34px;border-radius:18px;display:grid;place-items:center;font-size:20px}
-.daynight .sun{background:#fff3cf;color:#f5a300}.daynight .moon{color:#9bb0cc}
-body.night .daynight .sun{background:none;color:#7d8aa0}body.night .daynight .moon{background:#12305a;color:#fff}
-.stage{position:relative;display:block;max-width:none;margin:0;height:calc(100vh - 16px - 62px);min-height:640px;border-radius:0 0 12px 12px;overflow:hidden;box-shadow:0 0 0 2px #8f98a6}
-.win.scr{position:absolute;inset:0;border-radius:0;padding:0}.win.scr .inner{border-radius:0;box-shadow:none;height:100%}.win.scr .screen{min-height:0;height:100%}
-:root{--pw:clamp(320px,27vw,410px)}
-#view{right:calc(var(--pw) + 20px)}
-.screen .hint{right:calc(var(--pw) + 20px);left:0}
-.side .lrow{flex-wrap:nowrap;gap:5px}.side .lb{padding:0 9px;font-size:13px;gap:6px;white-space:nowrap}.side .lb .flag{width:20px;height:14px}.side .lb svg{width:17px;height:17px}
-.win.side{position:absolute;top:12px;right:12px;bottom:12px;width:var(--pw);padding:18px 7px 7px;border-radius:20px}
-.side .label{left:22px;top:2px}
-.side .inner{min-height:0}
-.side .panel{justify-content:space-between;gap:8px;overflow:auto}
-.side .sign .green{height:auto;flex:1;min-height:40px}
-.side .sign{display:flex;flex-direction:column;flex:0 0 auto}
-.side .foot{height:34px;margin-top:6px}
-body.night .screen::before{filter:invert(.93) hue-rotate(180deg) brightness(.92)}body.night .screen #view{filter:brightness(.88)}
-body.night .panel{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}
-body.night .panel h1{color:#e6edf8}body.night .panel h1 b em{color:#e6edf8}
-body.night .field,body.night .lb,body.night .lmenu{background:#0f1726;border-color:#33445e;color:#c9d6ea}body.night .field input{color:#e6edf8}
-body.night .google{background:#e9ecf1}body.night .browse{background:#0f1726}
-@media(max-width:900px){.top{flex-wrap:wrap}.cream{clip-path:none;padding-right:16px;flex-basis:100%}.stripes{display:none}.blue{margin:0;padding:8px 12px;flex:1;justify-content:flex-end}
-  .stage{height:auto;min-height:0;overflow:visible}.win.scr{position:relative;height:420px}#view,.hint{right:0}
-  .win.side{position:relative;inset:auto;width:auto;margin:10px 0 0}.slogan{flex-basis:auto}}
-@media(max-width:600px){.cream{flex-wrap:wrap;padding:8px 12px;gap:4px 10px}.slogan{flex-basis:100%;border:0;padding:0;font-size:14px}.pill select{max-width:150px;font-size:13px}.win.scr{height:360px}}
-
-/* plain panel, no blue window frame, square corners everywhere */
-*,*::before,*::after{border-radius:0!important}
-.btn,.lb,.pill,.daynight span,.lmenu button{border-radius:7px!important}
-:root{--pw:clamp(290px,23vw,350px)}
-.win.side{padding:0;background:none;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-.win.side>.label,.win.side .title,.win.side>.foot{display:none}
-.win.side .inner{box-shadow:none}
-.top{box-shadow:0 0 0 1px #8f98a6}.stage{box-shadow:0 0 0 1px #8f98a6}
-.credit2{margin:0;text-align:center;font-size:11px;color:#7a8492}.credit2 a{color:#5d7fb0}
-
-/* panel: compact, everything fits */
-.side .panel{justify-content:flex-start;gap:12px;overflow:visible}
-.btn.quick{min-height:58px;font-size:20px;color:#fff;border:0;background:linear-gradient(#4aa0ff 0%,#1a74e6 48%,#0b5bc6 52%,#0a4fb0 100%);
-  box-shadow:0 5px 0 #083f8c,0 8px 16px rgba(11,80,180,.35),inset 0 1px 0 rgba(255,255,255,.45);text-shadow:0 1px 1px rgba(0,0,0,.3)}
-.btn.quick:active{transform:translateY(3px);box-shadow:0 2px 0 #083f8c,0 4px 8px rgba(11,80,180,.3)}
-.btn.quick svg{width:34px;height:34px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-.side .google{font-size:15px}
-
-/* language: one button in the top bar, list with a search box at the bottom */
-.top{overflow:visible;position:relative;z-index:20}
-.blue .lother{position:relative}
-.blue .pill{cursor:pointer;font:600 15px 'Noto Sans Georgian',sans-serif}
-.lmenu{position:absolute;right:0;left:auto;top:calc(100% + 6px);z-index:30;width:240px;padding:6px;background:#fff;border:1px solid #c4cbd5;box-shadow:0 10px 24px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px}
-.lmenu[hidden]{display:none}
-.llist{max-height:300px;overflow:auto;display:flex;flex-direction:column}
-.llist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;padding:0 10px;border:0;background:none;font:600 15px 'Noto Sans Georgian',sans-serif;color:#2a3342;cursor:pointer;text-align:start}
-.llist button small{font-weight:400;font-size:12px;color:#8a93a1}
-.llist button:hover{background:#eef3fa}.llist button[aria-current=true]{color:#1565d8}
-.lnone{margin:8px 10px;color:#8a93a1;font-size:14px}
-#lsearch{height:38px;padding:0 10px;border:1px solid #c4cbd5;font:15px 'Noto Sans Georgian',sans-serif}
-
-.lsw{display:flex;gap:8px;align-items:center}
-.pill.lq{cursor:pointer;font:600 15px 'Noto Sans Georgian',sans-serif;padding:0 14px}
-.pill[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}
-.pill[aria-pressed=true] svg{color:#fff}
-@media(max-width:600px){.pill.lq{padding:0 9px;font-size:13px}}
-</style>
-<header class="top">
-  <div class="cream"><a class="brand" href="index.html"><svg class="cube" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b></a><span class="slogan" data-t="slogan">ინჟინერი ღრუბელზე</span><i class="stripes" aria-hidden="true"></i></div>
-  <div class="blue"><span class="vbadge">Web CAD Lab 1.0</span><div class="lsw"><button type="button" class="pill lq" id="lloc"></button><button type="button" class="pill lq" id="len">English</button>
-      <div class="lother"><button type="button" class="pill" id="lother" aria-haspopup="true" aria-expanded="false" aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> ▾</button>
-      <div class="lmenu" id="lmenu" hidden><div class="llist" id="llist" role="listbox"></div><input id="lsearch" type="search" autocomplete="off"></div></div></div>
-    <span class="pill who" id="who" hidden><b id="whoname"></b><button type="button" id="logout"></button></span>
-    <button type="button" class="pill daynight" id="daynight" aria-label="Day / night"><span class="sun">☀</span><span class="moon">☾</span></button></div>
-</header>
-<style>
-/* the page area: same frame as the landing stage, light panel, night variant */
-body.wait main{visibility:hidden}
-.page{min-height:calc(100vh - 16px - 62px);padding:24px;background:var(--panel);box-shadow:0 0 0 1px #8f98a6}
-body.night .page{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}
-.pill.who{gap:10px;padding:0 6px 0 14px;font:600 15px 'Noto Sans Georgian',sans-serif;margin-right:8px}
-.pill.who button{border:0;border-radius:16px!important;padding:4px 10px;background:#fff3e6;color:#b5641a;font:600 14px 'Noto Sans Georgian',sans-serif;cursor:pointer}
-body.night .pill.who button{background:#2a2118;color:#f2a24b}
-</style>
-<style>
-/* workspace: menu of panels */
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;border-bottom:2px solid #c9d0da}
-.tabs button{display:flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid transparent;border-bottom:0;margin-bottom:-2px;background:none;font:700 16px 'Noto Sans Georgian',sans-serif;color:var(--muted);cursor:pointer;border-radius:7px 7px 0 0!important}
-.tabs button[aria-current=true]{background:#fff;border-color:#c9d0da;border-bottom:2px solid #fff;color:#0b4fae}
-.tabs button:hover{color:#0b4fae}
+/* workspace: panels of the top menu (the menu itself is the frame's, site.js) */
 .ptitle{display:flex;align-items:center;gap:10px}
 .say{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid #c9d0da;background:#fff;color:#0b63d1;cursor:pointer;border-radius:50%!important;font-size:16px;line-height:1}
 .say svg{width:18px;height:18px}.say.on{background:#0b63d1;color:#fff;border-color:#0b63d1}
@@ -137,7 +24,6 @@ body.night .pill.who button{background:#2a2118;color:#f2a24b}
 .file a,.file button{min-height:40px;padding:0 14px;font-size:15px;width:auto}
 .soonp{max-width:700px;margin:0 auto;padding:22px;background:#fff;border:1px solid #c9d0da;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;padding:10px 18px;background:#1d2533;color:#fff;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
-body.night .tabs{border-color:#33445e}body.night .tabs button[aria-current=true]{background:#141c2a;border-color:#33445e;border-bottom-color:#141c2a;color:#8fc1ff}
 body.night .say,body.night .file,body.night .soonp{background:#0f1726;border-color:#33445e;color:#c9d6ea}body.night .file b{color:#e6edf8}
 /* workspace: editor cards in the landing style */
 .ws h2{margin:0 0 18px;font-size:clamp(22px,1.9vw,30px);line-height:1.25;font-weight:800;color:#1b2230}
@@ -169,98 +55,24 @@ body.night .pic .cap{background:#0f1726;color:#8fc1ff}
 body.night .ws h2{color:#e6edf8}body.night .card{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e}
 body.night .card .pic{background:#0f1726;border-color:#33445e}body.night .card h3{color:#8fc1ff}body.night .card p,body.night .card .skin{color:#9fb0c6}
 body.night .card .skin b{color:#e6edf8}body.night .sk{background:#0f1726;border-color:#33445e}body.night .browse{background:#0f1726}body.night .skins{border-color:#33445e}
+.rmore{max-width:520px;margin:14px auto 0;color:var(--muted);font-size:14px;text-align:center}
+.ws>.ptitle{max-width:1240px}
 </style>
+</head>
+<body class="wait">
 <main class="page ws" id="content">
-  <nav class="tabs" id="tabs" role="tablist"></nav>
   <div class="ptitle"><h2 id="wstitle"></h2></div>
   <div id="panel"></div>
 </main>
 <script>
 {
-const K=['slogan','quick','google','remember','forgot','signin','create','noacc','hasacc','register','login','name','email','password','demo','gsoon','search','nores'];
-const L={
-ka:{n:'ქართული',e:'Georgian',t:['ინჟინერი ღრუბელზე','სწრაფად დაწყება','შესვლა Google ანგარიშით','დამიმახსოვრე','პაროლის აღდგენა?','შესვლა','ანგარიშის შექმნა','არ გაქვთ ანგარიში?','უკვე გაქვთ ანგარიში?','რეგისტრაცია','შესვლა','სახელი','ელ. ფოსტა','პაროლი','ეს მხოლოდ დიზაინის ნიმუშია — შესვლა ნამდვილ საიტზე იმუშავებს.','Google-ით შესვლა მომდევნო ეტაპზე ჩაირთვება.','ენის ძებნა…','ვერ მოიძებნა']},
-en:{n:'English',e:'English',t:['Engineer in the cloud','Quick start','Sign in with Google','Remember me','Forgot password?','Sign in','Create account','No account yet?','Already have an account?','Register','Sign in','Name','Email','Password','This is a design sample only — signing in will work on the real site.','Google sign-in arrives in the next stage.','Search language…','Not found']},
-uk:{n:'Українська',e:'Ukrainian',t:['Ваша повноцінна веб-майстерня','Швидкий старт','Увійти через Google','Запам’ятати мене','Забули пароль?','Увійти','Створити акаунт','Немає акаунта?','Вже маєте акаунт?','Реєстрація','Увійти','Ім’я','Ел. пошта','Пароль','Це лише зразок дизайну — вхід працюватиме на справжньому сайті.','Вхід через Google з’явиться на наступному етапі.','Пошук мови…','Не знайдено']},
-de:{n:'Deutsch',e:'German',t:['Ihre vollwertige Web-Werkstatt','Schnellstart','Mit Google anmelden','Angemeldet bleiben','Passwort vergessen?','Anmelden','Konto erstellen','Noch kein Konto?','Schon ein Konto?','Registrieren','Anmelden','Name','E-Mail','Passwort','Dies ist nur ein Designmuster — die Anmeldung funktioniert auf der echten Website.','Die Google-Anmeldung folgt in der nächsten Phase.','Sprache suchen…','Nicht gefunden']},
-fr:{n:'Français',e:'French',t:['Votre atelier web complet','Démarrage rapide','Se connecter avec Google','Se souvenir de moi','Mot de passe oublié ?','Se connecter','Créer un compte','Pas encore de compte ?','Déjà un compte ?','S’inscrire','Se connecter','Nom','E-mail','Mot de passe','Ceci n’est qu’une maquette — la connexion fonctionnera sur le vrai site.','La connexion Google arrive à la prochaine étape.','Rechercher une langue…','Introuvable']},
-es:{n:'Español',e:'Spanish',t:['Tu taller web completo','Inicio rápido','Iniciar sesión con Google','Recordarme','¿Olvidaste la contraseña?','Iniciar sesión','Crear cuenta','¿No tienes cuenta?','¿Ya tienes cuenta?','Registrarse','Iniciar sesión','Nombre','Correo','Contraseña','Esto es solo una muestra de diseño — el acceso funcionará en el sitio real.','El acceso con Google llegará en la próxima etapa.','Buscar idioma…','No encontrado']},
-it:{n:'Italiano',e:'Italian',t:['La tua officina web completa','Avvio rapido','Accedi con Google','Ricordami','Password dimenticata?','Accedi','Crea account','Non hai un account?','Hai già un account?','Registrati','Accedi','Nome','E-mail','Password','Questo è solo un esempio di design — l’accesso funzionerà sul sito reale.','L’accesso con Google arriverà nella prossima fase.','Cerca lingua…','Non trovato']},
-pt:{n:'Português',e:'Portuguese',t:['A sua oficina web completa','Início rápido','Entrar com o Google','Lembrar-me','Esqueceu a senha?','Entrar','Criar conta','Ainda não tem conta?','Já tem conta?','Registar','Entrar','Nome','E-mail','Senha','Isto é apenas um exemplo de design — o acesso funcionará no site real.','O acesso com Google chega na próxima etapa.','Procurar idioma…','Não encontrado']},
-tr:{n:'Türkçe',e:'Turkish',t:['Eksiksiz web atölyeniz','Hızlı başlangıç','Google ile giriş yap','Beni hatırla','Şifremi unuttum?','Giriş yap','Hesap oluştur','Hesabınız yok mu?','Zaten hesabınız var mı?','Kayıt ol','Giriş yap','Ad','E-posta','Şifre','Bu yalnızca bir tasarım örneğidir — giriş gerçek sitede çalışacak.','Google ile giriş bir sonraki aşamada gelecek.','Dil ara…','Bulunamadı']},
-pl:{n:'Polski',e:'Polish',t:['Twój kompletny warsztat w sieci','Szybki start','Zaloguj przez Google','Zapamiętaj mnie','Nie pamiętasz hasła?','Zaloguj się','Utwórz konto','Nie masz konta?','Masz już konto?','Zarejestruj się','Zaloguj się','Imię','E-mail','Hasło','To tylko próbka projektu — logowanie zadziała na prawdziwej stronie.','Logowanie przez Google pojawi się w kolejnym etapie.','Szukaj języka…','Nie znaleziono']},
-hy:{n:'Հայերեն',e:'Armenian',t:['Ձեր լիարժեք վեբ արհեստանոցը','Արագ մեկնարկ','Մուտք Google-ով','Հիշել ինձ','Մոռացե՞լ եք գաղտնաբառը','Մուտք','Ստեղծել հաշիվ','Հաշիվ չունե՞ք','Արդեն ունե՞ք հաշիվ','Գրանցում','Մուտք','Անուն','Էլ. փոստ','Գաղտնաբառ','Սա միայն դիզայնի նմուշ է — մուտքը կաշխատի իրական կայքում։','Google-ով մուտքը կհայտնվի հաջորդ փուլում։','Որոնել լեզու…','Չի գտնվել']},
-az:{n:'Azərbaycanca',e:'Azerbaijani',t:['Tam veb emalatxananız','Sürətli başlanğıc','Google ilə daxil ol','Məni xatırla','Şifrəni unutmusunuz?','Daxil ol','Hesab yarat','Hesabınız yoxdur?','Artıq hesabınız var?','Qeydiyyat','Daxil ol','Ad','E-poçt','Şifrə','Bu yalnız dizayn nümunəsidir — giriş real saytda işləyəcək.','Google ilə giriş növbəti mərhələdə gələcək.','Dil axtar…','Tapılmadı']},
-ar:{n:'العربية',e:'Arabic',rtl:1,t:['ورشتك الإلكترونية المتكاملة','بدء سريع','تسجيل الدخول عبر Google','تذكرني','نسيت كلمة المرور؟','تسجيل الدخول','إنشاء حساب','ليس لديك حساب؟','لديك حساب بالفعل؟','التسجيل','تسجيل الدخول','الاسم','البريد الإلكتروني','كلمة المرور','هذا نموذج تصميم فقط — سيعمل تسجيل الدخول على الموقع الحقيقي.','سيتوفر الدخول عبر Google في المرحلة التالية.','ابحث عن لغة…','لم يتم العثور']},
-he:{n:'עברית',e:'Hebrew',rtl:1,t:['סדנת הרשת המלאה שלך','התחלה מהירה','כניסה עם Google','זכור אותי','שכחת סיסמה?','כניסה','יצירת חשבון','אין לך חשבון?','כבר יש לך חשבון?','הרשמה','כניסה','שם','דוא״ל','סיסמה','זוהי דוגמת עיצוב בלבד — הכניסה תעבוד באתר האמיתי.','כניסה עם Google תגיע בשלב הבא.','חיפוש שפה…','לא נמצא']},
-fa:{n:'فارسی',e:'Persian',rtl:1,t:['کارگاه اینترنتی کامل شما','شروع سریع','ورود با Google','مرا به خاطر بسپار','رمز عبور را فراموش کرده‌اید؟','ورود','ساخت حساب','حساب ندارید؟','حساب دارید؟','ثبت‌نام','ورود','نام','ایمیل','رمز عبور','این فقط نمونهٔ طراحی است — ورود در سایت واقعی کار خواهد کرد.','ورود با Google در مرحلهٔ بعد اضافه می‌شود.','جستجوی زبان…','یافت نشد']},
-zh:{n:'中文',e:'Chinese',t:['您的全能网络工坊','快速开始','使用 Google 登录','记住我','忘记密码？','登录','创建账户','还没有账户？','已有账户？','注册','登录','姓名','电子邮件','密码','这只是设计样稿——登录将在正式网站上可用。','Google 登录将在下一阶段推出。','搜索语言…','未找到']},
-ja:{n:'日本語',e:'Japanese',t:['あなたの本格的なウェブ工房','クイックスタート','Google でログイン','ログイン状態を保持','パスワードをお忘れですか？','ログイン','アカウント作成','アカウントをお持ちでないですか？','すでにアカウントをお持ちですか？','登録','ログイン','名前','メール','パスワード','これはデザインの見本です — ログインは本番サイトで動作します。','Google ログインは次の段階で追加されます。','言語を検索…','見つかりません']},
-ko:{n:'한국어',e:'Korean',t:['완벽한 웹 작업장','빠른 시작','Google로 로그인','로그인 유지','비밀번호를 잊으셨나요?','로그인','계정 만들기','계정이 없으신가요?','이미 계정이 있으신가요?','가입하기','로그인','이름','이메일','비밀번호','디자인 샘플일 뿐입니다 — 로그인은 실제 사이트에서 작동합니다.','Google 로그인은 다음 단계에서 제공됩니다.','언어 검색…','찾을 수 없음']},
-hi:{n:'हिन्दी',e:'Hindi',t:['आपकी संपूर्ण वेब कार्यशाला','त्वरित शुरुआत','Google से साइन इन करें','मुझे याद रखें','पासवर्ड भूल गए?','साइन इन','खाता बनाएँ','खाता नहीं है?','पहले से खाता है?','पंजीकरण','साइन इन','नाम','ईमेल','पासवर्ड','यह केवल डिज़ाइन नमूना है — साइन इन असली साइट पर काम करेगा।','Google साइन इन अगले चरण में आएगा।','भाषा खोजें…','नहीं मिला']}};
-const T={};for(const c in L){T[c]={};K.forEach((k,i)=>T[c][k]=L[c].t[i])}
-let choice='auto',lang='ka';
-// Country -> suggested UI language, not a claim about an individual's language.
-// Explicit user choice in gg-lang ALWAYS wins over country and browser settings.
-const countryLanguages={GE:'ka',GB:'en',US:'en',IE:'en',AU:'en',NZ:'en',CA:'en',RU:'en',BY:'be',UA:'uk',FR:'fr',DE:'de',ES:'es',IT:'it',TR:'tr',AZ:'az',AM:'hy',PL:'pl',PT:'pt',BR:'pt',CN:'zh',JP:'ja',KR:'ko'};
-let suggestedLang=null;
-const browserLang=()=>{for(const l of (navigator.languages||[navigator.language||'en'])){const c=String(l).slice(0,2).toLowerCase();if(T[c])return c}return 'en'};
-const detect=()=>suggestedLang||browserLang();
-try{const v=localStorage.getItem('gg-lang');if(v==='auto'||T[v])choice=v}catch(e){}
-lang=choice==='auto'?detect():choice;
-// GeoJS uses the visitor's network IP. Never use precise location permissions.
-// Timeout, network errors or unknown country -> browser language fallback.
-// The third-party lookup receives the visitor's IP; offer opt-out in production privacy notice.
-async function resolveCountrySuggestion(){
-  if(choice!=='auto')return;
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
-  try{
-    const r=await fetch('https://get.geojs.io/v1/ip/geo.json',{signal:controller.signal,cache:'no-store'});
-    if(!r.ok)throw Error('GeoIP HTTP '+r.status);
-    const data=await r.json();
-    const cc=String(data.country_code||'').toUpperCase();
-    const candidate=countryLanguages[cc];
-    if(candidate&&T[candidate])suggestedLang=candidate;
-  }catch(e){ /* Browsers, blockers, network: use browser language. */ }
-  finally{clearTimeout(timeout)}
-  if(choice==='auto'){lang=detect();paint()}
-}
 const $=s=>document.querySelector(s);
-const lm=$('#lmenu'),lo=$('#lother');function menu(open){lm.hidden=!open;lo.setAttribute('aria-expanded',String(open));if(open){$('#lsearch').value='';buildList();setTimeout(()=>$('#lsearch').focus(),0)}}
-function paint(){const t=T[lang];document.documentElement.lang=lang;
-  document.querySelectorAll('[data-t]').forEach(e=>{const v=t[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
-  document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
-  const loc='ka';$('#lloc').textContent='ქართული';$('#lloc').hidden=false;$('#lloc').setAttribute('aria-pressed',String(lang==='ka'));$('#len').setAttribute('aria-pressed',String(lang==='en'));$('#lother').setAttribute('aria-pressed',String(lang!=='ka'&&lang!=='en'));document.documentElement.dir=L[lang].rtl?'rtl':'ltr';$('#lsearch').placeholder=t.search;buildList();
-  if(window.lastMe)showWho(window.lastMe);if(window.GGAccount)GGAccount.repaint();if(window.SnarkVoice)SnarkVoice.repaint();if(window.SnarkRemote)SnarkRemote.repaint();if(window.renderWs)renderWs()}
-function pick(v){choice=v;lang=v==='auto'?detect():v;try{localStorage.setItem('gg-lang',v)}catch(e){}menu(false);paint()}
-const night=v=>{document.body.classList.toggle('night',v);try{localStorage.setItem('gg-night',v?'1':'0')}catch(e){}};
-try{night(localStorage.getItem('gg-night')==='1')}catch(e){}
-$('#daynight').addEventListener('click',()=>night(!document.body.classList.contains('night')));
-lo.addEventListener('click',e=>{e.stopPropagation();menu(lm.hidden)});
-$('#lloc').addEventListener('click',()=>pick('ka'));$('#len').addEventListener('click',()=>pick('en'));
-function buildList(){const q=$('#lsearch').value.trim().toLowerCase(),box=$('#llist');box.textContent='';let n=0;
-  for(const c in L){const o=L[c];if(q&&!(o.n.toLowerCase().includes(q)||o.e.toLowerCase().includes(q)||c.startsWith(q)))continue;n++;
-    const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.setAttribute('aria-current',String(c===lang));
-    const a=document.createElement('span');a.textContent=o.n;const z=document.createElement('small');z.textContent=o.e;b.append(a,z);b.addEventListener('click',()=>pick(c));box.appendChild(b)}
-  if(!n){const e=document.createElement('p');e.className='lnone';e.textContent=T[lang].nores;box.appendChild(e)}}
-$('#lsearch').addEventListener('input',buildList);
-$('#lsearch').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('#llist button');if(f)f.click()}});
-document.addEventListener('click',e=>{if(!e.target.closest('.lother'))menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-const API='personal-cabinet/api/api.php';
-const M={ka:{out:'გასვლა'},en:{out:'Sign out'}};
-const m=k=>(M[lang]||M.en)[k];
-let csrf='';
-async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
-  let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
-function showWho(me){window.lastMe=me;$('#who').hidden=false;$('#whoname').textContent=(me.profile&&me.profile.display)||'';$('#logout').textContent=m('out')}
-const toLogin=()=>location.replace('index.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search+location.hash));
-$('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(e){}location.href='index.html'});
-
+const api=(a,b)=>GGSite.api(a,b);
+let lang=GGSite.lang();
 // ---- workspace ----
 const CATALOG='tools.json';   // stage 2: the gg_tools address; same JSON shape, nothing else changes
-const W={ka:{p_tools:'ინსტრუმენტები',p_files:'ჩემი ფაილები',p_search:'3D ძებნა',p_gallery:'გალერეა',g_tools:'ინსტრუმენტები. აქ არის ყველა რედაქტორი. „გახსნა“ ხსნის რედაქტორს, „სკინები“ აჩვენებს მის სხვადასხვა გარემოს. დინამიკის ნიშანზე დაჭერით თითოეული აგიხსნით, რა არის.',g_files:'ჩემი ფაილები. აქ არის ყველა ნახაზი, რომელიც ღრუბელში შეინახეთ. „გახსნა“ მას შესაბამის რედაქტორში ხსნის.',g_search:'3D ძებნა. აქ მოძებნით მზა 3D მოდელებს და დეტალებს. ეს განყოფილება მზადდება.',g_gallery:'გალერეა. აქ იქნება ნამუშევრები, რომლებსაც მომხმარებლები აჩვენებენ. ეს განყოფილება მზადდება.',soonp:'ეს განყოფილება მზადდება.',nofiles:'ჯერ არაფერია შენახული. რედაქტორში ღრუბლის ღილაკით შეინახეთ ნახაზი და აქ გამოჩნდება.',del:'წაშლა',delq:'წავშალოთ ეს ნახაზი?',other:'სხვა ფორმატი',listen:'მოსმენა',novoice:'ამ ბრაუზერში ამ ენის ხმა არ არის დაყენებული.',def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
- en:{p_tools:'Tools',p_files:'My files',p_search:'3D search',p_gallery:'Gallery',g_tools:'Tools. Here are all the editors. Open starts an editor, Skins shows its different environments. Press the speaker next to each one to hear what it is.',g_files:'My files. Here are all the drawings you saved to the cloud. Open loads one into its editor.',g_search:'3D search. Here you will find ready 3D models and parts. This section is being prepared.',g_gallery:'Gallery. Work that users show will be here. This section is being prepared.',soonp:'This section is being prepared.',nofiles:'Nothing saved yet. Save a drawing with the cloud button in an editor and it appears here.',del:'Delete',delq:'Delete this drawing?',other:'other format',listen:'Listen',novoice:'This browser has no voice installed for this language.',def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
+const W={ka:{p_tools:'ინსტრუმენტები',p_files:'ჩემი ფაილები',p_search:'3D ძებნა',p_gallery:'გალერეა',g_tools:'ინსტრუმენტები. აქ არის ყველა რედაქტორი. „გახსნა“ ხსნის რედაქტორს, „სკინები“ აჩვენებს მის სხვადასხვა გარემოს. დინამიკის ნიშანზე დაჭერით თითოეული აგიხსნით, რა არის.',g_files:'ჩემი ფაილები. აქ არის ყველა ნახაზი, რომელიც ღრუბელში შეინახეთ. „გახსნა“ მას შესაბამის რედაქტორში ხსნის.',g_search:'3D ძებნა. აქ მოძებნით მზა 3D მოდელებს და დეტალებს. ეს განყოფილება მზადდება.',g_gallery:'გალერეა. აქ იქნება ნამუშევრები, რომლებსაც მომხმარებლები აჩვენებენ. ეს განყოფილება მზადდება.',soonp:'ეს განყოფილება კეთდება.',p_remote:'რემოუთი',g_remote:'რემოუთი. აქ ტელეფონს აერთებთ ამ გვერდის პულტად: კურსორი, დაჭერა და ხმა. მერე აქვე დაემატება სხვა რამეებიც.',rmore:'კეთდება: ტელეფონის დახრით მიმართვა, პროექტორის რეჟიმი, Bluetooth-ით მიერთება.',nofiles:'ჯერ არაფერია შენახული. რედაქტორში ღრუბლის ღილაკით შეინახეთ ნახაზი და აქ გამოჩნდება.',del:'წაშლა',delq:'წავშალოთ ეს ნახაზი?',other:'სხვა ფორმატი',listen:'მოსმენა',novoice:'ამ ბრაუზერში ამ ენის ხმა არ არის დაყენებული.',def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
+ en:{p_tools:'Tools',p_files:'My files',p_search:'3D search',p_gallery:'Gallery',g_tools:'Tools. Here are all the editors. Open starts an editor, Skins shows its different environments. Press the speaker next to each one to hear what it is.',g_files:'My files. Here are all the drawings you saved to the cloud. Open loads one into its editor.',g_search:'3D search. Here you will find ready 3D models and parts. This section is being prepared.',g_gallery:'Gallery. Work that users show will be here. This section is being prepared.',soonp:'This section is being built.',p_remote:'Remote',g_remote:'Remote. Here you connect the phone as the remote of this page: cursor, clicks and voice. More things will be added here later.',rmore:'Being built: pointing by tilting the phone, projector mode, connecting by Bluetooth.',nofiles:'Nothing saved yet. Save a drawing with the cloud button in an editor and it appears here.',del:'Delete',delq:'Delete this drawing?',other:'other format',listen:'Listen',novoice:'This browser has no voice installed for this language.',def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
 const w=k=>(W[lang]||W.en)[k];
 const tr=o=>typeof o==='string'?o:(o&&(o[lang]||o.en||Object.values(o)[0]))||'';
 const safeEntry=e=>typeof e==='string'&&!e.includes('..')&&/^(\/3D\/)?[\w-]+(\/[\w.-]+)*\.html(\?[\w=&.-]*)?$/.test(e);   // our folder, or our /3D/ site
@@ -296,16 +108,15 @@ if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addE
 function sayBtn(getText){if(!('speechSynthesis' in window)&&!window.SnarkVoice)return '';const b=E('button',{type:'button',class:'say','aria-label':w('listen'),title:w('listen')});b.innerHTML=SPK;
   b.addEventListener('click',e=>{e.stopPropagation();say(getText(),b)});return b}
 // ---- menu of panels ----
-const PANELS=['tools','files','search','gallery'];
+const PANELS=['tools','files','search','gallery','remote'];
 let cur=PANELS.includes(location.hash.slice(1))?location.hash.slice(1):'tools';
-function go(p){cur=p;history.replaceState(null,'','#'+p);speechSynthesis?.cancel?.();renderWs()}
-function renderTabs(){const t=$('#tabs');t.textContent='';
-  for(const p of PANELS)t.append(E('button',{type:'button',role:'tab','aria-current':String(p===cur),text:w('p_'+p),onclick:()=>go(p)}))}
+function go(p){if(!PANELS.includes(p))return false;cur=p;history.replaceState(null,'','#'+p);try{speechSynthesis.cancel()}catch(e){}renderWs();return true}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PANELS.includes(h)&&h!==cur)GGSite.tab(h)});
 let files=null;
 async function loadFiles(){try{files=(await api('drawing_list')).drawings}catch(e){files=[]}if(cur==='files')renderWs()}
 function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).includes(fmt))}
 function renderFiles(box){
-  if(files===null){box.append(E('p',{text:'…'}));if(window.lastMe&&!loadFiles.busy){loadFiles.busy=1;loadFiles().finally(()=>loadFiles.busy=0)}return}
+  if(files===null){box.append(E('p',{text:'…'}));if(GGSite.me&&!loadFiles.busy){loadFiles.busy=1;loadFiles().finally(()=>loadFiles.busy=0)}return}
   if(!files.length){box.append(E('div',{class:'soonp',text:w('nofiles')}));return}
   const list=E('div',{class:'files'});
   for(const f of files){const fmt=(f.meta&&f.meta.format)||'',ed=editorFor(fmt),sk=ed&&defSkin(ed);
@@ -314,10 +125,11 @@ function renderFiles(box){
     row.append(E('button',{type:'button',class:'btn browse',text:w('del'),onclick:async()=>{if(!confirm(w('delq')))return;try{await api('drawing_delete',{id:f.id})}catch(e){}files=null;renderWs()}}));
     list.append(row)}
   box.append(list)}
-function renderWs(){renderTabs();
+function renderWs(){
   const pt=$('.ptitle');pt.textContent='';pt.append(E('h2',{id:'wstitle',text:w('p_'+cur)}),sayBtn(()=>w('g_'+cur)));
   const panel=$('#panel');panel.textContent='';
   if(cur==='files')return renderFiles(panel);
+  if(cur==='remote'){const r=E('div');panel.append(r,E('p',{class:'rmore',text:w('rmore')}));if(window.SnarkRemote&&SnarkRemote.panel)SnarkRemote.panel(r);return}
   if(cur!=='tools'){panel.append(E('div',{class:'soonp',text:w('soonp')}));return}
   const box=E('div',{class:'cards',id:'cards'});panel.append(box);
   if(wsErr){box.append(E('p',{class:'wserr',text:w('err')}));return}
@@ -344,59 +156,40 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true})}
+  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true,remoteButton:false})}
 // the workspace's own part of the assistant's prompt
 function wsPrompt(){return 'You are now in the WORKSPACE (the room after sign-in): here the person chooses a tool — an editor and its skin — or opens a saved drawing, '+
-  'and the menu on top has the panels Tools, My files, 3D search (being prepared), Gallery (being prepared). Help them find their way: explain what each tool is for, '+
+  'and the menu on top has the panels Tools, My files, 3D search (being built), Gallery (being built), Remote (connect the phone as a remote: QR code). Help them find their way: explain what each tool is for, '+
   'compare the skins, and open what they ask for. Each card has a speaker button that reads its explanation, Open → (the default skin) and Skins (radio = default skin).\n'+
-  'Commands of this page (one per item of "commands"):\n- OPEN <tool or skin id> — opens it (an editor opens in its default skin)\n- PANEL tools|files|search|gallery — shows that panel\n- FILE <drawing id> — opens a saved drawing in its editor\n'+
+  'Commands of this page (one per item of "commands"):\n- OPEN <tool or skin id> — opens it (an editor opens in its default skin)\n- PANEL tools|files|search|gallery|remote — shows that panel\n- FILE <drawing id> — opens a saved drawing in its editor\n'+
   'Example — "show me how to open my drawing": steps [{"say":"Your drawings are under My files.","cmd":"PANEL files"},{"say":"Here is the drawing; Open loads it into its editor.","cmd":""}].'}
 // one command of this page
 function wsExec(c){const m=/^(OPEN|PANEL|FILE)\s+(\S+)$/i.exec(c.trim());if(!m)return {text:'?',kind:'er'};
   const k=m[1].toUpperCase(),id=m[2];
-  if(k==='PANEL'){if(!PANELS.includes(id.toLowerCase()))return {text:'no panel',kind:'er'};go(id.toLowerCase());return {text:'ok',kind:'ok'}}
+  if(k==='PANEL'){if(!PANELS.includes(id.toLowerCase()))return {text:'no panel',kind:'er'};GGSite.tab(id.toLowerCase());return {text:'ok',kind:'ok'}}
   if(k==='OPEN'){const t=tools.find(x=>x.id===id);if(!t)return {text:'no tool',kind:'er'};wsAct({do:'open',id});return {text:'ok',kind:'ok'}}
   const f=(files||[]).find(x=>String(x.id)===id);if(!f)return {text:'no file',kind:'er'};wsAct({do:'file',id});return {text:'ok',kind:'ok'}}
 // what the assistant knows about this page, and what it may do on it
 function wsContext(){
-  const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being prepared), gallery (being prepared). Open panel now: '+cur+'.');
+  const L=[];L.push('Panels (menu on top): tools, files (My files), search (3D search, being built), gallery (being built), remote (the phone as a remote). Open panel now: '+cur+'.');
   L.push('Tools (editors and their skins). Open an editor = its default skin.');
   for(const ed of tools.filter(t=>t.type==='editor')){const d=defSkin(ed);
     L.push('- editor id "'+ed.id+'": '+tr(ed.name)+' — '+(tr(ed.guide)||tr(ed.description))+(d?' Default skin: "'+d.id+'".':''));
     for(const sk of skinsOf(ed))L.push('   - skin id "'+sk.id+'": '+tr(sk.name)+(sk.soon?' (coming later, cannot be opened)':'')+' — '+(tr(sk.guide)||tr(sk.description)))}
   if(files&&files.length){L.push('The user\'s saved drawings (My files):');for(const f of files.slice(0,60)){const ed=editorFor((f.meta&&f.meta.format)||'');L.push('- file id '+f.id+': "'+f.title+'" ('+(ed?tr(ed.name):'other')+', '+String(f.updated||'').slice(0,16)+')')}}
   else L.push('The user has no saved drawings yet.');
-  if(window.lastMe&&lastMe.profile&&lastMe.profile.display)L.push('The user\'s name: '+lastMe.profile.display+'.');
+  const nm=GGSite.displayName(GGSite.me);if(nm)L.push('The user\'s name: '+nm+'.');
   return L.join('\n')}
 function wsAct(a){
-  if(a.do==='panel'&&PANELS.includes(a.id))return go(a.id);
+  if(a.do==='panel'&&PANELS.includes(a.id))return GGSite.tab(a.id);
   if(a.do==='open'){const t=tools.find(x=>x.id===a.id);if(!t)return;
     const sk=t.type==='editor'?defSkin(t):(!t.soon&&safeEntry(t.entry)?t:null);if(sk)location.href=sk.entry;return}
   if(a.do==='file'){const f=(files||[]).find(x=>String(x.id)===String(a.id));if(!f)return;const ed=editorFor((f.meta&&f.meta.format)||''),sk=ed&&defSkin(ed);
     if(sk)location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}}
-window.renderWs=renderWs;
-paint();resolveCountrySuggestion();
-api('me').then(me=>{if(!me.user)return toLogin();showWho(me);GGAccount.init({api,lang:()=>lang,me});document.body.classList.remove('wait');loadWs()}).catch(()=>{$('#content').textContent='—';document.body.classList.remove('wait')});
+
+let started=false;
+GGSite.start({need:'user',tabs:true,tab:cur,onTab:id=>go(id),onLang:l=>{lang=l;if(started)renderWs()}}).then(()=>{lang=GGSite.lang();started=true;loadWs()});
 }
 </script>
-<style>
-/* v13 — ბრტყელი თანამედროვე ზედა ბარი */
-.top{background:#fff;box-shadow:0 1px 0 #e3e8ef,0 2px 12px rgba(15,30,60,.07)}
-.cream{background:none;clip-path:none;padding:10px 16px 10px 24px}
-.blue{background:none;padding-right:18px}
-.stripes{display:none}
-.slogan{color:#55606e;border-left:2px solid #e3e8ef}
-.vbadge{color:#5b6878;opacity:1}
-.blue .pill,.pill.lq{box-shadow:none;border:1.5px solid #dbe3ee;background:#fff;color:#1565d8}
-.pill[aria-pressed=true]{background:#1565d8;color:#fff;border-color:#1565d8}
-body.night .top{background:#101828;box-shadow:0 1px 0 #233049,0 2px 12px rgba(0,0,0,.35)}
-body.night .brand b{color:#8fc1ff}
-body.night .brand b span{color:#f2a24b}
-body.night .slogan{color:#9fb0c6;border-color:#2a3a55}
-body.night .vbadge{color:#8094ad}
-body.night .blue .pill,body.night .pill.lq{background:#17233a;border-color:#2e4061;color:#9cc0f5}
-body.night .pill[aria-pressed=true]{background:#1f5cc0;color:#fff;border-color:#1f5cc0}
-body.night .daynight{background:#17233a;border-color:#2e4061}
-</style>
 </body>
 </html>

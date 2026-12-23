@@ -31,7 +31,7 @@ $a = $_GET['a'] ?? '';
 $in = json_decode(file_get_contents('php://input') ?: '{}', true);
 if (!is_array($in)) fail('bad JSON');
 
-$open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password', 'email_verify'];
+$open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password', 'email_verify', 'prices'];
 if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 
 function str_in($in, $k, $max, $need = false) {
@@ -71,8 +71,75 @@ function login_as($id) {
   $_SESSION['pwv'] = pw_version($id);
   $_SESSION['csrf'] = bin2hex(random_bytes(16));
   // the start balance is given once: the row exists from then on, a second INSERT is ignored
-  q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,?)', [$id, $c['start_balance']]);
+  $gift = (string) (site_cfg()['start_balance'] ?? '0');
+  if (micro($gift) < 0) $gift = '0';
+  $new = q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,?)', [$id, $gift])->rowCount() === 1;
   q('INSERT IGNORE INTO account_balances(account_id,balance_usd) VALUES(?,0)', [$c['platform_account']]);
+  if ($new) ledger_add($id, 'gift', $gift, $gift, null, 'welcome gift');
+}
+
+// ---------- the frame: money history, site settings, admins, activity ----------
+function frame_ready() {                         // the tables of schema_frame.sql exist (until they do, nothing breaks)
+  static $ok = null;
+  if ($ok === null) $ok = (bool) q("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='account_ledger'")->fetchColumn();
+  return $ok;
+}
+function ledger_add($acc, $kind, $amount, $after, $op = null, $note = null, $by = null) {
+  if (!frame_ready()) return;
+  q('INSERT INTO account_ledger(account_id,kind,amount_usd,balance_after,op,note,by_account) VALUES(?,?,?,?,?,?,?)',
+    [$acc, $kind, $amount, $after, $op, $note === null ? null : mb_substr($note, 0, 255), $by]);
+}
+function daily_add($metric, $n = 1) {
+  if (!frame_ready() || $n <= 0) return;
+  q('INSERT INTO site_daily(day,metric,n) VALUES(CURDATE(),?,?) ON DUPLICATE KEY UPDATE n=n+VALUES(n)', [$metric, (int) $n]);
+}
+// settings the admin can change; config.php gives the starting values
+function site_cfg() {
+  static $s = null;
+  if ($s === null) {
+    $c = cfg();
+    $s = ['start_balance' => $c['start_balance'] ?? '0', 'low_balance' => $c['low_balance'] ?? '1.000000',
+          'ai_daily_limit' => (int) ($c['ai_daily_limit'] ?? 300), 'prices' => $c['prices'] ?? []];
+    $r = q("SELECT data FROM records WHERE owner_id='__site__' AND kind='settings' ORDER BY id LIMIT 1")->fetchColumn();
+    if ($r) foreach ((json_decode($r, true) ?: []) as $k => $v) if (array_key_exists($k, $s)) $s[$k] = $v;
+  }
+  return $s;
+}
+// one price: {id, usd, name{ka,en}, parts[{ka,en,usd}]} — a price may be written in config.php as just '0.05'
+function price_list() {
+  $out = [];
+  foreach (site_cfg()['prices'] as $id => $p) {
+    if (!is_array($p)) $p = ['usd' => (string) $p];
+    $parts = [];
+    foreach (($p['parts'] ?? []) as $x) if (is_array($x)) $parts[] = ['ka' => (string) ($x['ka'] ?? ''), 'en' => (string) ($x['en'] ?? ''), 'usd' => (string) ($x['usd'] ?? '0')];
+    $out[] = ['id' => (string) $id, 'usd' => (string) ($p['usd'] ?? '0'), 'name' => ['ka' => (string) ($p['name']['ka'] ?? $id), 'en' => (string) ($p['name']['en'] ?? $id)], 'parts' => $parts];
+  }
+  return $out;
+}
+function price_of($op) { foreach (price_list() as $p) if ($p['id'] === $op) return $p; return null; }
+function money_in($v) {                          // an amount typed by the admin: "5", "-2.5", "0.05"
+  if (is_int($v) || is_float($v)) $v = (string) $v;
+  if (!is_string($v) || !preg_match('/^-?\d{1,9}(\.\d{1,6})?$/', trim($v))) fail('amount: a number like 5 or 0.05');
+  return trim($v);
+}
+function google_email($uid) {                    // the address Google confirmed, kept with the link
+  $r = q("SELECT data FROM records WHERE kind='google_link' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=? ORDER BY id DESC LIMIT 1", [$uid])->fetchColumn();
+  return $r ? (json_decode($r, true)['email'] ?? null) : null;
+}
+function is_admin($uid) {
+  if (!$uid) return false;
+  $list = array_map(fn($x) => mb_strtolower((string) $x, 'UTF-8'), cfg()['admins'] ?? []);
+  if (!$list) return false;
+  if (in_array(mb_strtolower($uid, 'UTF-8'), $list, true)) return true;
+  $e = email_of($uid);
+  if ($e !== null && email_ok($uid, $e) && in_array($e, $list, true)) return true;
+  $g = google_email($uid);
+  return $g !== null && in_array(mb_strtolower($g, 'UTF-8'), $list, true);
+}
+function admin_or_fail($uid) { if (!is_admin($uid)) fail('admins only', 403); }
+function seen($uid) {                            // first and last visit, written at most once a day
+  if (!frame_ready()) return;
+  q('INSERT INTO account_seen(account_id) VALUES(?) ON DUPLICATE KEY UPDATE last_at=IF(last_at < CURDATE(), NOW(6), last_at)', [$uid]);
 }
 
 function profile_of($u) {
@@ -185,8 +252,13 @@ case 'me':
   $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
   $n = 0; foreach (q("SELECT data FROM records WHERE owner_id=? AND kind='notification'", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $d) if (empty(json_decode($d, true)['read'])) $n++;
   $acc = email_of($uid);
-  out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => profile_of($uid), 'balance' => $b, 'unread' => (int) $n,
-       'email' => $acc, 'email_verified' => $acc === null ? null : email_ok($uid, $acc), 'google_client_id' => $c['google_client_id'] ?? '']);
+  seen($uid);
+  $prof = profile_of($uid);
+  $gl = google_email($uid);
+  out(['user' => $uid, 'csrf' => $_SESSION['csrf'], 'profile' => $prof, 'balance' => $b, 'unread' => (int) $n,
+       'email' => $acc, 'email_verified' => $acc === null ? null : email_ok($uid, $acc), 'google_client_id' => $c['google_client_id'] ?? '',
+       'avatar' => $prof['picture'] ?? null, 'google' => $gl !== null || strncmp($uid, 'g:', 2) === 0, 'google_email' => $gl,
+       'has_password' => $acc !== null, 'admin' => is_admin($uid), 'low_balance' => (string) site_cfg()['low_balance']]);
 
 case 'login_google': {
   if (empty($c['google_client_id'])) fail('Google sign-in is not configured', 503);
@@ -203,13 +275,23 @@ case 'login_google': {
   // the same person, the same account: a Google address that Google itself confirmed opens the e-mail account with that address
   $email = mb_strtolower((string) ($g['email'] ?? ''), 'UTF-8');
   $verified = ($g['email_verified'] ?? '') === true || ($g['email_verified'] ?? '') === 'true';
-  $acc = ($verified && $email !== '') ? q('SELECT id FROM login_accounts WHERE email=?', [$email])->fetchColumn() : false;
-  $u = $acc ?: 'g:' . $g['sub'];           // 'g:' prefix: can never equal the platform account
+  // once linked, the Google account (its number, "sub") always opens the same account — even after the e-mail there is changed
+  $gl = q("SELECT id, data FROM records WHERE owner_id=? AND kind='google_link' LIMIT 1", ['gl:' . $g['sub']])->fetch();
+  $linked = $gl ? (json_decode($gl['data'], true)['uid'] ?? null) : null;
+  if ($linked && strncmp($linked, 'e:', 2) === 0 && email_of($linked) === null) $linked = null;   // that account was deleted
+  $acc = (!$linked && $verified && $email !== '') ? q('SELECT id FROM login_accounts WHERE email=?', [$email])->fetchColumn() : false;
+  $u = $linked ?: ($acc ?: 'g:' . $g['sub']);           // 'g:' prefix: can never equal the platform account
   login_as($u);
   if ($acc) email_mark_ok($u, $email);
+  $link = ['uid' => $u, 'email' => $verified ? $email : null];
+  if ($gl) rec_set($gl['id'], $link); else rec_add('gl:' . $g['sub'], 'google_link', null, $link);
+  $pic = (string) ($g['picture'] ?? '');            // the round picture in the header: only Google's own picture address
+  if (!preg_match('#^https://[a-z0-9-]+\.googleusercontent\.com/[\w\-./=~%]+$#i', $pic) || strlen($pic) > 500) $pic = '';
+  $pr = q("SELECT id, data FROM records WHERE owner_id=? AND kind='profile' ORDER BY id LIMIT 1", [$u])->fetch();
+  if ($pr) { $pd = json_decode($pr['data'], true) ?: []; if (($pd['picture'] ?? '') !== $pic) { if ($pic === '') unset($pd['picture']); else $pd['picture'] = $pic; rec_set($pr['id'], $pd); } }
   if (!q("SELECT 1 FROM records WHERE owner_id=? AND kind='profile' LIMIT 1", [$u])->fetchColumn()) {
     $nm = trim((string) ($g['given_name'] ?? $g['name'] ?? ''));
-    if ($nm !== '') rec_add($u, 'profile', null, array_filter(['name' => mb_substr($nm, 0, 80), 'surname' => mb_substr(trim((string) ($g['family_name'] ?? '')), 0, 80)]));
+    rec_add($u, 'profile', null, array_filter(['name' => mb_substr($nm, 0, 80), 'surname' => mb_substr(trim((string) ($g['family_name'] ?? '')), 0, 80), 'picture' => $pic]));
   }
   if (!empty($in['remember'])) remember_set($u);
   out(['user' => $u, 'csrf' => $_SESSION['csrf']]);
@@ -358,7 +440,7 @@ case 'ai': {
   $def = $tts ? ($c['ai_tts_model'] ?? 'gemini-3.8-flash-lite-tts') : ($c['ai_chat_model'] ?? 'gemini-flash-latest');
   $model = (string) ($in['model'] ?? '');
   if (!in_array($model, $c['ai_models'] ?? [$def], true)) $model = $def;
-  limit_or_fail('acct:' . $uid, 'ai_use', (int) ($c['ai_daily_limit'] ?? 300), 86400);   // per person per day
+  limit_or_fail('acct:' . $uid, 'ai_use', (int) site_cfg()['ai_daily_limit'], 86400);   // per person per day (the admin can change it)
   hit_mark('acct:' . $uid, 'ai_use');
   $body = array_intersect_key($p, array_flip(['contents', 'system_instruction', 'generationConfig']));
   if (!empty($p['tools'])) $body['tools'] = [['google_search' => new stdClass]];   // the only tool allowed
@@ -370,6 +452,9 @@ case 'ai': {
   $raw = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
   $d = json_decode((string) $raw, true);
   if ($code !== 200 || !is_array($d)) fail((is_array($d) && isset($d['error']['message'])) ? 'Gemini: ' . $d['error']['message'] : 'assistant unavailable', 502);
+  daily_add($tts ? 'ai_tts' : 'ai_chat');
+  daily_add('ai_tok_in', (int) ($d['usageMetadata']['promptTokenCount'] ?? 0));
+  daily_add('ai_tok_out', (int) ($d['usageMetadata']['candidatesTokenCount'] ?? 0) + (int) ($d['usageMetadata']['thoughtsTokenCount'] ?? 0));
   out(['candidates' => $d['candidates'] ?? []]);
 }
 
@@ -438,7 +523,9 @@ case 'profile_save': {
   foreach (['name' => 80, 'surname' => 80, 'location' => 200, 'about' => 1000] as $k => $max) $p[$k] = str_in($in, $k, $max);
   tx(function () use ($uid, $p) {
     $r = q("SELECT id FROM records WHERE owner_id=? AND kind='profile' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
-    if ($r) rec_set($r['id'], $p); else rec_add($uid, 'profile', null, $p);
+    if ($r) { $old = json_decode(q('SELECT data FROM records WHERE id=?', [$r['id']])->fetchColumn(), true) ?: [];
+      if (!empty($old['picture'])) $p['picture'] = $old['picture'];    // the Google picture stays
+      rec_set($r['id'], $p); } else rec_add($uid, 'profile', null, $p);
   });
   out(['ok' => true, 'profile' => profile_of($uid)]);
 }
@@ -450,14 +537,22 @@ case 'prefs_get': {
 }
 
 case 'prefs_save': {
-  $skins = $in['skins'] ?? null;
+  $skins = $in['skins'] ?? [];
   if (!is_array($skins) || count($skins) > 20) fail('bad skins');
+  $asst = $in['assistant'] ?? null;               // {voice: 'Kore', typed: 'page'|'on'|'off'}
+  if ($asst !== null) {
+    if (!is_array($asst)) fail('bad assistant');
+    $asst = array_intersect_key($asst, ['voice' => 1, 'typed' => 1]);
+    if (isset($asst['voice']) && (!is_string($asst['voice']) || !preg_match('/^[A-Za-z]{2,20}$/', $asst['voice']))) fail('bad voice');
+    if (isset($asst['typed']) && !in_array($asst['typed'], ['page', 'on', 'off'], true)) fail('bad typed');
+  }
   foreach ($skins as $ed => $tool)
     if (!is_string($ed) || !preg_match('/^[a-z0-9-]{1,32}$/', $ed) || !is_string($tool) || !preg_match('/^[a-z0-9-]{1,64}$/', $tool)) fail('bad skins');
-  $prefs = tx(function () use ($uid, $skins) {
+  $prefs = tx(function () use ($uid, $skins, $asst) {
     $r = q("SELECT id, data FROM records WHERE owner_id=? AND kind='preferences' ORDER BY id LIMIT 1 FOR UPDATE", [$uid])->fetch();
     $d = $r ? (json_decode($r['data'], true) ?: []) : [];
     $d['skins'] = array_slice(array_merge($d['skins'] ?? [], $skins), 0, 20, true);
+    if ($asst !== null) $d['assistant'] = array_merge($d['assistant'] ?? [], $asst);
     if ($r) rec_set($r['id'], $d); else rec_add($uid, 'preferences', null, $d);
     return $d;
   });
@@ -680,13 +775,15 @@ case 'drawing_delete': {
 // ---------- paying for an operation ----------
 case 'pay': {
   $op = str_in($in, 'op', 64, true); $nonce = str_in($in, 'nonce', 64, true);
-  if (!isset($c['prices'][$op])) fail('unknown operation');
-  $cost = $c['prices'][$op];
+  $price = price_of($op);
+  if (!$price) fail('unknown operation');
+  $cost = $price['usd'];
+  if (micro($cost) < 0) fail('bad price', 500);
   // a repeated request (double click, retry) returns the first answer and is not charged again.
   // The session file is locked for the whole request, so two clicks of one user run one after the other.
   $done = $_SESSION['paid'] ?? [];
   if (isset($done[$nonce])) out($done[$nonce] + ['repeated' => true]);
-  $res = tx(function () use ($uid, $cost, $c) {
+  $res = tx(function () use ($uid, $cost, $c, $op, $price) {
     $acc = [$uid, $c['platform_account']]; sort($acc, SORT_STRING);
     foreach ($acc as $x) q('SELECT balance_usd FROM account_balances WHERE account_id=? FOR UPDATE', [$x]);
     $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
@@ -694,11 +791,189 @@ case 'pay': {
     if (micro($b) < micro($cost)) return ['ok' => false, 'error' => 'not enough balance', 'balance' => $b];
     q('UPDATE account_balances SET balance_usd=balance_usd-? WHERE account_id=?', [$cost, $uid]);
     q('UPDATE account_balances SET balance_usd=balance_usd+? WHERE account_id=?', [$cost, $c['platform_account']]);
-    return ['ok' => true, 'cost' => $cost, 'balance' => q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn()];
+    $after = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
+    ledger_add($uid, 'pay', '-' . ltrim($cost, '-'), $after, $op, $price['name']['en']);
+    ledger_add($c['platform_account'], 'pay', $cost, q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$c['platform_account']])->fetchColumn(), $op, $uid);
+    return ['ok' => true, 'cost' => $cost, 'balance' => $after];
   });
   $done[$nonce] = $res;
   $_SESSION['paid'] = array_slice($done, -50, null, true);   // remember the last 50 only
   out($res, $res['ok'] ? 200 : 402);
+}
+
+// ---------- the wallet: balance, every movement, the price list ----------
+case 'prices':
+  out(['prices' => price_list(), 'currency' => 'USD']);
+
+case 'wallet': {
+  $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn();
+  $before = isset($in['before']) ? id_in($in, 'before') : 0;
+  $rows = frame_ready() ? q('SELECT id,kind,amount_usd,balance_after,op,note,created_at FROM account_ledger WHERE account_id=?' . ($before ? ' AND id<?' : '') . ' ORDER BY id DESC LIMIT 100',
+    $before ? [$uid, $before] : [$uid])->fetchAll() : [];
+  out(['balance' => $b === false ? '0' : $b, 'low_balance' => (string) site_cfg()['low_balance'], 'prices' => price_list(), 'history_ready' => frame_ready(),
+       'history' => array_map(fn($r) => ['id' => (int) $r['id'], 'kind' => $r['kind'], 'amount' => $r['amount_usd'], 'after' => $r['balance_after'],
+         'op' => $r['op'], 'note' => $r['kind'] === 'admin' || $r['kind'] === 'pay' || $r['kind'] === 'refund' ? $r['note'] : null, 'at' => $r['created_at']], $rows)]);
+}
+
+// ---------- feedback: a mistake or an idea, straight to the admin page ----------
+case 'feedback': {
+  $text = str_in($in, 'text', 4000, true);
+  $page = str_in($in, 'page', 300);
+  $kind = in_array($in['kind'] ?? '', ['bug', 'idea', 'other'], true) ? $in['kind'] : 'other';
+  limit_or_fail('acct:' . $uid, 'feedback_try', 20, 86400); hit_mark('acct:' . $uid, 'feedback_try');
+  rec_add($uid, 'feedback', null, ['text' => $text, 'page' => $page, 'kind' => $kind, 'agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300), 'done' => false]);
+  out(['ok' => true]);
+}
+
+// ---------- my data: everything kept about me, as one file; and deleting the account ----------
+case 'my_data': {
+  $rec = q("SELECT kind,data,created_at FROM records WHERE owner_id=? AND kind IN ('profile','preferences','contacts','notification','feedback','email_ok')", [$uid])->fetchAll();
+  $dr = q('SELECT id,title,size_bytes,meta_json,created_at,updated_at FROM account_drawings WHERE owner_id=? ORDER BY id', [$uid])->fetchAll();
+  $lg = frame_ready() ? q('SELECT kind,amount_usd,balance_after,op,note,created_at FROM account_ledger WHERE account_id=? ORDER BY id', [$uid])->fetchAll() : [];
+  $seen = frame_ready() ? q('SELECT first_at,last_at FROM account_seen WHERE account_id=?', [$uid])->fetch() : null;
+  out(['account' => $uid, 'email' => email_of($uid), 'google_email' => google_email($uid), 'exported_at' => date('c'),
+       'balance_usd' => q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$uid])->fetchColumn(), 'seen' => $seen ?: null,
+       'records' => array_map(fn($r) => ['kind' => $r['kind'], 'at' => $r['created_at'], 'data' => json_decode($r['data'], true)], $rec),
+       'drawings' => array_map(fn($r) => ['id' => (int) $r['id'], 'title' => $r['title'], 'size' => (int) $r['size_bytes'], 'meta' => json_decode($r['meta_json'], true), 'created' => $r['created_at'], 'updated' => $r['updated_at']], $dr),
+       'money_history' => $lg]);
+}
+
+case 'account_delete': {
+  if (($in['confirm'] ?? '') !== 'DELETE') fail('confirm with DELETE');
+  if (strncmp($uid, 'e:', 2) === 0) {             // an e-mail account: the password once more
+    $em = 'mail:' . hash('sha256', (string) email_of($uid));
+    limit_or_fail($em, 'login_fail', 8, 900);
+    $h = q('SELECT password_hash FROM login_accounts WHERE id=?', [$uid])->fetchColumn();
+    if (!is_string($in['password'] ?? null) || !$h || !password_verify($in['password'], $h)) { hit_mark($em, 'login_fail'); fail('incorrect password', 401); }
+  }
+  if ($uid === cfg()['platform_account'] || strncmp($uid, '__', 2) === 0) fail('not this account', 403);
+  $files = tx(function () use ($uid) {
+    $f = q('SELECT storage_kind,storage_ref FROM account_drawings WHERE owner_id=?', [$uid])->fetchAll();
+    q('DELETE FROM account_drawings WHERE owner_id=?', [$uid]);
+    foreach (q("SELECT id FROM records WHERE owner_id=? AND kind='thread' FOR UPDATE", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $tid) thread_purge($tid);
+    q('DELETE FROM records WHERE owner_id=?', [$uid]);
+    q("DELETE FROM records WHERE kind IN ('remember','google_link') AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid]);
+    q('DELETE FROM login_accounts WHERE id=?', [$uid]);
+    if (frame_ready()) q('DELETE FROM account_seen WHERE account_id=?', [$uid]);
+    // the balance row and the money history stay (numbers only, no name): coming back with the same Google account gives no second gift
+    return $f;
+  });
+  $dir = rtrim(cfg()['drawing_dir'] ?? '', '/\\');
+  foreach ($files as $f) if ($dir !== '' && $f['storage_kind'] === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $f['storage_ref'])) @unlink($dir . DIRECTORY_SEPARATOR . $f['storage_ref']);
+  remember_forget(); $_SESSION = []; session_destroy();
+  out(['ok' => true]);
+}
+
+// ---------- admin: numbers, money, settings, feedback (only the accounts listed in config.php 'admins') ----------
+case 'admin_stats': {
+  admin_or_fail($uid);
+  $plat = cfg()['platform_account'];
+  $users = (int) q("SELECT COUNT(*) FROM account_balances WHERE account_id<>?", [$plat])->fetchColumn();
+  $out = ['users' => $users, 'ready' => frame_ready(),
+    'balances_left' => q("SELECT COALESCE(SUM(balance_usd),0) FROM account_balances WHERE account_id<>?", [$plat])->fetchColumn(),
+    'platform' => q('SELECT COALESCE(SUM(balance_usd),0) FROM account_balances WHERE account_id=?', [$plat])->fetchColumn(),
+    'feedback_open' => (int) q("SELECT COUNT(*) FROM records WHERE kind='feedback' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.done'))='false'")->fetchColumn(),
+    'settings' => site_cfg(), 'ai_cost' => cfg()['ai_cost_per_mtok'] ?? ['in' => '0.10', 'out' => '0.40']];
+  if (frame_ready()) {
+    foreach (['new_1' => 'first_at >= NOW() - INTERVAL 1 DAY', 'new_7' => 'first_at >= NOW() - INTERVAL 7 DAY', 'new_30' => 'first_at >= NOW() - INTERVAL 30 DAY',
+              'active_1' => 'last_at >= NOW() - INTERVAL 1 DAY', 'active_7' => 'last_at >= NOW() - INTERVAL 7 DAY', 'active_30' => 'last_at >= NOW() - INTERVAL 30 DAY'] as $k => $w)
+      $out[$k] = (int) q("SELECT COUNT(*) FROM account_seen WHERE $w")->fetchColumn();
+    $sum = fn($kind) => q("SELECT COALESCE(SUM(amount_usd),0) FROM account_ledger WHERE kind=? AND account_id<>?", [$kind, $plat])->fetchColumn();
+    $out['gifts'] = $sum('gift'); $out['opening'] = $sum('opening'); $out['spent'] = $sum('pay'); $out['refunds'] = $sum('refund');
+    $out['admin_in'] = $sum('admin'); $out['topups'] = $sum('topup');
+    $out['by_op'] = q("SELECT op, COUNT(*) n, COALESCE(SUM(-amount_usd),0) usd FROM account_ledger WHERE kind='pay' AND account_id<>? GROUP BY op ORDER BY usd DESC LIMIT 20", [$plat])->fetchAll();
+    $out['days'] = q("SELECT day, metric, n FROM site_daily WHERE day >= CURDATE() - INTERVAL 30 DAY ORDER BY day")->fetchAll();
+  }
+  out($out);
+}
+
+case 'admin_users': {                            // newest first, or found by e-mail / account id
+  admin_or_fail($uid);
+  $find = mb_strtolower(str_in($in, 'find', 254), 'UTF-8');
+  $plat = cfg()['platform_account'];
+  $sql = frame_ready()
+    ? "SELECT b.account_id, b.balance_usd, la.email, s.first_at, s.last_at FROM account_balances b LEFT JOIN login_accounts la ON la.id=b.account_id LEFT JOIN account_seen s ON s.account_id=b.account_id WHERE b.account_id<>?"
+    : "SELECT b.account_id, b.balance_usd, la.email, NULL first_at, NULL last_at FROM account_balances b LEFT JOIN login_accounts la ON la.id=b.account_id WHERE b.account_id<>?";
+  $args = [$plat];
+  if ($find !== '') {
+    $ids = q("SELECT JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid')) FROM records WHERE kind='google_link' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.email')) LIKE ?", ['%' . $find . '%'])->fetchAll(PDO::FETCH_COLUMN);
+    $sql .= ' AND (la.email LIKE ? OR b.account_id LIKE ?' . ($ids ? ' OR b.account_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')' : '') . ')';
+    array_push($args, '%' . $find . '%', '%' . $find . '%', ...$ids);
+  }
+  $sql .= frame_ready() ? ' ORDER BY s.last_at DESC LIMIT 100' : ' LIMIT 100';
+  $rows = q($sql, $args)->fetchAll();
+  out(['users' => array_map(fn($r) => ['id' => $r['account_id'], 'email' => $r['email'] ?? google_email($r['account_id']), 'name' => profile_of($r['account_id'])['display'],
+    'balance' => $r['balance_usd'], 'first' => $r['first_at'], 'last' => $r['last_at']], $rows)]);
+}
+
+case 'admin_user': {
+  admin_or_fail($uid);
+  $who = str_in($in, 'id', 128, true);
+  $b = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$who])->fetchColumn();
+  if ($b === false) fail('no such account', 404);
+  $h = frame_ready() ? q('SELECT id,kind,amount_usd,balance_after,op,note,by_account,created_at FROM account_ledger WHERE account_id=? ORDER BY id DESC LIMIT 300', [$who])->fetchAll() : [];
+  out(['id' => $who, 'email' => email_of($who) ?? google_email($who), 'name' => profile_of($who)['display'], 'balance' => $b,
+       'drawings' => (int) q('SELECT COUNT(*) FROM account_drawings WHERE owner_id=?', [$who])->fetchColumn(), 'history' => $h]);
+}
+
+case 'admin_adjust': {                           // put money in or take it out, always with a reason; it shows in the history
+  admin_or_fail($uid);
+  if (!frame_ready()) fail('run schema_frame.sql first', 503);
+  $who = str_in($in, 'id', 128, true); $amt = money_in($in['amount'] ?? null); $why = str_in($in, 'reason', 200, true);
+  if (micro($amt) === 0) fail('amount is zero');
+  if ($who === cfg()['platform_account']) fail('not the platform account');
+  $res = tx(function () use ($who, $amt, $why, $uid) {
+    $b = q('SELECT balance_usd FROM account_balances WHERE account_id=? FOR UPDATE', [$who])->fetchColumn();
+    if ($b === false) fail('no such account', 404);
+    if (micro($b) + micro($amt) < 0) fail('the balance cannot go below zero', 409);
+    q('UPDATE account_balances SET balance_usd=balance_usd+? WHERE account_id=?', [$amt, $who]);
+    $after = q('SELECT balance_usd FROM account_balances WHERE account_id=?', [$who])->fetchColumn();
+    ledger_add($who, 'admin', $amt, $after, null, $why, $uid);
+    return $after;
+  });
+  $ka = micro($amt) > 0 ? "ანგარიშზე ჩაირიცხა \$$amt" : "ანგარიშიდან ჩამოიჭრა \$" . ltrim($amt, '-');
+  $en = micro($amt) > 0 ? "\$$amt was added to your balance" : "\$" . ltrim($amt, '-') . " was taken from your balance";
+  notify($who, null, ['category' => 'wallet', 'ka' => "$ka — $why", 'en' => "$en — $why"]);
+  out(['ok' => true, 'balance' => $res]);
+}
+
+case 'admin_settings_save': {                    // gift, low-balance mark, assistant limit, prices
+  admin_or_fail($uid);
+  $s = [];
+  if (array_key_exists('start_balance', $in)) { $s['start_balance'] = money_in($in['start_balance']); if (micro($s['start_balance']) < 0) fail('gift below zero'); }
+  if (array_key_exists('low_balance', $in)) { $s['low_balance'] = money_in($in['low_balance']); if (micro($s['low_balance']) < 0) fail('below zero'); }
+  if (array_key_exists('ai_daily_limit', $in)) { $s['ai_daily_limit'] = id_in($in, 'ai_daily_limit'); if ($s['ai_daily_limit'] > 100000) fail('limit too big'); }
+  if (array_key_exists('prices', $in)) {
+    if (!is_array($in['prices']) || count($in['prices']) > 100) fail('prices: a list');
+    $s['prices'] = [];
+    foreach ($in['prices'] as $p) {
+      if (!is_array($p) || !is_string($p['id'] ?? null) || !preg_match('/^[a-z0-9_]{1,64}$/', $p['id'])) fail('price id: a-z 0-9 _');
+      $usd = money_in($p['usd'] ?? null); if (micro($usd) < 0) fail('price below zero');
+      $parts = [];
+      foreach (array_slice(is_array($p['parts'] ?? null) ? $p['parts'] : [], 0, 10) as $x) {
+        $pu = money_in($x['usd'] ?? '0');
+        $parts[] = ['ka' => mb_substr((string) ($x['ka'] ?? ''), 0, 120), 'en' => mb_substr((string) ($x['en'] ?? ''), 0, 120), 'usd' => $pu];
+      }
+      $s['prices'][$p['id']] = ['usd' => $usd, 'name' => ['ka' => mb_substr((string) ($p['name']['ka'] ?? $p['id']), 0, 120), 'en' => mb_substr((string) ($p['name']['en'] ?? $p['id']), 0, 120)], 'parts' => $parts];
+    }
+  }
+  tx(function () use ($s) {
+    $r = q("SELECT id, data FROM records WHERE owner_id='__site__' AND kind='settings' ORDER BY id LIMIT 1 FOR UPDATE")->fetch();
+    $d = array_merge($r ? (json_decode($r['data'], true) ?: []) : [], $s);
+    if ($r) rec_set($r['id'], $d); else rec_add('__site__', 'settings', null, $d);
+  });
+  out(['ok' => true]);
+}
+
+case 'admin_feedback': {
+  admin_or_fail($uid);
+  if (isset($in['done'])) {                      // mark one as handled (or not)
+    $id = id_in($in, 'done');
+    $r = rec_get($id, 'feedback'); if (!$r) fail('not found', 404);
+    $r['data']['done'] = empty($in['undo']); rec_set($id, $r['data'], false);
+  }
+  $rows = q("SELECT id,owner_id,data,created_at FROM records WHERE kind='feedback' ORDER BY id DESC LIMIT 200")->fetchAll();
+  out(['items' => array_map(fn($r) => ['id' => (int) $r['id'], 'from' => $r['owner_id'], 'email' => email_of($r['owner_id']) ?? google_email($r['owner_id']), 'at' => $r['created_at']] + json_decode($r['data'], true), $rows)]);
 }
 
 default:

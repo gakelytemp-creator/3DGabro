@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<!-- Googuly 3D — the account page (built from template.html; the top bar is the frame, site.js).
+     Sections, one at a time by the address: #profile · #security · #wallet · #data · #assistant
+     (the account menu under the round sign opens each of them). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Googuly 3D — ანგარიში</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M16 3 29 10 16 17 3 10z%27 fill=%27%23ffb347%27/%3E%3Cpath d=%27M3 10 16 17V31L3 24z%27 fill=%27%231e6fd9%27/%3E%3Cpath d=%27M16 17 29 10V24L16 31z%27 fill=%27%23f28c1b%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
+<script src="site.js"></script>
+<script src="snark-voice.js"></script>
+<style>
+.acc{display:grid;grid-template-columns:250px 1fr;gap:22px;max-width:1100px;margin:0 auto;align-items:start}
+.side{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid #c9d0da;border-radius:12px;padding:8px 0;position:sticky;top:10px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px 18px;color:var(--ink);text-decoration:none;font-weight:600}
+.side a svg{width:21px;height:21px;color:#4a5563;flex:none}.side a:hover{background:#eef3fa}.side a[aria-current=true]{background:#e6efff;color:#0b4fae;box-shadow:inset 4px 0 0 #1565d8}
+.box{background:#fff;border:1px solid #c9d0da;border-radius:12px;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.box h1{margin:0;font-size:26px;color:#0b4fae}.box h2{margin:10px 0 0;padding-top:14px;border-top:1px solid #e3e8ef;font-size:18px}
+.box p{margin:0}.mut{color:var(--muted)}
+.f{display:flex;flex-direction:column;gap:10px;max-width:460px}
+.f label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;color:var(--muted)}
+.f input,.f textarea,.f select{height:44px;padding:0 12px;border:1px solid #c4cbd5;border-radius:7px;font:16px 'Noto Sans Georgian',sans-serif;color:var(--ink);background:#fff}
+.f textarea{height:auto;min-height:90px;padding:10px 12px;resize:vertical}
+.go{align-self:flex-start;min-height:44px;padding:0 22px;border:0;border-radius:7px;color:#fff;font:700 16px 'Noto Sans Georgian',sans-serif;background:linear-gradient(#3a93f5,#0b63d1);cursor:pointer}
+.go:disabled{opacity:.6}.go.red{background:linear-gradient(#e0574b,#b3261e)}
+.sec{min-height:40px;padding:0 16px;border:1.5px solid #dbe3ee;border-radius:7px;background:#fff;color:#1565d8;font:600 15px 'Noto Sans Georgian',sans-serif;cursor:pointer}
+.m{margin:0;font-size:14px}.m.e{color:#a5281b}.m.g{color:#1d7a3a}.m:empty{display:none}
+.who{display:flex;align-items:center;gap:18px}.who .gs-av{width:84px;height:84px;font-size:36px;flex:none}.who b{font-size:20px;display:block}
+.st{font-weight:700}.st.ok{color:#1d7a3a}.st.no{color:#b5641a}
+.bal{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;color:#0b4fae;line-height:1.1}.bal.low{color:#c25e00}.bal.zero{color:#c5221f}
+table.h{width:100%;border-collapse:collapse;font-size:15px}table.h th{text-align:left;font-size:13px;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:2px solid #e3e8ef}
+table.h td{padding:8px;border-bottom:1px solid #eef1f5;vertical-align:top}table.h td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plus{color:#1d7a3a}.minus{color:#a5281b}
+.rad{display:flex;flex-direction:column;gap:8px}.rad label{display:flex;gap:10px;align-items:center;font-weight:400;color:var(--ink);font-size:16px;flex-direction:row}
+.rad input{width:18px;height:18px;margin:0;accent-color:#1565d8}
+.soon{padding:12px 16px;border:1px dashed #c4cbd5;border-radius:8px;color:var(--muted)}
+.danger{border:1px solid #f3b1ac;background:#fdf3f2;border-radius:10px;padding:16px}
+@media(max-width:820px){.acc{grid-template-columns:1fr}.side{position:static;flex-direction:row;flex-wrap:wrap;padding:6px}.side a{padding:8px 12px}.side a[aria-current=true]{box-shadow:inset 0 -3px 0 #1565d8}}
+body.night .side,body.night .box{background:#141c2a;border-color:#33445e}body.night .side a{color:#e6edf8}body.night .side a:hover{background:#1d2a40}body.night .side a[aria-current=true]{background:#17233a;color:#8fc1ff}
+body.night .box h1{color:#8fc1ff}body.night .box h2{border-color:#26344b}body.night .f input,body.night .f textarea,body.night .f select,body.night .sec{background:#0f1726;border-color:#33445e;color:#e6edf8}
+body.night table.h th{border-color:#26344b}body.night table.h td{border-color:#1d2a40}body.night .bal{color:#8fc1ff}body.night .danger{background:#2c1515;border-color:#5c2626}body.night .soon{border-color:#33445e}
+</style>
+</head>
+<body class="wait">
+<main class="page" id="content"><div class="acc"><nav class="side" id="side"></nav><section class="box" id="box"></section></div></main>
+<script>
+{
+const G=GGSite,E=G.E,$=s=>document.querySelector(s);
+const T={
+ka:{profile:'პირადი მონაცემები',security:'უსაფრთხოება',wallet:'საფულე',data:'ჩემი მონაცემები',assistant:'ასისტენტი',
+ name:'სახელი',surname:'გვარი',location:'ქალაქი / ქვეყანა',about:'ჩემს შესახებ',save:'შენახვა',saved:'შეინახა.',err:'ვერ მოხერხდა — სცადეთ ცოტა ხანში.',
+ picg:'სურათი თქვენი Google-ის ანგარიშიდან მოდის.',picl:'სურათის ნაცვლად ჩანს თქვენი სახელის პირველი ასო. საკუთარი სურათის ატვირთვა კეთდება.',
+ mail:'ელ. ფოსტა',ok:'✓ დადასტურებულია',no:'დაუდასტურებელია',resend:'ბმულის ხელახლა გაგზავნა',sent:'წერილი გაიგზავნა — გახსენით ბმული. შეამოწმეთ სპამიც.',
+ pw:'პაროლის შეცვლა',old:'ახლანდელი პაროლი',new:'ახალი პაროლი (12+ სიმბოლო)',change:'შეცვლა',pwdone:'პაროლი შეიცვალა. სხვა მოწყობილობებზე ანგარიშიდან გამოსვლა მოხდა.',
+ em:'ელ. ფოსტის შეცვლა',newmail:'ახალი ელ. ფოსტა',yourpw:'პაროლი',send:'ბმულის გაგზავნა ახალ მისამართზე',emdone:'ახალ მისამართზე წერილი გაიგზავნა. ელ. ფოსტა შეიცვლება, როცა იქ ბმულს გახსნით.',
+ emnote:'ბმული მიდის ახალ მისამართზე; ძველს ეცნობება. Google-თან კავშირი არ იკარგება — ის ანგარიშის ნომრით არის მიბმული.',
+ wrong:'პაროლი არასწორია.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე სხვა ანგარიშს ეკუთვნის.',bad:'ელ. ფოსტა არასწორია.',same:'ეს უკვე თქვენი ელ. ფოსტაა.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',
+ google:'Google-ით შესვლა',glinked:'მიბმულია: ',gnot:'ჯერ არ არის მიბმული. მიებმება პირველივე Google-ით შესვლისას, თუ Google-ის ფოსტა ამ ანგარიშის ფოსტას ემთხვევა.',
+ gonly:'ამ ანგარიშში Google-ით შედიხართ, პაროლი აქ არ გაქვთ. ფოსტას და პაროლს Google მართავს.',devices:'შესული მოწყობილობები',devsoon:'მოწყობილობების სია კეთდება. ახლა: პაროლის შეცვლა ყველა სხვა მოწყობილობიდან გამოგიყვანთ.',
+ balance:'ბალანსი',lowhint:'ბალანსზე ცოტა დარჩა.',zerohint:'ბალანსი ამოიწურა — ფასიანი მოქმედებები არ შესრულდება.',topup:'შევსება',topsoon:'ბარათით შევსება კეთდება.',
+ hist:'მოძრაობის ისტორია',when:'თარიღი',what:'რა',amount:'თანხა',after:'დარჩა',nohist:'მოძრაობა ჯერ არ არის.',more:'კიდევ',histsoon:'ისტორია ჩაირთვება, როცა ბაზაში ახალი ცხრილი დაემატება.',
+ k_opening:'საწყისი ნაშთი',k_gift:'საჩუქარი რეგისტრაციისას',k_pay:'გადახდა',k_refund:'დაბრუნება',k_topup:'შევსება',k_admin:'ადმინისტრაცია',
+ plist:'ფასების სია',pnone:'ჯერ ფასიანი არაფერია.',pwhy:'დააჭირეთ ფასს — გამოჩნდება, რისგან შედგება.',usdnote:'ყველაფერი აშშ დოლარშია. ეს საიტის შიდა კრედიტია მომსახურებისთვის. თანხა იჭრება მხოლოდ მოქმედების შესრულების შემდეგ.',
+ dwhat:'რა ინახება თქვენზე',dlist:['ანგარიში: ელ. ფოსტა, სახელი, Google-ის სურათის მისამართი','ნახაზები, რომლებიც შეინახეთ','პარამეტრები: ნაგულისხმევი სკინები, ასისტენტის ხმა','საფულე: ბალანსი და მისი მოძრაობა','შეტყობინებები და უკუკავშირის წერილები','ბოლო შემოსვლის დღე'],
+ dl:'ყველაფრის ჩამოტვირთვა (ერთი ფაილი)',dldone:'ფაილი ჩამოიტვირთა.',del:'ანგარიშის წაშლა',delwarn:'წაიშლება ყველა ნახაზი, პროფილი და პარამეტრი. ამას ვერ დავაბრუნებთ. ბალანსის რიცხვები უსახელოდ დარჩება.',
+ deltype:'დასადასტურებლად ჩაწერეთ: წაშლა',delword:'წაშლა',delgo:'სამუდამოდ წაშლა',delno:'ჩაწერეთ ზუსტად: წაშლა',
+ voice:'ასისტენტის ხმა',listen:'მოსმენა',sample:'გამარჯობა! მე ვარ Googuly-ს ასისტენტი. ასე ჟღერს ჩემი ხმა.',typed:'ჩაწერილი კითხვის პასუხი ხმით წაიკითხოს?',
+ t_page:'როგორც გვერდზეა (სამუშაო ოთახში — კი)',t_on:'ყოველთვის',t_off:'არასოდეს',female:'ქალი',male:'კაცი',anote:'ხმოვანი კითხვის პასუხი ყოველთვის ხმით მოდის.'},
+en:{profile:'Personal details',security:'Security',wallet:'Wallet',data:'My data',assistant:'Assistant',
+ name:'Name',surname:'Surname',location:'City / country',about:'About me',save:'Save',saved:'Saved.',err:'Failed — try again in a moment.',
+ picg:'The picture comes from your Google account.',picl:'Instead of a picture, the first letter of your name is shown. Uploading your own picture is being built.',
+ mail:'E-mail',ok:'✓ confirmed',no:'not confirmed',resend:'Send the link again',sent:'A letter was sent — open the link. Check spam too.',
+ pw:'Change password',old:'Current password',new:'New password (12+ characters)',change:'Change',pwdone:'Password changed. Other devices were signed out.',
+ em:'Change e-mail',newmail:'New e-mail',yourpw:'Password',send:'Send the link to the new address',emdone:'A letter was sent to the new address. The e-mail changes when you open the link there.',
+ emnote:'The link goes to the new address; the old one is told. The Google link is kept — it is tied to the account number.',
+ wrong:'Incorrect password.',short:'Password must be at least 12 characters.',taken:'This e-mail belongs to another account.',bad:'Invalid e-mail.',same:'This is already your e-mail.',many:'Too many attempts — try again later.',
+ google:'Sign-in with Google',glinked:'Linked: ',gnot:'Not linked yet. It links at the first Google sign-in if the Google address is this account\'s e-mail.',
+ gonly:'You sign in to this account with Google and have no password here. Google manages the e-mail and the password.',devices:'Signed-in devices',devsoon:'The list of devices is being built. For now: changing the password signs out every other device.',
+ balance:'Balance',lowhint:'Little left on the balance.',zerohint:'The balance is used up — paid actions will not run.',topup:'Top up',topsoon:'Topping up by card is being built.',
+ hist:'History',when:'Date',what:'What',amount:'Amount',after:'Left',nohist:'No movements yet.',more:'More',histsoon:'The history starts when the new table is added to the database.',
+ k_opening:'Opening balance',k_gift:'Welcome gift',k_pay:'Payment',k_refund:'Refund',k_topup:'Top-up',k_admin:'Administration',
+ plist:'Price list',pnone:'Nothing is paid yet.',pwhy:'Press a price to see what it is made of.',usdnote:'Everything is in US dollars. It is the site\'s internal credit for its services. Money is taken only after an action has been done.',
+ dwhat:'What is kept about you',dlist:['Account: e-mail, name, the address of your Google picture','The drawings you saved','Settings: default skins, the assistant\'s voice','Wallet: the balance and its movements','Notifications and feedback messages','The day of your last visit'],
+ dl:'Download everything (one file)',dldone:'The file was downloaded.',del:'Delete the account',delwarn:'All drawings, the profile and settings are deleted. This cannot be undone. The balance numbers stay, without a name.',
+ deltype:'To confirm, type: DELETE',delword:'DELETE',delgo:'Delete forever',delno:'Type exactly: DELETE',
+ voice:'The assistant\'s voice',listen:'Listen',sample:'Hello! I am the Googuly assistant. This is how my voice sounds.',typed:'Read typed answers aloud?',
+ t_page:'As the page decides (in the workspace — yes)',t_on:'Always',t_off:'Never',female:'female',male:'male',anote:'An answer to a spoken question is always spoken.'}};
+const w=k=>G.t(T)[k];
+const SECS=['profile','security','wallet','data','assistant'];
+const ICONS={profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/></svg>',
+ security:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>',
+ wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"/></svg>',
+ data:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>',
+ assistant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'};
+let me=null,sec=SECS.includes(location.hash.slice(1))?location.hash.slice(1):'profile',wallet=null;
+const why=e=>e.status===401?w('wrong'):e.status===409?w('taken'):e.status===429?w('many'):/12/.test(e.message)?w('short'):/same/.test(e.message)?w('same'):/email/.test(e.message)?w('bad'):w('err');
+async function act(btn,msg,action,body,done){msg.className='m';msg.textContent='';btn.disabled=true;
+  try{const r=await G.api(action,Object.assign({lang:G.lang()},body));msg.className='m g';msg.textContent=w(done);return r||true}catch(e){msg.className='m e';msg.textContent=why(e);return false}finally{btn.disabled=false}}
+function side(){const s=$('#side');s.textContent='';for(const k of SECS){const a=E('a',{href:'#'+k,'aria-current':String(k===sec),html:ICONS[k]});a.append(E('span',{text:w(k)}));s.append(a)}}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECS.includes(h)){sec=h;paint()}});
+function field(label,input){return E('label',{},E('span',{text:label}),input)}
+function paint(){side();const b=$('#box');b.textContent='';b.append(E('h1',{text:w(sec)}));({profile,security,wallet:walletSec,data,assistant})[sec](b);document.title='Googuly 3D — '+w(sec)}
+
+function profile(b){
+  const p=me.profile||{};
+  b.append(E('div',{class:'who'},G.avatar(me),E('div',{},E('b',{text:G.displayName(me)}),E('span',{class:'mut',text:me.email||me.google_email||''}))),E('p',{class:'mut',text:me.avatar?w('picg'):w('picl')}));
+  const inp={};const f=E('form',{class:'f'});
+  for(const[k,max]of[['name',80],['surname',80],['location',200]]){inp[k]=E('input',{maxlength:String(max),value:p[k]||'',autocomplete:k==='name'?'given-name':k==='surname'?'family-name':'off'});f.append(field(w(k),inp[k]))}
+  inp.about=E('textarea',{maxlength:'1000'});inp.about.value=p.about||'';f.append(field(w('about'),inp.about));
+  const go=E('button',{type:'submit',class:'go',text:w('save')}),msg=E('p',{class:'m'});f.append(go,msg);
+  f.addEventListener('submit',async e=>{e.preventDefault();const r=await act(go,msg,'profile_save',{name:inp.name.value,surname:inp.surname.value,location:inp.location.value,about:inp.about.value},'saved');
+    if(r&&r.profile){me.profile=r.profile;G.repaintBar()}});
+  b.append(f)}
+
+function security(b){
+  if(me.has_password){
+    const m1=E('p',{class:'m'});
+    b.append(E('div',{},E('span',{text:w('mail')+': '}),E('b',{text:me.email}),' ',E('span',{class:'st '+(me.email_verified?'ok':'no'),text:me.email_verified?w('ok'):w('no')})));
+    if(!me.email_verified){const r=E('button',{type:'button',class:'sec',text:w('resend')});r.addEventListener('click',()=>act(r,m1,'verify_resend',{},'sent'));b.append(E('div',{},r),m1)}
+    const oldp=E('input',{type:'password',autocomplete:'current-password'}),newp=E('input',{type:'password',autocomplete:'new-password'}),m2=E('p',{class:'m'}),b2=E('button',{type:'submit',class:'go',text:w('change')});
+    const f2=E('form',{class:'f'},field(w('old'),oldp),field(w('new'),newp),b2,m2);
+    f2.addEventListener('submit',async e=>{e.preventDefault();if(newp.value.length<12){m2.className='m e';m2.textContent=w('short');return}if(await act(b2,m2,'password_change',{old:oldp.value,new:newp.value},'pwdone'))oldp.value=newp.value=''});
+    b.append(E('h2',{text:w('pw')}),f2);
+    const nm=E('input',{type:'text',inputmode:'email',name:'acc-new-address',autocomplete:'off',spellcheck:'false'}),pw=E('input',{type:'password',name:'acc-confirm',autocomplete:'new-password',readonly:''});
+    pw.addEventListener('focus',()=>pw.removeAttribute('readonly'),{once:true});
+    const m3=E('p',{class:'m'}),b3=E('button',{type:'submit',class:'go',text:w('send')});
+    const f3=E('form',{class:'f'},field(w('newmail'),nm),field(w('yourpw'),pw),E('p',{class:'mut',style:'font-size:14px',text:w('emnote')}),b3,m3);
+    f3.addEventListener('submit',async e=>{e.preventDefault();if(await act(b3,m3,'email_change',{email:nm.value.trim(),password:pw.value},'emdone'))pw.value=''});
+    b.append(E('h2',{text:w('em')}),f3);
+    b.append(E('h2',{text:w('google')}),E('p',{text:me.google_email?w('glinked')+me.google_email:w('gnot')}));
+  }else b.append(E('p',{text:w('gonly')}),me.google_email?E('p',{},E('span',{class:'mut',text:w('glinked')}),E('b',{text:me.google_email})):'');
+  b.append(E('h2',{text:w('devices')}),E('div',{class:'soon',text:w('devsoon')}))}
+
+async function walletSec(b){
+  const top=E('div',{});b.append(top,E('p',{class:'mut',text:w('usdnote')}));
+  const hist=E('div',{}),pl=E('div',{});b.append(E('h2',{text:w('hist')}),hist,E('h2',{text:w('plist')}),pl);
+  try{wallet=await G.api('wallet')}catch(e){top.append(E('p',{class:'m e',text:w('err')}));return}
+  if(sec!=='wallet')return;
+  const v=G.micro(wallet.balance),low=G.micro(wallet.low_balance);
+  top.append(E('div',{class:'mut',text:w('balance')}),E('div',{class:'bal'+(v<=0?' zero':v<=low?' low':''),text:G.usd(wallet.balance)}));
+  if(v<=0)top.append(E('p',{class:'m e',text:w('zerohint')}));else if(v<=low)top.append(E('p',{class:'m',style:'color:#c25e00',text:w('lowhint')}));
+  const tb=E('button',{type:'button',class:'sec',style:'margin-top:10px',text:'＋ '+w('topup')});tb.addEventListener('click',()=>G.dialog(w('topup'),E('p',{style:'margin:0',text:w('topsoon')})));top.append(tb);
+  G.setBalance(wallet.balance);
+  if(!wallet.history_ready){hist.append(E('div',{class:'soon',text:w('histsoon')}))}
+  else{const t=E('table',{class:'h'},E('tr',{},E('th',{text:w('when')}),E('th',{text:w('what')}),E('th',{text:w('amount'),style:'text-align:right'}),E('th',{text:w('after'),style:'text-align:right'})));
+    const names={};for(const p of wallet.prices)names[p.id]=G.tr(p.name);
+    const add=rows=>{for(const r of rows){const m=G.micro(r.amount);
+      let what=w('k_'+r.kind)||r.kind;if(r.kind==='pay'&&r.op)what+=': '+(names[r.op]||r.op);if(r.kind==='admin'&&r.note)what+=': '+r.note;
+      t.append(E('tr',{},E('td',{text:String(r.at).slice(0,16)}),E('td',{text:what}),E('td',{class:'n '+(m>0?'plus':m<0?'minus':''),text:G.usd(r.amount,true)}),E('td',{class:'n',text:G.usd(r.after)})))}};
+    add(wallet.history);hist.append(wallet.history.length?t:E('p',{class:'mut',text:w('nohist')}));
+    if(wallet.history.length===100){const mb=E('button',{type:'button',class:'sec',style:'margin-top:10px',text:w('more')});let last=wallet.history[99].id;
+      mb.addEventListener('click',async()=>{mb.disabled=true;try{const r=await G.api('wallet',{before:last});add(r.history);if(r.history.length<100)mb.remove();else last=r.history[99].id}catch(e){}mb.disabled=false});hist.append(mb)}}
+  if(!wallet.prices.length)pl.append(E('p',{class:'mut',text:w('pnone')}));
+  else{pl.append(E('p',{class:'mut',text:w('pwhy')}));const t=E('table',{class:'h'});for(const p of wallet.prices){const c=E('td',{class:'n'});c.append(G.priceTag(p.id));t.append(E('tr',{},E('td',{text:G.tr(p.name)}),c))}pl.append(t)}}
+
+function data(b){
+  const ul=E('ul',{});for(const x of w('dlist'))ul.append(E('li',{text:x}));b.append(E('p',{class:'mut',text:w('dwhat')}),ul);
+  const dl=E('button',{type:'button',class:'go',text:'⬇ '+w('dl')}),m1=E('p',{class:'m'});
+  dl.addEventListener('click',async()=>{dl.disabled=true;try{const d=await G.api('my_data');delete d.csrf;const a=E('a',{href:URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),download:'googuly-my-data.json'});document.body.append(a);a.click();a.remove();m1.className='m g';m1.textContent=w('dldone')}catch(e){m1.className='m e';m1.textContent=w('err')}dl.disabled=false});
+  b.append(dl,m1);
+  const word=E('input',{autocomplete:'off',spellcheck:'false'}),pw=E('input',{type:'password',autocomplete:'current-password'}),m2=E('p',{class:'m'}),go=E('button',{type:'submit',class:'go red',text:w('delgo')});
+  const f=E('form',{class:'f'},E('p',{text:w('delwarn')}),field(w('deltype'),word));if(me.has_password)f.append(field(w('yourpw'),pw));f.append(go,m2);
+  f.addEventListener('submit',async e=>{e.preventDefault();if(word.value.trim()!==w('delword')&&word.value.trim().toUpperCase()!=='DELETE'){m2.className='m e';m2.textContent=w('delno');return}
+    if(await act(go,m2,'account_delete',{confirm:'DELETE',password:pw.value},'saved')){try{sessionStorage.clear()}catch(x){}location.href='index.html'}});
+  b.append(E('h2',{text:w('del')}),E('div',{class:'danger'},f))}
+
+const VOICES=[['Kore','female'],['Aoede','female'],['Leda','female'],['Zephyr','female'],['Puck','male'],['Charon','male'],['Fenrir','male'],['Orus','male']];
+function assistant(b){
+  const a=(G.prefs&&G.prefs.assistant)||{};
+  const sel=E('select',{});for(const[v,g]of VOICES){const o=E('option',{value:v,text:v+' — '+w(g)});if((a.voice||'Kore')===v)o.selected=true;sel.append(o)}
+  const ls=E('button',{type:'button',class:'sec',text:'🔊 '+w('listen')});
+  ls.addEventListener('click',async()=>{try{localStorage.setItem('gas-voice',sel.value)}catch(e){}ls.disabled=true;try{await SnarkVoice.speak(w('sample'))}catch(e){}ls.disabled=false});
+  const rad=E('div',{class:'rad'});for(const v of['page','on','off']){const r=E('input',{type:'radio',name:'typed',value:v});r.checked=(a.typed||'page')===v;rad.append(E('label',{},r,E('span',{text:w('t_'+v)})))}
+  const go=E('button',{type:'submit',class:'go',text:w('save')}),msg=E('p',{class:'m'});
+  const f=E('form',{class:'f'},field(w('voice'),sel),E('div',{},ls),E('label',{},E('span',{text:w('typed')}),rad),E('p',{class:'mut',style:'font-size:14px',text:w('anote')}),go,msg);
+  f.addEventListener('submit',async e=>{e.preventDefault();const typed=f.querySelector('input[name=typed]:checked').value;
+    const r=await act(go,msg,'prefs_save',{assistant:{voice:sel.value,typed}},'saved');
+    if(r){G.prefs=r.prefs;try{localStorage.setItem('gas-voice',sel.value);typed==='page'?localStorage.removeItem('gas-typed'):localStorage.setItem('gas-typed',typed)}catch(x){}}});
+  b.append(f)}
+
+G.start({need:'user',tabs:true,onLang:()=>{if(me)paint()}}).then(async m=>{me=m;
+  SnarkVoice.init({lang:()=>G.lang(),api:G.api,remoteButton:false});
+  try{G.prefs=(await G.api('prefs_get')).prefs||{}}catch(e){G.prefs={}}
+  paint()});
+}
+</script>
+</body>
+</html>
