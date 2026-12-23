@@ -9,13 +9,14 @@
   const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
   const T = {
     ka: { ph: 'ჰკითხე ასისტენტს ან უთხარი, რა გახსნას…', hold: 'დააჭირე და ილაპარაკე (ან Space)', send: 'გაგზავნა', key: 'გასაღები',
-      keyph: 'Gemini API გასაღები — ინახება მხოლოდ ამ ბრაუზერში', keysave: 'შენახვა', keydel: 'წაშლა', keyok: 'გასაღები შენახულია ამ ბრაუზერში.',
-      nokey: 'ასისტენტს Gemini-ს გასაღები სჭირდება — დააჭირე 🔑-ს.', nomic: 'მიკროფონი ვერ ჩაირთო: ', think: 'ვფიქრობ…', heard: 'თქვენ: ', err: 'შეცდომა: ', short: 'ძალიან მოკლე იყო — დაიჭირე და ილაპარაკე.' },
+      keyph: 'საკუთარი Gemini გასაღები (არასავალდებულო) — ინახება მხოლოდ ამ ბრაუზერში', keysave: 'შენახვა', keydel: 'წაშლა', keyok: 'გასაღები შენახულია ამ ბრაუზერში.',
+      nokey: 'ასისტენტს Gemini-ს გასაღები სჭირდება — დააჭირე 🔑-ს.', nomic: 'მიკროფონი ვერ ჩაირთო: ', think: 'ვფიქრობ…', heard: 'თქვენ: ', err: 'შეცდომა: ', short: 'ძალიან მოკლე იყო — დაიჭირე და ილაპარაკე.', limit: 'დღევანდელი ლიმიტი ამოიწურა — ხვალ ისევ იმუშავებს.', login: 'ასისტენტისთვის შედით საიტზე.' },
     en: { ph: 'Ask the assistant or tell it what to open…', hold: 'Hold and speak (or Space)', send: 'Send', key: 'Key',
-      keyph: 'Gemini API key — kept only in this browser', keysave: 'Save', keydel: 'Delete', keyok: 'The key is saved in this browser.',
-      nokey: 'The assistant needs a Gemini key — press 🔑.', nomic: 'The microphone did not start: ', think: 'Thinking…', heard: 'You: ', err: 'Error: ', short: 'Too short — hold and speak.' }
+      keyph: 'Your own Gemini key (optional) — kept only in this browser', keysave: 'Save', keydel: 'Delete', keyok: 'The key is saved in this browser.',
+      nokey: 'The assistant needs a Gemini key — press 🔑.', nomic: 'The microphone did not start: ', think: 'Thinking…', heard: 'You: ', err: 'Error: ', short: 'Too short — hold and speak.', limit: 'Today\'s limit is used up — it works again tomorrow.', login: 'Sign in to use the assistant.' }
   };
   let o = null; const chat = [];
+  const ready = () => !!ls(KEYN, '') || !!(o && o.api);   /* own key, or the site's (signed in) */
   const t = k => (T[o.lang()] || T.en)[k];
   const $ = id => document.getElementById(id);
   const css = `
@@ -35,8 +36,14 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
 
   /* ---- Gemini ---- */
   async function gemini(contents, extra, model) {
-    const key = ls(KEYN, ''); if (!key) throw Error(t('nokey'));
+    const key = ls(KEYN, '');
     model = model || ls(MODN, 'gemini-flash-latest');
+    if (!key) {                                   /* no own key: through the site (its key stays on the server) */
+      if (!o.api) throw Error(t('nokey'));
+      const d = await o.api('ai', { model, payload: Object.assign({ contents }, extra || {}) });
+      const c = d.candidates && d.candidates[0];
+      return { c, txt: c && c.content && c.content.parts ? c.content.parts.map(x => x.text || '').join('').trim() : '' };
+    }
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 45000);
     let r, d;
     try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
@@ -94,7 +101,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
     const u = new Uint8Array(pcmWav(new Uint8Array(pcm.buffer), R)); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return { b64: btoa(s), sec: m / R }; }
   async function recStart() {
     if (V.rec) return; hush();
-    if (!ls(KEYN, '')) { show('e', t('nokey')); keyBox(true); return; }
+    if (!ready()) { show('e', t('nokey')); keyBox(true); return; }
     try { await vOpen(); } catch (e) { show('e', t('nomic') + (e.name === 'NotAllowedError' ? '✕' : e.message)); return; }
     V.buf = []; V.rec = true; V.t0 = performance.now(); state('rec');
   }
@@ -106,7 +113,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
 
   /* ---- one question: typed text or recorded voice ---- */
   async function ask(text, wav) {
-    if (!ls(KEYN, '')) { show('e', t('nokey')); keyBox(true); return; }
+    if (!ready()) { show('e', t('nokey')); keyBox(true); return; }
     state('think'); show('h', text ? t('heard') + text : '🎤 ' + wav.sec.toFixed(1) + ' s', t('think'));
     const part = text ? { text } : { inlineData: { mimeType: 'audio/wav', data: wav.b64 } };
     try {
@@ -119,7 +126,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
       state(null);
       const go = () => { if (a.action && o.act) try { o.act(a.action); } catch (e) {} };
       if (a.reply) await speak(a.reply, go); else go();
-    } catch (e) { state(null); show('e', t('err') + e.message); }
+    } catch (e) { state(null); show('e', e.status === 429 ? t('limit') : e.status === 401 ? t('login') : t('err') + e.message); }
   }
 
   /* ---- the bar ---- */
@@ -155,7 +162,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
   window.GGAssistant = {
     init(opts) { o = opts; if (!$('gasMic')) build(opts.where || document.querySelector('main') || document.body); },
     repaint: paint,
-    hasKey: () => !!ls(KEYN, ''),
+    hasKey: () => ready(),
     speak, hush,
     speaking: () => !!V.src
   };
