@@ -14,13 +14,13 @@
 - My files: open a drawing in its editor; delete.
 - Voice assistant in the workspace (Gemini; key only in the browser); speaker buttons.
 
-## In progress
-- Google sign-in: works on the live site for the test user (Google Cloud project "Googuly 3D", Web client). To open it to everyone: privacy page (plesk-3D/privacy.html) → Branding (home page, privacy link, authorised domain) → Audience → Publish app. Then delete the unused client secret.
+## Google sign-in — live for everyone (2026-12-23)
+- Google Cloud project "Googuly 3D", Web client; published (In production); privacy page googuly.online/3D/privacy.html.
+- Tested on the live site with two different Google accounts.
 
 ## Next, in this order
-1. Publish the Google sign-in for everyone.
-2. Check the "tested locally" items on the live address.
-3. Cron for personal-cabinet/api/cleanup.php (once a day).
+1. Check the "tested locally" items on the live address.
+2. Cron for personal-cabinet/api/cleanup.php (once a day).
 
 ## Later (not part of sign-in)
 - 3D search and Gallery content; card pictures; admin catalog (gg_tools, GPT).
