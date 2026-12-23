@@ -26,6 +26,7 @@ return [
   'drawing_dir' => '/home/USERNAME/snark-private-drawings',
   'max_drawing_bytes' => 2097152,
   // password-reset letters: sender address, and the only hosts allowed in links (never the raw Host header)
+  // optional, only for tests: 'google_tokeninfo' => 'https://oauth2.googleapis.com/tokeninfo',
   'mail_from' => 'noreply@googuly.online',
   'site_hosts' => ['googuly.online', 'www.googuly.online'],  // 2 MiB for initial SNARK JSON projects; big scans use external storage
 ];

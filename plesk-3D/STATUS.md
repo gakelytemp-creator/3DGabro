@@ -1,6 +1,8 @@
 # Sign-in and workspace — status (one list, kept current)
 
-## Done and tested on the hosting (googuly.online/3D/cabinet-test/)
+## Live since 2026-12-23: googuly.online/3D/ (sign-in confirmed there)
+
+## Done and tested on the hosting (googuly.online/3D/cabinet-test/, then live)
 - Register with name, sign in, sign out, wrong password message.
 - Remember me (30 days).
 - Forgot password: the letter arrives (Inbox), the link sets a new password, then the workspace opens.
@@ -12,11 +14,13 @@
 - My files: open a drawing in its editor; delete.
 - Voice assistant in the workspace (Gemini; key only in the browser); speaker buttons.
 
+## In progress
+- Google sign-in: code done and tested locally (Google mocked); a Google address that Google confirmed opens the e-mail account with the same address. Needs: a Client ID from Google Cloud → `google_client_id` in both config.php files.
+
 ## Next, in this order
-1. Move to the live address googuly.online/3D/ (old index.html kept as index.old.html).
-2. Check the items above on the live address.
+1. Google sign-in on the live site (Client ID).
+2. Check the "tested locally" items on the live address.
 3. Cron for personal-cabinet/api/cleanup.php (once a day).
 
 ## Later (not part of sign-in)
-- Google sign-in (the button now says "coming").
 - 3D search and Gallery content; card pictures; admin catalog (gg_tools, GPT).

@@ -317,11 +317,11 @@ document.addEventListener('click',e=>{if(!e.target.closest('.lother'))menu(false
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('#switch').addEventListener('click',()=>{reg=!reg;$('#namef').hidden=!reg;msg.textContent='';paint()});
 $('#eye').addEventListener('click',e=>{const p=$('#pw'),show=p.type==='password';p.type=show?'text':'password';e.currentTarget.classList.toggle('on',show)});
-$('#google').addEventListener('click',()=>msg.textContent=T[lang].gsoon);
+$('#google').addEventListener('click',()=>{if(!GCID)msg.textContent=T[lang].gsoon});   /* with a client id, Google's own (invisible) button lies over it and takes the click */
 // Quick start is a native HTML link to /3D/demo/demo.html (works without JavaScript).
 const API='personal-cabinet/api/api.php';
-const M={ka:{vok:'ელ. ფოსტა დადასტურებულია.',taken2:'ეს ელ. ფოსტა უკვე სხვა ანგარიშს ეკუთვნის.',fmail:'ჯერ ჩაწერეთ ელ. ფოსტა, მერე დააჭირეთ „პაროლის აღდგენას“.',fsent:'თუ ეს ელ. ფოსტა რეგისტრირებულია, წერილი გამოგზავნილია — გახსენით ბმული (1 საათი). შეამოწმეთ სპამიც.',newpw:'ახალი პაროლი',setpw:'პაროლის შეცვლა',expired:'ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია — მოითხოვეთ ახალი.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
- en:{vok:'E-mail confirmed.',taken2:'This e-mail belongs to another account.',fmail:'Type your e-mail first, then press “Forgot password?”.',fsent:'If this e-mail is registered, a letter has been sent — open the link (1 hour). Check spam too.',newpw:'New password',setpw:'Change password',expired:'The link has expired or was already used — ask for a new one.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
+const M={ka:{gfail:'Google-ით შესვლა ვერ დადასტურდა — სცადეთ თავიდან.',vok:'ელ. ფოსტა დადასტურებულია.',taken2:'ეს ელ. ფოსტა უკვე სხვა ანგარიშს ეკუთვნის.',fmail:'ჯერ ჩაწერეთ ელ. ფოსტა, მერე დააჭირეთ „პაროლის აღდგენას“.',fsent:'თუ ეს ელ. ფოსტა რეგისტრირებულია, წერილი გამოგზავნილია — გახსენით ბმული (1 საათი). შეამოწმეთ სპამიც.',newpw:'ახალი პაროლი',setpw:'პაროლის შეცვლა',expired:'ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია — მოითხოვეთ ახალი.',need:'შეავსეთ ელ. ფოსტა და პაროლი.',short:'პაროლი მინიმუმ 12 სიმბოლო უნდა იყოს.',taken:'ეს ელ. ფოსტა უკვე რეგისტრირებულია — შედით.',wrong:'ელ. ფოსტა ან პაროლი არასწორია.',many:'ძალიან ბევრი ცდა — სცადეთ მოგვიანებით.',bad:'ელ. ფოსტა არასწორია.',err:'სერვერი ახლა ვერ პასუხობს.',as:'შესული ხართ:',out:'გასვლა',ws:'სამუშაო ოთახი →'},
+ en:{gfail:'Google sign-in could not be confirmed — try again.',vok:'E-mail confirmed.',taken2:'This e-mail belongs to another account.',fmail:'Type your e-mail first, then press “Forgot password?”.',fsent:'If this e-mail is registered, a letter has been sent — open the link (1 hour). Check spam too.',newpw:'New password',setpw:'Change password',expired:'The link has expired or was already used — ask for a new one.',need:'Fill in e-mail and password.',short:'Password must be at least 12 characters.',taken:'This e-mail is already registered — sign in.',wrong:'Wrong e-mail or password.',many:'Too many attempts — try again later.',bad:'Invalid e-mail.',err:'The server is not answering right now.',as:'Signed in as:',out:'Sign out',ws:'Workspace →'}};
 const m=k=>(M[lang]||M.en)[k];
 let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
@@ -331,7 +331,22 @@ function showSigned(me){window.lastMe=me;const on=!!(me&&me.user);$('#form').hid
 const embed=/[?&]embed=login/.test(location.search);
 // ?next=page.html — a page of this site sent a guest here; after sign-in go back there (same folder only)
 const next=(()=>{const v=new URLSearchParams(location.search).get('next')||'';return /^[\w.-]+\.html([?#][^:]*)?$/.test(v)?v:''})();
-async function refreshMe(){try{const me=await api('me');showSigned(me);return me}catch(e){showSigned(null);return null}}
+// after any sign-in (password or Google): the editor's window is told; on the page itself, the workspace (or the page that sent here)
+async function afterLogin(){const me=await refreshMe();
+  if(embed&&parent!==window){parent.postMessage({snark:'login-ok'},location.origin);return true}
+  if(me&&me.user){location.href=next||'workspace.html';return true}return false}
+// ---- Google sign-in: Google's button is laid invisibly over ours, so the panel keeps its look ----
+let GCID='';
+function googleSetup(id){if(!id||GCID)return;GCID=id;
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{
+    google.accounts.id.initialize({client_id:id,ux_mode:'popup',callback:async r=>{msg.textContent='';
+      try{if(!csrf)await api('me');await api('login_google',{id_token:r.credential,remember:document.querySelector('.check input').checked});await afterLogin()}
+      catch(err){msg.textContent=err.status===429?m('many'):err.status===401?m('gfail'):m('err')}}});
+    const b=$('#google');b.style.position='relative';const over=document.createElement('div');over.id='gover';
+    over.style.cssText='position:absolute;inset:0;opacity:.011;overflow:hidden;display:flex;align-items:center;justify-content:center';b.append(over);
+    google.accounts.id.renderButton(over,{type:'standard',size:'large',width:Math.min(400,Math.round(b.getBoundingClientRect().width)||300),text:'signin_with'});
+  }catch(e){}};document.head.append(s)}
+async function refreshMe(){try{const me=await api('me');googleSetup(me.google_client_id);showSigned(me);return me}catch(e){showSigned(null);return null}}
 $('#forgot').addEventListener('click',async()=>{const email=$('#email').value.trim();msg.textContent='';
   if(!email){msg.textContent=m('fmail');$('#email').focus();return}
   try{if(!csrf)await api('me');await api('reset_request',{email,lang});msg.textContent=m('fsent')}
@@ -355,9 +370,7 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();msg.textConten
     if(!csrf)await api('me');
     await api(reg?'register':'login_password',{email,password:pw,remember,lang});
     if(reg&&name)try{await api('profile_save',{name})}catch(e){}
-    $('#pw').value='';const me=await refreshMe();
-    if(embed&&parent!==window)parent.postMessage({snark:'login-ok'},location.origin);
-    else if(me&&me.user){location.href=next||'workspace.html';return}
+    $('#pw').value='';if(await afterLogin())return;
   }catch(err){msg.textContent=err.status===409?m('taken'):err.status===401?m('wrong'):err.status===429?m('many'):/email/.test(err.message)?m('bad'):/12/.test(err.message)?m('short'):m('err')}
   finally{btn.disabled=false}});
 // ?verify=<token> from the e-mail: confirm and go on (signed in → workspace)
