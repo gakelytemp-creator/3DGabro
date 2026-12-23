@@ -1,8 +1,17 @@
-/* Googuly 3D — the voice assistant of the workspace (the same one as in the 3D editor: Gemini hears, answers and speaks).
-   The key is never in a file: it is kept only in this browser (localStorage 'snark00.geminiKey', the same one the 3D editor uses,
-   so a key given there works here too). Hold the microphone button (or Space when not typing) and speak, or type a question.
-   Use: GGAssistant.init({lang:()=>lang, context:()=>text about the page, act:(action)=>{...}})
-   The assistant answers JSON: {"heard","reply","action":{"do":"open|panel|file","id":...}} — the page decides what each action does. */
+/* SNARK voice — ONE voice assistant for every page and editor of Googuly 3D.
+   Here, once: recording (hold the microphone button, or Space when not typing), Gemini (through the site — its key stays on the
+   server — or the person's own key, kept only in this browser), the spoken answer (Gemini's voice, Georgian too), the conversation,
+   the BASE prompt (who it is, language, answer format), and the bar (day and night style, follows the site's day/night).
+   Each page or editor gives only its own part:
+     SnarkVoice.init({
+       lang:   ()=>'ka',                      // the site language
+       api:    (action, body)=>Promise,       // the page's call to personal-cabinet/api (with CSRF); without it only an own key works
+       prompt: ()=>'what this page is, its commands, the JSON fields it wants', // the page's prompt, added to the base one
+       context:()=>'what is on the screen now',                                 // sent with every question
+       act:    (answer)=>{...},               // the whole JSON answer: the page does what its own fields say
+       where:  element                        // where the bar goes (omit when the page has its own bar, e.g. a terminal)
+     })
+   The answer is always ONE JSON object {"heard","reply", ...the page's own fields}. */
 (function () {
   const KEYN = 'snark00.geminiKey', MODN = 'snark00.relisModel', TTSN = 'snark00.voiceTts';
   const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
@@ -20,7 +29,7 @@
   const t = k => (T[o.lang()] || T.en)[k];
   const $ = id => document.getElementById(id);
   const css = `
-.gas{position:sticky;bottom:0;z-index:40;margin:24px -24px -24px;padding:12px 24px;background:linear-gradient(#f7f9fb,#e9eef3);border-top:1px solid #c9d0da;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.gas{position:sticky;bottom:0;z-index:40;margin:24px auto 0;max-width:1240px;padding:12px 16px;border:1px solid #c9d0da;border-bottom:0;background:linear-gradient(#f7f9fb,#e9eef3);border-top:1px solid #c9d0da;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
 .gas .row{display:flex;gap:10px;align-items:center;max-width:1240px;margin:0 auto}
 .gas .mic{flex:none;width:52px;height:52px;border-radius:50%!important;border:0;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(11,99,209,.35);touch-action:none}
 .gas .mic svg{width:22px;height:26px}.gas .mic.rec{background:linear-gradient(#ff6b5b,#d0281b);animation:gasp 1s infinite}.gas .mic.think{background:#8a98ab}.gas .mic.speak{background:linear-gradient(#ffb347,#f28c1b)}
@@ -54,14 +63,15 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
     const c = d.candidates && d.candidates[0];
     return { c, txt: c && c.content && c.content.parts ? c.content.parts.map(x => x.text || '').join('').trim() : '' };
   }
-  const SYS = () => 'You are the voice assistant of the Googuly 3D workspace (SNARK, a web CAD for engineers). ' +
-    'Answer in the language of the user (the site language now is "' + o.lang() + '"), briefly, plainly, without markdown, like a friendly guide. ' +
-    'You help people find their way: explain what each tool is for, and open things for them. ' +
-    'Reply with ONE JSON object only: {"heard": what you heard (for voice), "reply": your answer, "action": null or {"do":"open","id":"<tool or skin id>"} or {"do":"panel","id":"tools|files|search|gallery"} or {"do":"file","id":<drawing id>}}. ' +
-    'Use an action only when the person asks to open or show something; if unclear, ask one short question and give no action. ' +
-    'Today is ' + new Date().toLocaleString() + '.\n\nThe page now:\n' + (o.context ? o.context() : '');
-  function readJ(txt) { try { const m = /\{[\s\S]*\}/.exec(txt); const a = JSON.parse(m ? m[0] : txt); return { heard: String(a.heard || ''), reply: String(a.reply || ''), action: a.action && typeof a.action === 'object' ? a.action : null }; }
-    catch (e) { return { heard: '', reply: txt, action: null }; } }
+  /* the BASE prompt — the same everywhere; the page adds its own part and its state */
+  const BASE = () => 'You are the voice assistant of Googuly 3D (SNARK), a web CAD for engineers and workshops. ' +
+    'Answer in the language the person uses (the site language now is "' + o.lang() + '"), briefly, plainly, without markdown, like a friendly expert. ' +
+    'If a request is unclear, ask ONE short question and do nothing. Never invent commands, files or tools that the page did not give you. ' +
+    'Reply with ONE JSON object only, no other text: {"heard": what you heard (for voice, in the letters of its language), "reply": your answer to say aloud, ' +
+    'plus the fields the page describes below}. Today is ' + new Date().toLocaleString() + '.';
+  const SYS = () => BASE() + '\n\n' + (o.prompt ? o.prompt() : '') + '\n\nThe page now:\n' + (o.context ? o.context() : '');
+  function readJ(txt) { try { const m = /\{[\s\S]*\}/.exec(txt); const a = JSON.parse(m ? m[0] : txt); a.heard = String(a.heard || ''); a.reply = String(a.reply || ''); return a; }
+    catch (e) { return { heard: '', reply: txt }; } }
 
   /* ---- the answer spoken by Gemini TTS (knows Georgian and many languages) ---- */
   const V = { ctx: null, src: null, stream: null, node: null, buf: [], rec: false, t0: 0, rate: 48000, tok: 0 };
@@ -121,10 +131,11 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
         { system_instruction: { parts: [{ text: SYS() }] }, generationConfig: { temperature: 0.4 } });
       if (!txt) throw Error('empty' + (c && c.finishReason ? ' (' + c.finishReason + ')' : ''));
       const a = readJ(txt);
-      chat.push({ role: 'user', parts: [{ text: text || a.heard || '(voice)' }] }, { role: 'model', parts: [{ text: JSON.stringify({ reply: a.reply, action: a.action }) }] });
+      const keep = Object.assign({}, a); delete keep.heard;
+      chat.push({ role: 'user', parts: [{ text: text || a.heard || '(voice)' }] }, { role: 'model', parts: [{ text: JSON.stringify(keep) }] });
       show('h', t('heard') + (text || a.heard || '?'), a.reply);
       state(null);
-      const go = () => { if (a.action && o.act) try { o.act(a.action); } catch (e) {} };
+      const go = () => { if (o.act) try { o.act(a); } catch (e) {} };
       if (a.reply) await speak(a.reply, go); else go();
     } catch (e) { state(null); show('e', e.status === 429 ? t('limit') : e.status === 401 ? t('login') : t('err') + e.message); }
   }
@@ -159,8 +170,9 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
     addEventListener('blur', () => { if (V.rec) { V.rec = false; state(null); } });
     paint();
   }
-  window.GGAssistant = {
-    init(opts) { o = opts; if (!$('gasMic')) build(opts.where || document.querySelector('main') || document.body); },
+  window.SnarkVoice = {
+    init(opts) { o = opts; if (opts.where && !$('gasMic')) build(opts.where); },
+    ask: (text) => ask(text), hold: recStart, release: recStop,   /* for pages with their own bar (a terminal) */
     repaint: paint,
     hasKey: () => ready(),
     speak, hush,

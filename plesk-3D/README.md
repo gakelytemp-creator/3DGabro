@@ -34,6 +34,6 @@ The landing page honours `?next=` only for a page file in the same folder (`name
 - A password change signs out every other device (sessions carry a password version; remember-me tokens are deleted) and a notice is mailed.
 - Links in letters use only the hosts in `site_hosts` (config), never the request's Host header. All tokens are stored only as sha256.
 
-## `assistant.js` — the voice assistant of the workspace
+## `snark-voice.js` — ONE voice assistant for every page and editor
 
-The same assistant as in the 3D editor: Gemini hears (hold the microphone button, or Space when not typing), answers in the user's language and speaks with Gemini's voice (it knows Georgian). It knows the page — every tool and skin with its guide text, the open panel, the user's saved files — and can open a tool, switch the panel or open a file. The Gemini key is never in a file: it is kept only in the browser (`snark00.geminiKey`, shared with the 3D editor on the same site; `KEY <key>` works as in the editor). With a key, the speaker buttons also speak with Gemini's voice; without one they use the browser's voice.
+Recording (hold the microphone or Space), Gemini (through the site: key only in config.php; or the person's own key), the spoken answer, the conversation, the BASE prompt and the bar (day/night, as wide as the page content) are written once here. A page or editor gives only its own part: `prompt()` (what it is, its commands, its extra JSON fields), `context()` (the screen now) and `act(answer)` (does what its fields say). Pages with their own bar (the 3D editor's terminal) skip `where` and call `SnarkVoice.ask(text)`, `hold()` / `release()`. Now used by the workspace; next: Snark_relis_77, then the 2D editor.
