@@ -22,7 +22,6 @@ body{font:16px/1.5 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;color:var(--
 </style>
 <script src="account.js"></script>
 <script src="snark-voice.js"></script>
-<script src="snark-remote.js"></script>
 </head>
 <body class="wait">
 <style>
@@ -345,7 +344,7 @@ function renderWs(){renderTabs();
 async function loadWs(){try{const j=await (await fetch(CATALOG,{cache:'no-store'})).json();tools=(j.tools||[]).filter(t=>t&&t.published!==false)}catch(e){wsErr=true}
   try{prefs=(await api('prefs_get')).prefs||{}}catch(e){prefs={}}prefs.skins=prefs.skins||{};renderWs();
   loadFiles();
-  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true});SnarkRemote.mount({api,lang:()=>lang})}
+  SnarkVoice.init({lang:()=>lang,api,where:$('#content'),prompt:wsPrompt,context:wsContext,exec:wsExec,speakTyped:true})}
 // the workspace's own part of the assistant's prompt
 function wsPrompt(){return 'You are now in the WORKSPACE (the room after sign-in): here the person chooses a tool — an editor and its skin — or opens a saved drawing, '+
   'and the menu on top has the panels Tools, My files, 3D search (being prepared), Gallery (being prepared). Help them find their way: explain what each tool is for, '+

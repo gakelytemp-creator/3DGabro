@@ -399,7 +399,7 @@ case 'remote_join': case 'remote_put': case 'remote_get': case 'remote_close': {
       rec_set($r['id'], $d); return ['ok' => true, 'offer' => $d['offer']];
     }
     if ($a === 'remote_put') {
-      if ($side === 'pc' && is_string($in['offer'] ?? null) && strlen($in['offer']) < 20000) $d['offer'] = $in['offer'];
+      if ($side === 'pc' && is_string($in['offer'] ?? null) && strlen($in['offer']) < 20000) { $d['offer'] = $in['offer']; $d['answer'] = null; }   // a new page of the computer: the phone answers again
       if ($side === 'phone' && is_string($in['answer'] ?? null) && strlen($in['answer']) < 20000) $d['answer'] = $in['answer'];
       $to = $side === 'pc' ? 'phone' : 'pc';
       foreach ((is_array($in['msgs'] ?? null) ? $in['msgs'] : []) as $m) {
