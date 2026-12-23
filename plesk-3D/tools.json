@@ -54,8 +54,8 @@
    "entry": "Snark_relis_78.html",
    "image": "skin-3d-lightwave.png",
    "name": {
-    "ka": "LightWave",
-    "en": "LightWave"
+    "ka": "3D რედაქტორი — LightWave სტილი",
+    "en": "3D editor — LightWave style"
    },
    "description": {
     "ka": "ოთხი ხედი, ტერმინალი და ხმოვანი ასისტენტი.",
@@ -74,8 +74,8 @@
    "entry": "",
    "soon": true,
    "name": {
-    "ka": "Rhino",
-    "en": "Rhino"
+    "ka": "3D რედაქტორი — Rhino სტილი",
+    "en": "3D editor — Rhino style"
    },
    "description": {
     "ka": "მომავალი სკინი.",
@@ -94,8 +94,8 @@
    "entry": "",
    "soon": true,
    "name": {
-    "ka": "FreeCAD",
-    "en": "FreeCAD"
+    "ka": "3D რედაქტორი — FreeCAD სტილი",
+    "en": "3D editor — FreeCAD style"
    },
    "description": {
     "ka": "მომავალი სკინი.",
@@ -114,8 +114,8 @@
    "entry": "Snark-2D/Snark2D_44.html",
    "image": "skin-2d-lightwave.png",
    "name": {
-    "ka": "SNARK 2D",
-    "en": "SNARK 2D"
+    "ka": "2D რედაქტორი — LightWave სტილი",
+    "en": "2D editor — LightWave style"
    },
    "description": {
     "ka": "ფენები, ინსტრუმენტები, ჩონჩხი.",
