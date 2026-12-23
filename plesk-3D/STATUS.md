@@ -1,8 +1,7 @@
 # Sign-in and workspace — status (one list, kept current)
 
 ## ⏳ Waiting to be uploaded (collected; one zip when Gakely says)
-Last upload: flags-3D.zip (2026-12-23: flags, Russian, slogans). Changed since then:
-- `site.js` — the flag button also in the signed-in bar, between day/night and the phone.
+Last upload: flag-bar.zip (2026-12-23). The whole work map: ROADMAP.md. Changed since then:
 - Other languages postponed (FRAME.md §8): we work in ka/en and translate everything at once later.
 
 Earlier (now uploaded with frame-3D.zip):
