@@ -72,8 +72,9 @@ body.night .gga-bar{background:#2a2118;border-color:#5a3d1c;color:#f2c48f}`;
       if (await act(b2, m2, 'password_change', { old: oldp.value, new: newp.value }, 'pwdone')) { oldp.value = newp.value = ''; }
     } }, oldp, newp, b2, m2));
     // e-mail change
-    const nm = E('input', { type: 'email', autocomplete: 'email', placeholder: t('newmail') });
-    const pw = E('input', { type: 'password', autocomplete: 'current-password', placeholder: t('yourpw') });
+    const nm = E('input', { type: 'text', inputmode: 'email', name: 'gga-new-address', autocomplete: 'off', spellcheck: 'false', placeholder: t('newmail') });
+    const pw = E('input', { type: 'password', name: 'gga-confirm', autocomplete: 'new-password', placeholder: t('yourpw'), readonly: '' });
+    pw.addEventListener('focus', () => pw.removeAttribute('readonly'), { once: true });   /* the browser does not fill it by itself */
     const m3 = E('p', { class: 'm' }), b3 = E('button', { type: 'submit', class: 'go', text: t('send') });
     box.append(E('h4', { text: t('em') }), E('form', { style: 'display:flex;flex-direction:column;gap:10px', onsubmit: async e => {
       e.preventDefault(); if (await act(b3, m3, 'email_change', { email: nm.value.trim(), password: pw.value }, 'emdone')) { pw.value = ''; }
