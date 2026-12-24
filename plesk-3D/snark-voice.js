@@ -398,7 +398,7 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
       const pc = L.pc = new RTCPeerConnection(ICE); L.useDC(pc.createDataChannel('snark'));
       await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
       await o.api('remote_put', { channel: r.channel, side: 'pc', offer: JSON.stringify(pc.localDescription) });
-      await qrLib(); const q = qrcode(0, 'M'); q.addData(r.url); q.make(); qr.innerHTML = q.createImgTag(6, 0);
+      await qrLib(); const q = qrcode(0, 'M'); q.addData(String(r.url).replace('remote.html#', 'remote.html?v=' + Date.now().toString(36) + '#'));   /* a new address each time: the phone never opens an old, kept copy */ q.make(); qr.innerHTML = q.createImgTag(6, 0);
       const t0 = Date.now();
       L.onState = async s => {
         if (s.answer && !L.answered) { L.answered = true; try { await pc.setRemoteDescription(JSON.parse(s.answer)); } catch (e) {} }
