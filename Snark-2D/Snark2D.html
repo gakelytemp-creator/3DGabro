@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 66</title>
+<title>Snark2D 67</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -943,7 +943,8 @@ function buildUI(){const H=HH();
   let x=COLW+2;const tl=[];TABS.forEach(([n,w])=>{tl.push([n,x,w]);x+=w});
   for(const [n,x0,w] of [...tl].reverse())if(n!==tabOn)el(x0,2,w+14,24,drawTab,{label:n,on:false,act:'tab'});
   {const t=tl.find(q=>q[0]===tabOn);el(t[1],2,t[2]+14,24,drawTab,{label:t[0],on:true,act:'tab'})}
-  if(window.SNARKCabinet&&location.protocol.startsWith('http'))el(SW-168-58,3,26,20,drawBell,{act:'cmd',cmd:'NOTIFICATIONS',label2:'Notifications',n:BELLN});   /* the bell: by the layers, a gap between */
+  if(window.SNARKCabinet&&location.protocol.startsWith('http')){const bx=SW-168-36-104-30;el(bx,3,24,20,drawBell,{act:'cmd',cmd:'NOTIFICATIONS',label2:'Notifications',n:BELLN});
+    el(bx+28,3,104,20,drawBtn,{label:'🏠 Workspace',bg:C.beige,act:'cmd',cmd:'WORKSPACE',lx:6,label2:'Workspace'})}   /* the bell and the room, a gap before the layers */
   {let lx=SW-168;for(let k=1;k<=10;k++){el(lx,3,16,20,drawLayer,{act:'layer',label:'Layer '+k,k});lx+=16+(k===5?4:0)}}   /* layers, top right, as in Relis */
   /* bottom bar: Grid · count · Quantize ◀ value ▶ ☑ · Cut Copy Paste Redo Undo */
   /* bottom bar, as in Relis: Grid cell · count · in the middle Grid and Quantize side by side (label · ◀ value ▶ · ☑) · Cut … Undo */
@@ -986,7 +987,11 @@ function layerClick(k,upper,shift){const A=upper?LAY.fg:LAY.bg,B=upper?LAY.bg:LA
   else{if(!upper&&LAY.fg.size===1&&LAY.fg.has(k))return;const was=new Set(A);A.clear();A.add(k);B.delete(k);if(!upper&&!LAY.fg.size)for(const x of was)LAY.fg.add(x)}
   if(!LAY.fg.size)LAY.fg.add(k);for(const n of [...SEL]){const o=byName(n);if(!o||laySt(o.kind==='DIM'?byName(o.a):o)!=='fg')SEL.delete(n)}draw()}
 let BELLN=0;
-function drawBell(g,w,h,o){g.fillStyle='#a2a2a2';g.fillRect(0,0,w,h);bevel(g,w,h,false);g.save();g.translate(w/2,h/2+1);g.fillStyle=o.n?'#ffd43b':'#2a2a2a';g.beginPath();g.moveTo(-6,4);g.quadraticCurveTo(-6,-7,0,-7);g.quadraticCurveTo(6,-7,6,4);g.closePath();g.fill();g.fillRect(-7,3,14,2);g.beginPath();g.arc(0,6.5,1.8,0,TAU);g.fill();g.restore();
+function ding(){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();const t0=ACX.currentTime;[[880,0],[660,0.18]].forEach(([hz,d])=>{const o=ACX.createOscillator(),gn=ACX.createGain();o.type='sine';o.frequency.value=hz;
+  gn.gain.setValueAtTime(0.0001,t0+d);gn.gain.exponentialRampToValueAtTime(0.2,t0+d+0.01);gn.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.6);o.connect(gn);gn.connect(ACX.destination);o.start(t0+d);o.stop(t0+d+0.65)})}catch(e){}}   /* din-don: a new message */
+function drawBell(g,w,h,o){const col=o.n?'#e01414':'#5f5f5f';g.save();g.translate(w/2,h/2+1);g.strokeStyle=col;g.lineWidth=1.5;g.lineJoin='round';   /* only an outline: grey; a new message — red */
+  g.beginPath();g.moveTo(-6,4);g.quadraticCurveTo(-6,-7,0,-7);g.quadraticCurveTo(6,-7,6,4);g.lineTo(7.5,5.5);g.lineTo(-7.5,5.5);g.closePath();if(o.n){g.fillStyle='rgba(224,20,20,.18)';g.fill()}g.stroke();
+  g.beginPath();g.arc(0,7.3,1.9,0,Math.PI);g.stroke();g.beginPath();g.moveTo(0,-7);g.lineTo(0,-8.5);g.stroke();g.restore();
   if(o.n){g.fillStyle='#d01010';g.beginPath();g.arc(w-5,5,5,0,TAU);g.fill();g.fillStyle='#fff';g.font='bold 9px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(o.n>9?'9+':String(o.n),w-5,5.5);g.textAlign='left'}}
 function drawLayer(g,w,h,o){const k=o.k,fg=LAY.fg.has(k)&&!(FL.label==='Layer '+k&&!FL.vis),bg=LAY.bg.has(k);
   g.fillStyle=fg?C.yellow:'#b5b5a5';g.fillRect(0,0,w,h);
@@ -1848,7 +1853,7 @@ function sceneCmd(w){let name=null,A=[];const p=/^([A-Z][A-Z ]*?)\s*\((.*)\)$/.e
   else{const W=w.split(/\s+/);for(let i=W.length;i>0;i--){const n=W.slice(0,i).join(' ');if(SC[n]){name=n;A=W.slice(i);break}}}
   if(!name||!SC[name])return null;
   AUTOMSG=[];try{const r=SC[name](A);settle();draw();const M=AUTOMSG;AUTOMSG=null;return {text:(typeof r==='string'?r:'ok')+(M.length?' → '+M.join('; '):''),kind:'ok'}}catch(e){AUTOMSG=null;draw();return {text:e.message,kind:'er'}}}
-window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{BELLN=n;draw()},demoStart,demoBack,mouseShow,mouseHide:()=>setTimeout(mcHide,1500),
+window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN=n;draw()},demoStart,demoBack,mouseShow,mouseHide:()=>setTimeout(mcHide,1500),
   help:l=>l?HELP.map(([n,a,d])=>n+(a?'('+a+')':'')+(d?' — '+d:'')).join('\n'):HELP.map(([n])=>n+';').join(' '),
   state:()=>'Snark2D, ერთი ბრტყელი ხედი (XY, მმ). ჩანართი '+tabOn+'; წინა ფენები '+[...LAY.fg].join(',')+(LAY.bg.size?', უკანა '+[...LAY.bg].join(','):'')+'; ბუფერში '+CLIP.length+'; Create Size '+GS.size+' მმ; Quantize '+(GS.qOn?GS.q+' მმ':'off')+'; ზომები '+(GS.dims?'ჩანს':'დამალულია')+'; ჩონჩხი '+(GS.sk?'ყველა ჩანს':'დამალულია')+'; მანიპულატორი '+(GZ.show?'on':'off')+
     '; მონიშნულია: '+([...SEL].join(', ')||'არაფერი')+'. ობიექტები ('+OBJ.length+'): '+SC.LIST(),
@@ -1867,10 +1872,10 @@ V.px=4;draw();
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
-  if(location.protocol.startsWith('http'))SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{})})();
+  if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
 </script>
-<script src="../snark-voice.js?v=66"></script>
+<script src="../snark-voice.js?v=67"></script>
 <script>
 /* the phone as remote (snark-voice.js, part 2): its voice and words go to this page's assistant, the answer is spoken on the phone */
 window.SnarkVoice={askVoice:w=>window.SNARK.hear(w,[]),ask:t=>window.SNARK.exec(t),voiceOut:f=>{window.SNARK.voiceOut=f||null},repaint(){}};

@@ -331,14 +331,22 @@ body.night .srm{background:linear-gradient(#1d2738,#141c2a);color:#e6edf8}body.n
 .srm.srm-in{width:auto;max-width:520px;margin:0 auto;box-shadow:none;border:1px solid #c9d0da;border-radius:12px!important}
 .srm .srm-go{padding:12px 22px;border:0;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);font-size:16px}
 body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){background:#0f1726;color:#e6edf8;border-color:#33445e}
-.srm-cur{position:fixed;z-index:110;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%!important;border:3px solid #f28c1b;background:rgba(242,140,27,.25);pointer-events:none;box-shadow:0 0 0 2px #fff}
-.srm-cur.dn{background:#f28c1b}`;
+.srm-cur{position:fixed;z-index:110;width:0;height:0;pointer-events:none}
+.srm-cur i{position:absolute;display:block;background:#10161f;box-shadow:0 0 0 1px rgba(255,255,255,.8)}
+.srm-cur.dn i{background:#e8590c}
+.srm-cur svg{position:absolute;left:-1px;top:-1px;width:20px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}.srm-cur.dn svg path{fill:#e8590c}`;
   const E = (tag, a = {}, ...k) => { const e = document.createElement(tag); for (const x in a) { if (x === 'text') e.textContent = a[x]; else if (x.startsWith('on')) e.addEventListener(x.slice(2), a[x]); else e.setAttribute(x, a[x]); } e.append(...k); return e; };
   const qrLib = () => window.qrcode ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
   let panelEl = null; const listeners = [];
   function btnPaint() { listeners.forEach(f => { try { f(); } catch (e) {} }); if (panelEl && panelEl.isConnected && !panelEl.querySelector('.qr img')) panelPaint();
     const b = document.getElementById('srmBtn'); if (!b) return; const on = !!(link && link.joined); b.classList.toggle('on', on); b.textContent = on ? t('on') + ' · ' + (link.mode === 'direct' ? t('direct') : t('relay')) : t('btn'); }
-  function cursor(show) { if (show && !cur) { cur = E('div', { class: 'srm-cur' }); document.body.append(cur); cx = innerWidth / 2; cy = innerHeight / 2; place(); } if (!show && cur) { cur.remove(); cur = null; } }
+  let shape = (() => { try { return localStorage.getItem('srm-cur') || 'cross'; } catch (e) { return 'cross'; } })();
+  function curShape(sh) { if (sh) { shape = sh; try { localStorage.setItem('srm-cur', sh); } catch (e) {} } if (!cur) return;
+    const seg = (l, t, w, h) => '<i style="left:' + l + 'px;top:' + t + 'px;width:' + w + 'px;height:' + h + 'px"></i>';
+    cur.innerHTML = shape === 'arrow' ? '<svg viewBox="0 0 20 26"><path d="M1 1v19l5-5 3.5 8 3-1.3-3.4-7.7H16z" fill="#fff" stroke="#10161f" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+      : shape === 'big' ? '<i style="left:-300vw;top:0;width:600vw;height:1px"></i><i style="left:0;top:-300vh;width:1px;height:600vh"></i>'
+      : seg(-14, 0, 10, 1) + seg(5, 0, 10, 1) + seg(0, -14, 1, 10) + seg(0, 5, 1, 10) + seg(0, 0, 1, 1); }   /* a thin cross, a little gap in the middle — as in CAD */
+  function cursor(show) { if (show && !cur) { cur = E('div', { class: 'srm-cur' }); document.body.append(cur); curShape(); cx = innerWidth / 2; cy = innerHeight / 2; place(); } if (!show && cur) { cur.remove(); cur = null; } }
   function place() { cx = Math.max(0, Math.min(innerWidth - 1, cx)); cy = Math.max(0, Math.min(innerHeight - 1, cy)); cur.style.left = cx + 'px'; cur.style.top = cy + 'px'; }
   function fire(type, button, extra) {   /* a real-looking mouse event at the cursor, on what lies under it */
     if (!cur) return; cur.style.display = 'none'; const el = document.elementFromPoint(cx, cy) || document.body; cur.style.display = '';
@@ -356,6 +364,7 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
     if (m.t === 'down') { const b = m.b === 'right' ? 2 : 0; down = b === 2 ? 2 : 1; cur && cur.classList.add('dn'); fire('pointerdown', b); fire('mousedown', b); return; }
     if (m.t === 'up') { const b = m.b === 'right' ? 2 : 0; down = 0; cur && cur.classList.remove('dn'); fire('pointerup', b); fire('mouseup', b); const el = fire(b === 2 ? 'contextmenu' : 'click', b); if (b === 0 && el && el.focus && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.focus(); return; }
     if (m.t === 'wheel') { fire('wheel', 0, { deltaY: m.dy, deltaMode: 0 }); return; }
+    if (m.t === 'cur') { curShape(['cross', 'big', 'arrow'].includes(m.shape) ? m.shape : 'cross'); return; }
     if (m.t === 'center') { cx = innerWidth / 2; cy = innerHeight / 2; if (cur) place(); return; }
     if (m.t === 'voice' && window.SnarkVoice) { SnarkVoice.askVoice({ b64: m.b64, sec: m.sec }); return; }
     if (m.t === 'say' && window.SnarkVoice) { SnarkVoice.ask(m.text); return; }
