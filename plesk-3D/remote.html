@@ -18,11 +18,12 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink);font:16px/1.4 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 input[type=range]{touch-action:pan-x}
-.app{display:grid;grid-template-rows:auto auto 120px auto auto 1fr auto;height:100%;padding:10px;gap:8px}
+.app{display:grid;grid-template-rows:auto 120px auto auto 1fr auto;height:100%;padding:10px;gap:8px}
 .top{display:flex;align-items:center;gap:10px}.top svg{width:28px;height:28px}.top b{font-size:20px;color:#0b4fae}.top b span{color:var(--orange)}
 .top .st{margin-left:auto;font-size:13px;color:var(--muted)}.top .st.on{color:#1d7a3a;font-weight:700}
-.say{min-height:2.4em;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;overflow:hidden}
-.say:empty{min-height:0;height:0;padding:0;border:0;margin-bottom:-10px}
+.say{position:fixed;left:10px;right:10px;top:8px;z-index:5;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;max-height:3.2em;overflow:hidden;pointer-events:none;transition:opacity .3s;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.say.off{opacity:0}
+.say:empty{display:none}
 .head{display:grid;grid-template-columns:1fr 64px 1fr;gap:8px}
 .key{border:0;border-radius:14px 6px 6px 6px!important;font:800 17px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
 .key.r{border-radius:6px 14px 6px 6px!important;background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
@@ -57,10 +58,10 @@ body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.ni
 const $=s=>document.getElementById(s);
 const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')return v}catch(e){}return /^ka/i.test(navigator.language||'')?'ka':'en'})();
 try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
-const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'თითი დადე აქ და ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითს აუშვებ — ჩერდება',finger:'✋ თითი — დააჭირე: 🎯 ჰაერი',air:'🎯 ჰაერი — დააჭირე: ✋ თითი',spd:'სიჩქარე',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
+const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითი დადე აქ — კურსორი ჩერდება (ხელის დასაბრუნებლად)',finger:'✋ თითი — დააჭირე: 🎯 ჰაერი',air:'🎯 ჰაერი — დააჭირე: ✋ თითი',spd:'სიჩქარე',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
   joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
   bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.',away:'კომპიუტერი გვერდს ცვლის…'},
- en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Rest a finger here and turn the phone — the cursor follows; lift it — it stops',finger:'✋ Finger — tap for 🎯 Air',air:'🎯 Air — tap for ✋ Finger',spd:'Speed',noair:'No gyroscope found on this phone',mic:'Hold and speak',
+ en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Turn the phone — the cursor follows; rest a finger here — it stops (to bring the hand back)',finger:'✋ Finger — tap for 🎯 Air',air:'🎯 Air — tap for ✋ Finger',spd:'Speed',noair:'No gyroscope found on this phone',mic:'Hold and speak',
   joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
   bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.',away:'The computer is opening another page…'}};
 const t=k=>(T[lang]||T.en)[k];
@@ -68,6 +69,8 @@ $('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pa
 const API='personal-cabinet/api/api.php';let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
   let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
+/* a message floats over the top bar for a few seconds — the keys never move */
+let sayT=null;const sayIt=x=>{const e=$('say');e.textContent=x;e.classList.remove('off');clearTimeout(sayT);sayT=setTimeout(()=>e.classList.add('off'),4500)};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms||15)}catch(e){}};
 const show=x=>{$('msg').textContent=x;$('msg').hidden=false};
 const h=new URLSearchParams(location.hash.slice(1)),channel=h.get('c')||'',token=h.get('t')||'';
@@ -79,13 +82,13 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
   if(!me.user)return location.replace('index.html?next='+encodeURIComponent('remote.html'+location.hash));   /* sign in once, then back here */
   history.replaceState(null,'',location.pathname);   /* the one-use token leaves the address bar */
   $('st').textContent=t('joining');
-  SnarkVoice.init({lang:()=>lang,api,ui:{ask:()=>({heard(){},reply(){}}),note:x=>{$('say').textContent=x},state},onVoice:w=>{send({t:'voice',b64:w.b64,sec:w.sec});$('say').textContent='🎤 '+w.sec.toFixed(1)+' s …';state('think')}});
+  SnarkVoice.init({lang:()=>lang,api,ui:{ask:()=>({heard(){},reply(){}}),note:x=>{sayIt(x)},state},onVoice:w=>{send({t:'voice',b64:w.b64,sec:w.sec});sayIt('🎤 '+w.sec.toFixed(1)+' s …');state('think')}});
   try{L=await SnarkRemote.join({api,channel,token,onMsg:m=>{
     if(m.t==='_mode'){$('st').textContent=t('on')+' · '+(m.mode==='direct'?t('direct'):t('relay'));$('st').className='st on';send({t:'cur',shape:sh});return}
     if(m.t==='_gone'||m.t==='bye'){show(t('gone'));L&&L.close();return}
     if(m.t==='away'){$('st').textContent=t('away');$('st').className='st';return}
     if(m.t==='back'){$('st').textContent=t('on')+' · '+t('relay');$('st').className='st on';return}
-    if(m.t==='speak'){$('say').textContent=m.text;state(null);SnarkVoice.speak(m.text);return}}});
+    if(m.t==='speak'){sayIt(m.text);state(null);SnarkVoice.speak(m.text);return}}});
     $('st').textContent=t('on')+' · '+t('relay');$('st').className='st on'}
   catch(e){show(e.status===409||e.status===403||e.status===410||e.status===404?t('bad'):(e.message||'?'))}
 })();
@@ -93,13 +96,13 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
 const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0],AIR=false,clutch=false;
 /* the speed: one for the finger, one for the air — each kept on this phone */
 const SPD=(()=>{try{return Object.assign({finger:1,air:1},JSON.parse(localStorage.getItem('srm-speed')||'{}'))}catch(e){return {finger:1,air:1}}})();
-pad.addEventListener('touchstart',e=>{e.preventDefault();if(AIR){clutch=true;pad.classList.add('hold');return}if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
+pad.addEventListener('touchstart',e=>{e.preventDefault();if(AIR){clutch=true;pad.classList.add('hold');buzz(6);return}if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
   if(e.touches.length===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}},{passive:false});
 pad.addEventListener('touchmove',e=>{e.preventDefault();if(AIR)return;
   if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2*SPD.finger,dy=(p.clientY-last[1])*2.2*SPD.finger;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
   if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d}}},{passive:false});
 pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0;clutch=false;pad.classList.remove('hold')}},{passive:false});
-setInterval(()=>{const dx=Math.trunc(acc[0]),dy=Math.trunc(acc[1]);if(dx||dy){send({t:'move',dx,dy});acc[0]-=dx;acc[1]-=dy}},33);   /* ~30 moves a second */
+setInterval(()=>{const dx=Math.trunc(acc[0]),dy=Math.trunc(acc[1]);if(dx||dy){send({t:'move',dx,dy});acc[0]-=dx;acc[1]-=dy}},16);   /* ~30 moves a second */
 /* the two keys: press = button down, release = up (held = drag) */
 for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);
   k.addEventListener('touchstart',e=>{e.preventDefault();k.classList.add('dn');buzz(15);send({t:'down',b})},{passive:false});
@@ -117,12 +120,12 @@ let motionOk=false,lastM=0;
 let fx=0,fy=0;
 function onMotion(e){const r=e.rotationRate;if(!r)return;motionOk=true;const now=performance.now(),dt=lastM?Math.min(0.1,(now-lastM)/1000):0;lastM=now;
   const rx=-(r.gamma||0),ry=-(r.alpha||0);   /* tip the nose up/down → up/down (alpha here); turn it left/right → across (gamma); the wrist's roll does nothing */
-  const k=Math.min(1,dt*9);fx+=(rx-fx)*k;fy+=(ry-fy)*k;   /* smoothing: the trembling of the hand stays out */
-  if(!AIR||!clutch||!dt)return;
+  const sp=Math.hypot(rx,ry),k=Math.min(1,dt*8+Math.max(0,sp-15)/25);fx+=(rx-fx)*k;fy+=(ry-fy)*k;   /* smoothing only for slow moves (the trembling); a fast turn passes at once — no lag */
+  if(!AIR||clutch||!dt)return;   /* a finger on the pad = still */
   const soft=v=>{const a=Math.abs(v),z=2.5;return a<z?0:Math.sign(v)*(a-z)*Math.min(1,(a-z)/12+0.35)};   /* a still zone, then slow for small turns, full for big ones */
   const G=26*SPD.air;acc[0]+=soft(fx)*G*dt;acc[1]+=soft(fy)*G*dt}
-async function airOn(on){if(on){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){$('say').textContent=t('noair');return}
-    addEventListener('devicemotion',onMotion);setTimeout(()=>{if(!motionOk&&AIR){$('say').textContent=t('noair')}},1500)}
+async function airOn(on){if(on){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){sayIt(t('noair'));return}
+    addEventListener('devicemotion',onMotion);setTimeout(()=>{if(!motionOk&&AIR){sayIt(t('noair'))}},1500)}
   AIR=on;clutch=false;fx=fy=0;pad.classList.remove('hold');modePaint();buzz(15)}
 function modePaint(){const b=$('mMode');b.textContent=t(AIR?'air':'finger');b.classList.toggle('on',AIR);$('pad').textContent=t(AIR?'padAir':'pad');
   const v=SPD[AIR?'air':'finger'];$('spd').value=v;$('spdV').textContent='×'+(+v).toFixed(2)}
