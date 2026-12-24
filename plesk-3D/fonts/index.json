@@ -1,0 +1,90 @@
+{
+ "fonts": [
+  {
+   "id": "noto-sans-georgian",
+   "name": "Noto Sans Georgian",
+   "weights": {
+    "400": [
+     "noto-sans-georgian/georgian-400.woff",
+     "noto-sans-georgian/latin-400.woff",
+     "noto-sans-georgian/latin-ext-400.woff"
+    ],
+    "700": [
+     "noto-sans-georgian/georgian-700.woff",
+     "noto-sans-georgian/latin-700.woff",
+     "noto-sans-georgian/latin-ext-700.woff"
+    ]
+   },
+   "license": "OFL-1.1"
+  },
+  {
+   "id": "noto-serif-georgian",
+   "name": "Noto Serif Georgian",
+   "weights": {
+    "400": [
+     "noto-serif-georgian/georgian-400.woff",
+     "noto-serif-georgian/latin-400.woff",
+     "noto-serif-georgian/latin-ext-400.woff"
+    ],
+    "700": [
+     "noto-serif-georgian/georgian-700.woff",
+     "noto-serif-georgian/latin-700.woff",
+     "noto-serif-georgian/latin-ext-700.woff"
+    ]
+   },
+   "license": "OFL-1.1"
+  },
+  {
+   "id": "firago",
+   "name": "FiraGO",
+   "weights": {
+    "400": [
+     "firago/latin-400.woff"
+    ],
+    "700": [
+     "firago/latin-700.woff"
+    ]
+   },
+   "license": "OFL-1.1"
+  },
+  {
+   "id": "dejavu-sans",
+   "name": "DejaVu Sans",
+   "weights": {
+    "400": [
+     "dejavu-sans/latin-400.woff"
+    ],
+    "700": [
+     "dejavu-sans/latin-700.woff"
+    ]
+   },
+   "license": "Bitstream Vera / public domain"
+  },
+  {
+   "id": "dejavu-serif",
+   "name": "DejaVu Serif",
+   "weights": {
+    "400": [
+     "dejavu-serif/latin-400.woff"
+    ],
+    "700": [
+     "dejavu-serif/latin-700.woff"
+    ]
+   },
+   "license": "Bitstream Vera / public domain"
+  },
+  {
+   "id": "dejavu-mono",
+   "name": "DejaVu Sans Mono",
+   "weights": {
+    "400": [
+     "dejavu-mono/latin-400.woff"
+    ],
+    "700": [
+     "dejavu-mono/latin-700.woff"
+    ]
+   },
+   "license": "Bitstream Vera / public domain"
+  }
+ ]
+}
