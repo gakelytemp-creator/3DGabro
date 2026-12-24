@@ -6,8 +6,10 @@
 <meta name="theme-color" content="#0b63d1">
 <title>Googuly 3D — remote</title>
 <!-- Googuly 3D — the phone as the remote of an open editor or the workspace (joined by the QR code shown there).
-     Phase 1 (browser): touch pad, two big click buttons where the thumb is (in place of the volume keys), hold = drag,
-     double tap on the pad = cursor to the middle, hold the microphone and speak; a short vibration on every press. -->
+     Like a mouse: on top two buttons with the wheel between them (a finger up/down on the wheel = scroll), below the touch pad;
+     ✋ finger mode: the finger on the pad moves the cursor; 🎯 air mode: turning the phone moves it — only while a finger rests on the pad
+     (lift it and the cursor stops, as when a mouse is lifted off the table); ✛ the shape of the cursor on the computer: thin cross, full-screen cross, arrow.
+     The microphone is small, in the top bar: hold and speak. Hold a button = drag; double tap on the pad = cursor to the middle; a short vibration on every press. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
 <script src="snark-voice.js"></script>
@@ -15,32 +17,35 @@
 :root{--blue:#0b63d1;--orange:#f28c1b;--ink:#1d2533;--muted:#5d6675;--panel:#eef1f5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink);font:16px/1.4 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding:10px;gap:10px}
+.app{display:grid;grid-template-rows:auto auto 128px 1fr auto;height:100%;padding:10px;gap:10px}
 .top{display:flex;align-items:center;gap:10px}.top svg{width:28px;height:28px}.top b{font-size:20px;color:#0b4fae}.top b span{color:var(--orange)}
 .top .st{margin-left:auto;font-size:13px;color:var(--muted)}.top .st.on{color:#1d7a3a;font-weight:700}
-.say{min-height:2.8em;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;overflow:hidden}
-.say:empty{display:none}
-.mid{display:grid;grid-template-columns:1fr 92px;gap:10px;min-height:0}
-.pad{position:relative;background:#fff;border:1px solid #c9d0da;display:grid;place-items:center;color:#9aa3b0;font-size:14px;text-align:center;padding:10px}
-.keys{display:grid;grid-template-rows:1fr 1fr;gap:10px}
-.key{border:0;border-radius:12px!important;font:800 18px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
-.key.r{background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
+.say{min-height:2.4em;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;overflow:hidden}
+.say:empty{min-height:0;height:0;padding:0;border:0;margin-bottom:-10px}
+.head{display:grid;grid-template-columns:1fr 64px 1fr;gap:8px}
+.key{border:0;border-radius:14px 6px 6px 6px!important;font:800 17px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.key.r{border-radius:6px 14px 6px 6px!important;background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
 .key.dn{transform:translateY(2px);filter:brightness(.85)}
-.mic{height:76px;border:0;border-radius:14px!important;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:800 18px 'Noto Sans Georgian',sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 4px 12px rgba(11,99,209,.35)}
-.mic svg{width:26px;height:30px}.mic.rec{background:linear-gradient(#ff6b5b,#d0281b)}.mic.speak{background:linear-gradient(#ffb347,#f28c1b)}.mic.think{background:#8a98ab}
+.wheel{border-radius:22px!important;background:repeating-linear-gradient(#d6dbe3 0 6px,#bfc6d1 6px 12px);border:1px solid #aab3c0;display:grid;grid-template-rows:auto 1fr auto;place-items:center;color:#5d6675;font-size:14px;padding:4px 0}
+.wheel.on{background:repeating-linear-gradient(#ffd59a 0 6px,#f6b25c 6px 12px)}
+.pad{position:relative;background:#fff;border:1px solid #c9d0da;display:grid;place-items:center;color:#9aa3b0;font-size:14px;text-align:center;padding:10px;min-height:0}
+.pad.hold{background:#fff7e8;border-color:#f28c1b}
+.modes{display:grid;grid-template-columns:1fr 1fr 64px;gap:8px}
+.modes button{height:46px;border:1px solid #c9d0da;background:#fff;color:var(--ink);font:700 15px 'Noto Sans Georgian',sans-serif;border-radius:10px!important}
+.modes button.on{background:#0b63d1;border-color:#0b63d1;color:#fff}
+.mic{width:44px;height:44px;border:0;border-radius:50%!important;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(11,99,209,.35);flex:none}
+.mic svg{width:18px;height:22px}.mic.rec{background:linear-gradient(#ff6b5b,#d0281b)}.mic.speak{background:linear-gradient(#ffb347,#f28c1b)}.mic.think{background:#8a98ab}
 .msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--panel);font-size:17px}.msg[hidden]{display:none}
-body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.night .say{background:#0f1726;border-color:#33445e}body.night .top b{color:#8fc1ff}
+body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.night .say,body.night .modes button{background:#0f1726;border-color:#33445e;color:#e6edf8}body.night .modes button.on{background:#0b63d1}body.night .wheel{background:repeating-linear-gradient(#26324a 0 6px,#1c2638 6px 12px);border-color:#33445e}body.night .top b{color:#8fc1ff}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span></div>
+  <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span><button class="mic" id="mic" type="button" aria-label="mic"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
   <div class="say" id="say" aria-live="polite"></div>
-  <div class="mid">
-    <div class="pad" id="pad"></div>
-    <div class="keys"><button class="key" id="kL" type="button"></button><button class="key r" id="kR" type="button"></button></div>
-  </div>
-  <button class="mic" id="mic" type="button"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micT"></span></button>
+  <div class="head"><button class="key" id="kL" type="button"></button><div class="wheel" id="wheel"><span>▲</span><span></span><span>▼</span></div><button class="key r" id="kR" type="button"></button></div>
+  <div class="pad" id="pad"></div>
+  <div class="modes"><button type="button" id="mFinger" class="on"></button><button type="button" id="mAir"></button><button type="button" id="mCur">✛</button></div>
 </div>
 <div class="msg" id="msg" hidden></div>
 <script>
@@ -48,14 +53,14 @@ body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.ni
 const $=s=>document.getElementById(s);
 const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')return v}catch(e){}return /^ka/i.test(navigator.language||'')?'ka':'en'})();
 try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
-const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',mic:'დაიჭირე და ილაპარაკე',
+const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'თითი დადე აქ და ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითს აუშვებ — ჩერდება',finger:'✋ თითი',air:'🎯 ჰაერი',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
   joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
   bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.',away:'კომპიუტერი გვერდს ცვლის…'},
- en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',mic:'Hold and speak',
+ en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Rest a finger here and turn the phone — the cursor follows; lift it — it stops',finger:'✋ Finger',air:'🎯 Air',noair:'No gyroscope found on this phone',mic:'Hold and speak',
   joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
   bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.',away:'The computer is opening another page…'}};
 const t=k=>(T[lang]||T.en)[k];
-$('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('micT').textContent=t('mic');
+$('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('mic').title=t('mic');$('mFinger').textContent=t('finger');$('mAir').textContent=t('air');
 const API='personal-cabinet/api/api.php';let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
   let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
@@ -72,7 +77,7 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
   $('st').textContent=t('joining');
   SnarkVoice.init({lang:()=>lang,api,ui:{ask:()=>({heard(){},reply(){}}),note:x=>{$('say').textContent=x},state},onVoice:w=>{send({t:'voice',b64:w.b64,sec:w.sec});$('say').textContent='🎤 '+w.sec.toFixed(1)+' s …';state('think')}});
   try{L=await SnarkRemote.join({api,channel,token,onMsg:m=>{
-    if(m.t==='_mode'){$('st').textContent=t('on')+' · '+(m.mode==='direct'?t('direct'):t('relay'));$('st').className='st on';return}
+    if(m.t==='_mode'){$('st').textContent=t('on')+' · '+(m.mode==='direct'?t('direct'):t('relay'));$('st').className='st on';send({t:'cur',shape:sh});return}
     if(m.t==='_gone'||m.t==='bye'){show(t('gone'));L&&L.close();return}
     if(m.t==='away'){$('st').textContent=t('away');$('st').className='st';return}
     if(m.t==='back'){$('st').textContent=t('on')+' · '+t('relay');$('st').className='st on';return}
@@ -81,13 +86,13 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
   catch(e){show(e.status===409||e.status===403||e.status===410||e.status===404?t('bad'):(e.message||'?'))}
 })();
 /* the touch pad: one finger moves the cursor (a little faster than the finger), two fingers zoom, double tap = middle */
-const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0];
-pad.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
+const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0],AIR=false,clutch=false;
+pad.addEventListener('touchstart',e=>{e.preventDefault();if(AIR){clutch=true;pad.classList.add('hold');return}if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
   if(e.touches.length===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}},{passive:false});
-pad.addEventListener('touchmove',e=>{e.preventDefault();
+pad.addEventListener('touchmove',e=>{e.preventDefault();if(AIR)return;
   if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2,dy=(p.clientY-last[1])*2.2;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
   if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d}}},{passive:false});
-pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0}},{passive:false});
+pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0;clutch=false;pad.classList.remove('hold')}},{passive:false});
 setInterval(()=>{if(acc[0]||acc[1]){send({t:'move',dx:Math.round(acc[0]),dy:Math.round(acc[1])});acc=[0,0]}},33);   /* ~30 moves a second */
 /* the two keys: press = button down, release = up (held = drag) */
 for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);
@@ -95,6 +100,24 @@ for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);
   const up=e=>{e.preventDefault();if(!k.classList.contains('dn'))return;k.classList.remove('dn');buzz(8);send({t:'up',b})};
   k.addEventListener('touchend',up,{passive:false});k.addEventListener('touchcancel',up,{passive:false});
   k.addEventListener('mousedown',e=>{k.classList.add('dn');send({t:'down',b})});k.addEventListener('mouseup',up)}
+
+/* the wheel: a finger up or down on it = scrolling, as a mouse wheel */
+const wh=$('wheel');let wy=null,wacc=0;
+wh.addEventListener('touchstart',e=>{e.preventDefault();wy=e.touches[0].clientY;wacc=0;wh.classList.add('on');buzz(8)},{passive:false});
+wh.addEventListener('touchmove',e=>{e.preventDefault();if(wy==null)return;const y=e.touches[0].clientY;wacc+=y-wy;wy=y;while(Math.abs(wacc)>=16){const s=wacc>0?1:-1;send({t:'wheel',dy:s*100});wacc-=s*16;buzz(4)}},{passive:false});
+const wend=e=>{e.preventDefault();wy=null;wh.classList.remove('on')};wh.addEventListener('touchend',wend,{passive:false});wh.addEventListener('touchcancel',wend,{passive:false});
+/* air mode: the phone's turning (gyroscope) moves the cursor — only while a finger rests on the pad */
+let motionOk=false,lastM=0;
+function onMotion(e){const r=e.rotationRate;if(!r)return;motionOk=true;const now=performance.now(),dt=lastM?Math.min(0.1,(now-lastM)/1000):0;lastM=now;if(!AIR||!clutch||!dt)return;
+  const G=28;acc[0]+=-(r.alpha||0)*G*dt;acc[1]+=-(r.beta||0)*G*dt}   /* turn left/right → across, tip up/down → up/down; degrees a second × pixels a degree */
+async function airOn(on){if(on){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){$('say').textContent=t('noair');return}
+    addEventListener('devicemotion',onMotion);setTimeout(()=>{if(!motionOk&&AIR){$('say').textContent=t('noair')}},1500)}
+  AIR=on;clutch=false;pad.classList.remove('hold');$('mAir').classList.toggle('on',on);$('mFinger').classList.toggle('on',!on);$('pad').textContent=t(on?'padAir':'pad');buzz(15)}
+$('mAir').addEventListener('click',()=>airOn(true));$('mFinger').addEventListener('click',()=>airOn(false));
+/* ✛ the cursor's shape on the computer: thin cross → full-screen cross → arrow */
+const SH=['cross','big','arrow'],SHI={cross:'✛',big:'╋',arrow:'➚'};let sh=(()=>{try{return localStorage.getItem('srm-cur-phone')||'cross'}catch(e){return 'cross'}})();
+const shPaint=()=>{$('mCur').textContent=SHI[sh]||'✛'};shPaint();
+$('mCur').addEventListener('click',()=>{sh=SH[(SH.indexOf(sh)+1)%SH.length];try{localStorage.setItem('srm-cur-phone',sh)}catch(e){}shPaint();send({t:'cur',shape:sh});buzz(12)});
 /* the microphone: hold and speak */
 const mic=$('mic');
 mic.addEventListener('touchstart',e=>{e.preventDefault();buzz(20);SnarkVoice.hold()},{passive:false});

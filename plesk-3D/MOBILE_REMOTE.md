@@ -41,3 +41,9 @@ Not code yet. The mobile side will be refined step by step; first comes the link
 5. APK: volume keys, Bluetooth mouse mode.
 6. Hardware overlay and handwheel.
 7. Line-laser scanning — a research prototype, accuracy measured on one known part.
+
+
+## 2026-12-24 — ტელეფონი მაუსივით
+- ზემოთ Click | ბორბალი | Right (ბორბალი — სქროლი თითით), ქვემოთ ტაჩპადი, ძირში ✋ თითი / 🎯 ჰაერი / ✛; მიკროფონი — პატარა, ზედა ზოლში.
+- 🎯 ჰაერის მაუსი: ჟიროსკოპი (`devicemotion.rotationRate`), კურსორი მოძრაობს მხოლოდ სანამ თითი ტაჩპადზე დევს.
+- ✛ კურსორის ფორმა კომპიუტერზე (`{t:'cur', shape:'cross'|'big'|'arrow'}`): თხელი ჯვარი, მთელი ეკრანის ჯვარი, ისარი.
