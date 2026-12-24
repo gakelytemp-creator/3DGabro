@@ -317,7 +317,7 @@ body.night .gas{background:linear-gradient(#1d2738,#141c2a);border-color:#33445e
   }
 
   /* ---------- computer side ---------- */
-  let o = {}, link = null, cur = null, cx = 0, cy = 0, down = 0;
+  let o = {}, link = null, cur = null, cx = 0, cy = 0, down = 0, lastClk = null;
   const t = k => (T[(o.lang && o.lang()) || 'ka'] || T.en)[k];
   const css = `
 .srm-btn{position:fixed;left:12px;bottom:12px;z-index:60;padding:8px 14px;border:1px solid #c9d0da;background:#fff;color:#0b4fae;font:700 14px 'Noto Sans Georgian',sans-serif;cursor:pointer;border-radius:7px!important;box-shadow:0 3px 10px rgba(0,0,0,.15)}
@@ -362,7 +362,8 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
     if (m.t === 'bye') { stop(); return; }
     if (m.t === 'move') { if (!cur) cursor(true); cx += m.dx; cy += m.dy; place(); if (down) fire('pointermove', 0), fire('mousemove', 0); else fire('pointermove', 0), fire('mousemove', 0); return; }
     if (m.t === 'down') { const b = m.b === 'right' ? 2 : 0; down = b === 2 ? 2 : 1; cur && cur.classList.add('dn'); fire('pointerdown', b); fire('mousedown', b); return; }
-    if (m.t === 'up') { const b = m.b === 'right' ? 2 : 0; down = 0; cur && cur.classList.remove('dn'); fire('pointerup', b); fire('mouseup', b); const el = fire(b === 2 ? 'contextmenu' : 'click', b); if (b === 0 && el && el.focus && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.focus(); return; }
+    if (m.t === 'up') { const b = m.b === 'right' ? 2 : 0; down = 0; cur && cur.classList.remove('dn'); fire('pointerup', b); fire('mouseup', b); const el = fire(b === 2 ? 'contextmenu' : 'click', b); if (b === 0 && el && el.focus && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.focus();
+      if (b === 0) { const now = performance.now(); if (lastClk && now - lastClk.t < 450 && Math.hypot(cx - lastClk.x, cy - lastClk.y) < 8) { fire('dblclick', 0, { detail: 2 }); lastClk = null; } else lastClk = { t: now, x: cx, y: cy }; } return; }   /* two clicks close together: a double click */
     if (m.t === 'wheel') { fire('wheel', 0, { deltaY: m.dy, deltaMode: 0 }); return; }
     if (m.t === 'cur') { curShape(['cross', 'big', 'arrow'].includes(m.shape) ? m.shape : 'cross'); return; }
     if (m.t === 'center') { cx = innerWidth / 2; cy = innerHeight / 2; if (cur) place(); return; }
