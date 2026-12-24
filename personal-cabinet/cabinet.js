@@ -52,8 +52,11 @@ function renderTop(){
  const bar=root.getElementById('toolbar');bar.replaceChildren();
  const who=account?(activeUser?.profile?.display||'კაბინეტი'):'სტუმარი';
  bar.append(el('span',{class:'indicator'},who));
- bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),()=>show('notifications')));
- bar.append(button('👤 კაბინეტი',()=>show(account?'home':'login')));
+ const room=selfScript?.dataset.room;   /* data-room="../workspace.html": the new site frame — the workspace room instead of the old panel */
+ if(room){const go=()=>{location.href=account?new URL(room,location.href).href:new URL('../index.html?next=workspace.html',selfScript.src).href};
+   bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),go));bar.append(button(account?'🏠 სამუშაო ოთახი':'👤 შესვლა',go));}
+ else{bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),()=>show('notifications')));
+ bar.append(button('👤 კაბინეტი',()=>show(account?'home':'login')));}
  if(editor)bar.append(button('☁ შენახვა',saveCurrent));
 }
 function clear(){content.replaceChildren();status.textContent='';status.className='warn';}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 63</title>
+<title>Snark2D 64</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -268,8 +268,8 @@ async function explain(I){const tok=teachBegin();state('think');
 window.SNARK.explain=explain;window.SNARK.runSteps=runSteps;
 /* the greeting: in the terminal at once; spoken once a day, at the first click (a page may speak only after one) */
 const GREET='გამარჯობა! მე Snark2D-ის ასისტენტი ვარ — მითხარი, რა გავაკეთო, ან მკითხე, როგორ კეთდება. თუ რამე ვერ გაარკვიე ან არ გამოგივიდა, მითხარი „მაჩვენე“ — მაგალითს ცალკე ფენაზე გაჩვენებ: რომელ ჩანართში რას დააჭირო და თაგვით რა გააკეთო; შენი ნამუშევარი არ შეიცვლება. ლაპარაკი — Space-ზე დაჭერით, ან აქ დაწერე.';
-setTimeout(()=>{note('👋 '+GREET,'ai');if(!lsGet(KEYN,''))return;const day=new Date().toDateString();if(lsGet('snark00.greet','')===day)return;
-  const f=()=>{removeEventListener('pointerdown',f,true);try{localStorage.setItem('snark00.greet',day)}catch(e){}setTimeout(()=>speak(GREET),300)};addEventListener('pointerdown',f,true)},700);
+setTimeout(()=>{note('👋 '+GREET,'ai');const day=new Date().toDateString();if(lsGet('snark00.greet','')===day)return;
+  const f=()=>{removeEventListener('pointerdown',f,true);if(!lsGet(KEYN,'')&&!(window.SNARKCabinet&&!SNARKCabinet.isGuest()))return;try{localStorage.setItem('snark00.greet',day)}catch(e){}setTimeout(()=>speak(GREET),300)};addEventListener('pointerdown',f,true)},700);
 /* the commands written into the terminal one by one, as if typed; the first error stops the rest; all of them = one Undo */
 function runCmds(L){if(!L.length)return null;const S=window.SNARK_SCENE;S&&S.batch.begin();let bad=null;
   try{for(let c of L){c=c.trim().replace(/;+$/,'');if(!c)continue;const r=answer(c);line(c+';',r.text,r.kind);if(r.kind==='er'){bad=c+': '+r.text;break}}}finally{S&&S.batch.end();S&&S.ensureVisible&&S.ensureVisible()}return bad}
@@ -278,8 +278,13 @@ const chat=[];
 const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 async function gemini(contents,extra,model){
   model=model||lsGet(MODN,'gemini-flash-latest');const key=lsGet(KEYN,'');
-  if(!key)throw Error('გასაღები არ არის — ჩაწერე: KEY შენი_გასაღები;');
-  const body=JSON.stringify(Object.assign({contents},extra||{system_instruction:{parts:[{text:SYS()}]},tools:SEARCH,generationConfig:{temperature:0.5}}));
+  const payload=Object.assign({contents},extra||{system_instruction:{parts:[{text:SYS()}]},tools:SEARCH,generationConfig:{temperature:0.5}});
+  if(!key){const C=window.SNARKCabinet;   /* no own key: through the site — its key stays in the server's config.php */
+    if(!C)throw Error('ასისტენტი საიტიდან მუშაობს (googuly.online) — ან ჩაწერე საკუთარი: KEY შენი_გასაღები;');
+    if(C.isGuest()){try{await C.refresh()}catch(e){}if(C.isGuest())throw Error('ასისტენტისთვის შედი საიტზე (ზემოთ მარჯვნივ — შესვლა)')}
+    let d;try{d=await C.call('ai',{model,payload})}catch(e){throw Error(e.status===429?'დღევანდელი ლიმიტი ამოიწურა — ხვალ ისევ':e.status===503?'ასისტენტი საიტზე ჯერ არ არის მორგებული':e.status===401?'ასისტენტისთვის შედი საიტზე':e.message)}
+    const c=d&&d.candidates&&d.candidates[0];return {c,txt:c&&c.content&&c.content.parts?c.content.parts.map(x=>x.text||'').join('').trim():''}}
+  const body=JSON.stringify(payload);
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);
   let r,d;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
     d=await r.json().catch(()=>({}))}catch(e){throw Error(e.name==='AbortError'?'45 წამში პასუხი არ მოვიდა':e.message)}finally{clearTimeout(to)}
@@ -1844,7 +1849,7 @@ V.px=4;draw();
 }
 </script>
 <div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js"></script>
+<script src="../personal-cabinet/cabinet.js" data-room="../workspace.html"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
