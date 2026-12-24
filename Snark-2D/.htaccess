@@ -1,0 +1,6 @@
+# Snark-2D: the editor's HTML is never kept old in the browser — after a new upload the new one opens.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
