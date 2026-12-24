@@ -12,7 +12,7 @@
      The microphone is small, in the top bar: hold and speak. Hold a button = drag; double tap on the pad = cursor to the middle; a short vibration on every press. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap">
-<script src="snark-voice.js?v=69"></script>
+<script src="snark-voice.js?v=71"></script>
 <style>
 :root{--blue:#0b63d1;--orange:#f28c1b;--ink:#1d2533;--muted:#5d6675;--panel:#eef1f5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -58,10 +58,10 @@ body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.ni
 const $=s=>document.getElementById(s);
 const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')return v}catch(e){}return /^ka/i.test(navigator.language||'')?'ka':'en'})();
 try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
-const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითი დადე აქ — კურსორი ჩერდება (ხელის დასაბრუნებლად)',finger:'✋ თითი — დააჭირე: 🎯 ჰაერი',air:'🎯 ჰაერი — დააჭირე: ✋ თითი',spd:'სიჩქარე',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
+const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'თითით — კურსორი · შეხება — კლიკი · ორჯერ — ორმაგი · ორი თითით შეხება — მარჯვენა · შეხება და ისევ დაჭერა — გათრევა · ორი თითის გაშლა — მასშტაბი · სამი თითი — შუაში',padAir:'ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითი დადე აქ — ჩერდება (ხელის დასაბრუნებლად); შეხება — კლიკი',finger:'✋ თითი — დააჭირე: 🎯 ჰაერი',air:'🎯 ჰაერი — დააჭირე: ✋ თითი',spd:'სიჩქარე',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
   joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
   bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',used:'ეს კოდი უკვე გამოიყენა სხვა ტელეფონმა — კომპიუტერზე ახალი გამოიტანე (📱 Phone).',expired:'კოდს 2 წუთის ვადა გაუვიდა — კომპიუტერზე ახალი გამოიტანე (📱 Phone).',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.',away:'კომპიუტერი გვერდს ცვლის…'},
- en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Turn the phone — the cursor follows; rest a finger here — it stops (to bring the hand back)',finger:'✋ Finger — tap for 🎯 Air',air:'🎯 Air — tap for ✋ Finger',spd:'Speed',noair:'No gyroscope found on this phone',mic:'Hold and speak',
+ en:{L:'Click',R:'Right',pad:'A finger moves the cursor · tap — click · two taps — double click · two-finger tap — right click · tap and press again — drag · two fingers apart — zoom · three fingers — to the middle',padAir:'Turn the phone — the cursor follows; rest a finger here — it stops (to bring the hand back); tap — click',finger:'✋ Finger — tap for 🎯 Air',air:'🎯 Air — tap for ✋ Finger',spd:'Speed',noair:'No gyroscope found on this phone',mic:'Hold and speak',
   joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
   bad:'This link does not work — show a new code on the computer and scan it.',used:'This code was already used by another phone — show a new one on the computer (📱 Phone).',expired:'The code expired (2 minutes) — show a new one on the computer (📱 Phone).',nocode:'Open “📱 Phone” on the computer and scan the code.',away:'The computer is opening another page…'}};
 const t=k=>(T[lang]||T.en)[k];
@@ -96,12 +96,27 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
 const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0],AIR=false,clutch=false;
 /* the speed: one for the finger, one for the air — each kept on this phone */
 const SPD=(()=>{try{return Object.assign({finger:1,air:1},JSON.parse(localStorage.getItem('srm-speed')||'{}'))}catch(e){return {finger:1,air:1}}})();
-pad.addEventListener('touchstart',e=>{e.preventDefault();if(AIR){clutch=true;pad.classList.add('hold');buzz(6);return}if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
-  if(e.touches.length===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}},{passive:false});
-pad.addEventListener('touchmove',e=>{e.preventDefault();if(AIR)return;
+/* the pad, as on a laptop: a short tap — click; two taps — double click; two fingers tap — right click;
+   tap, then at once press again and move — drag; two fingers apart/together — zoom (the wheel); three fingers — the cursor to the middle.
+   In air mode a finger resting on the pad holds the cursor still; a short tap there is a click too. */
+let t0=0,st0=null,moved=false,maxF=0,tapUp=0,tapAt=null,drag=false,pinched=false;
+const click=b=>{send({t:'down',b});send({t:'up',b});buzz(12)};
+pad.addEventListener('touchstart',e=>{e.preventDefault();const n=e.touches.length,p=e.touches[0],now=Date.now();maxF=Math.max(maxF,n);
+  if(n===1){t0=now;st0=[p.clientX,p.clientY];moved=false;pinched=false;last=[p.clientX,p.clientY];
+    if(!AIR&&now-tapUp<300&&tapAt&&Math.hypot(p.clientX-tapAt[0],p.clientY-tapAt[1])<40){drag=true;send({t:'down',b:'left'});buzz(20)}}   /* tap, then press again: hold the button */
+  if(AIR){clutch=true;pad.classList.add('hold')}
+  if(n===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}
+  if(n===3){send({t:'center'});buzz(25);last=null}},{passive:false});
+pad.addEventListener('touchmove',e=>{e.preventDefault();
+  if(e.touches.length===1&&st0){const p=e.touches[0];if(Math.hypot(p.clientX-st0[0],p.clientY-st0[1])>8)moved=true}
+  if(AIR)return;
   if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2*SPD.finger,dy=(p.clientY-last[1])*2.2*SPD.finger;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
-  if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d}}},{passive:false});
-pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0;clutch=false;pad.classList.remove('hold')}},{passive:false});
+  if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d;pinched=true}}},{passive:false});
+pad.addEventListener('touchend',e=>{e.preventDefault();if(e.touches.length)return;const now=Date.now(),quick=now-t0<230&&!moved&&!pinched;
+  if(drag){drag=false;send({t:'up',b:'left'});buzz(10)}
+  else if(quick&&maxF===1){click('left');tapUp=now;tapAt=st0}
+  else if(quick&&maxF===2){click('right')}
+  last=null;pinch=0;maxF=0;clutch=false;pad.classList.remove('hold')},{passive:false});
 setInterval(()=>{const dx=Math.trunc(acc[0]),dy=Math.trunc(acc[1]);if(dx||dy){send({t:'move',dx,dy});acc[0]-=dx;acc[1]-=dy}},16);   /* ~30 moves a second */
 /* the two keys: press = button down, release = up (held = drag) */
 for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);

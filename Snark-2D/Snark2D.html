@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 70</title>
+<title>Snark2D 71</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -426,7 +426,7 @@ const W2S=(wx,wy)=>{const [x,y,w,h]=VR();return [x+w/2+(wx-V.cx)*V.px,y+h/2-(wy-
 const inView=(sx,sy)=>{const [x,y,w,h]=VR();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h};
 
 let OBJ=[],SEL=new Set(),UNDO=[],REDO=[];
-const GS={size:50,q:1,qOn:true,dims:true,sk:false,grid:true,names:false,gs:5,ruler:false};
+const GS={size:50,q:1,qOn:true,dims:true,sk:false,grid:true,names:false,gs:10,ruler:false};
 const DS={first:10,step:8};
 const GZ={show:true};
 let tabOn='Objects',DIMPICK=null,POP=null;
@@ -745,13 +745,13 @@ function drawCurveMode(){drawArcGuide();drawCaret();if(!CM)return;if(CM.down&&CM
 /* the axes' ends: X → (right), Y ↑ (top). At an arrow "Mirror" lights green; a click: the mirror copy across that axis
    (X: up ⇄ down, as the keys 8 / 2; Y: left ⇄ right, as 4 / 6) */
 let AXH=null;
-function axisEnds(){const [vx,vy,vw,vh]=VR(),[ax,ay]=W2S(0,0),E={};if(ay>vy+24&&ay<vy+vh-24)E.x=[vx+vw-8,Math.round(ay)+.5];if(ax>vx+24&&ax<vx+vw-24)E.y=[Math.round(ax)+.5,vy+26];return E}
+function axisEnds(){const [vx,vy,vw,vh]=VR(),[ax,ay]=W2S(0,0),E={};if(ay>vy+24&&ay<vy+vh-24)E.x=[vx+vw-2,Math.round(ay)+.5];if(ax>vx+24&&ax<vx+vw-24)E.y=[Math.round(ax)+.5,vy+10];return E}   /* the tips at the very edge */
 function axisHit(sx,sy){const E=axisEnds();for(const k of ['x','y'])if(E[k]&&Math.hypot(sx-E[k][0],sy-E[k][1])<=16)return k;return null}
 function drawAxisEnds(){const E=axisEnds();g.save();g.font='bold 13px Arial';g.textBaseline='middle';
   for(const k of ['x','y']){const p=E[k];if(!p)continue;const on=AXH===k,col=on?'#2fbf4a':'#3a3a3a';g.fillStyle=col;g.strokeStyle=col;g.lineWidth=on?2:1;g.beginPath();
     if(k==='x'){g.moveTo(p[0],p[1]);g.lineTo(p[0]-10,p[1]-4.5);g.lineTo(p[0]-10,p[1]+4.5)}else{g.moveTo(p[0],p[1]-8);g.lineTo(p[0]-4.5,p[1]+2);g.lineTo(p[0]+4.5,p[1]+2)}g.closePath();g.fill();
-    if(k==='x')g.fillText('X',p[0]-11,p[1]-12);else g.fillText('Y',p[0]+8,p[1]-4);
-    if(on){const t='Mirror',w=g.measureText(t).width+12,bx=k==='x'?p[0]-w-4:p[0]+20,by=k==='x'?p[1]+10:p[1]-2;g.fillStyle='#2fbf4a';g.beginPath();g.roundRect(bx,by,w,20,4);g.fill();g.fillStyle='#fff';g.fillText(t,bx+6,by+10.5)}}
+    if(k==='x')g.fillText('X',p[0]-11,p[1]+13);else g.fillText('Y',p[0]+8,p[1]+3);   /* the letter just under the X tip, beside the Y tip */
+    if(on){const t='Mirror',w=g.measureText(t).width+12,bx=k==='x'?p[0]-w-16:p[0]+20,by=k==='x'?p[1]+4:p[1]-6;g.fillStyle='#2fbf4a';g.beginPath();g.roundRect(bx,by,w,20,4);g.fill();g.fillStyle='#fff';g.fillText(t,bx+6,by+10.5)}}
   g.restore()}
 function gridStep(){let s=GS.gs;while(s*V.px<6)s*=10;return s}   /* the set size; when it would be a grey blur, every tenth line */
 function grid(){const [vx,vy,vw,vh]=VR();g.fillStyle=C.vp;g.fillRect(vx,vy,vw,vh);
@@ -1890,7 +1890,7 @@ SNARKCabinet.mount('#snark-cabinet-block');
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
 </script>
-<script src="../snark-voice.js?v=69"></script>
+<script src="../snark-voice.js?v=71"></script>
 <script>
 /* the phone as remote (snark-voice.js, part 2): its voice and words go to this page's assistant, the answer is spoken on the phone */
 window.SnarkVoice={askVoice:w=>window.SNARK.hear(w,[]),ask:t=>window.SNARK.exec(t),voiceOut:f=>{window.SNARK.voiceOut=f||null},repaint(){}};
