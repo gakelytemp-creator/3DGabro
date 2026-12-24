@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 64</title>
+<title>Snark2D 65</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -1849,7 +1849,7 @@ V.px=4;draw();
 }
 </script>
 <div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js" data-room="../workspace.html"></script>
+<script src="../personal-cabinet/cabinet.js?v=65" data-room="../workspace.html"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
