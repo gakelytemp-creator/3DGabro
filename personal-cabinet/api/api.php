@@ -458,7 +458,9 @@ case 'ai': {
   out(['candidates' => $d['candidates'] ?? []]);
 }
 
-// ---------- the phone as a remote: a QR joins the phone to this computer's channel (same account); our server only introduces them
+// ---------- the phone as a remote: a QR joins the phone to this computer's channel; our server only introduces them.
+// Any signed-in account may join with the QR (one use, 2 minutes, shown only on the computer's screen); the computer sees who joined
+// and disconnects with one press. After the join only that phone's account and the computer's account may use the channel.
 // (WebRTC offer/answer) and relays small messages when a direct link cannot be made ----------
 case 'remote_open': {
   limit_or_fail('acct:' . $uid, 'remote_try', 30, 3600); hit_mark('acct:' . $uid, 'remote_try');
@@ -474,13 +476,16 @@ case 'remote_join': case 'remote_put': case 'remote_get': case 'remote_close': {
   $res = tx(function () use ($a, $ch, $side, $uid, $in) {
     $r = q("SELECT id, data FROM records WHERE owner_id=? AND kind='remote' LIMIT 1 FOR UPDATE", ['ch:' . $ch])->fetch();
     $d = $r ? json_decode($r['data'], true) : null;
-    if (!$d || $d['uid'] !== $uid) return ['err' => 'no such link', 'code' => 404];
+    if (!$d) return ['err' => 'no such link', 'code' => 404];
+    $isPc = $d['uid'] === $uid && $side === 'pc'; $isPhone = ($d['puid'] ?? null) === $uid && $side === 'phone';
+    if ($a !== 'remote_join' && !$isPc && !$isPhone && !($a === 'remote_close' && ($d['uid'] === $uid || ($d['puid'] ?? null) === $uid))) return ['err' => 'no such link', 'code' => 404];
     if ($d['exp'] < time()) return ['err' => 'link expired', 'code' => 410];
     if ($a === 'remote_close') { q('DELETE FROM records WHERE id=?', [$r['id']]); return ['ok' => true]; }
     if ($a === 'remote_join') {
       if ($d['joined']) return ['err' => 'already joined', 'code' => 409];
       if (!is_string($in['token'] ?? null) || !hash_equals($d['tok'], hash('sha256', $in['token']))) return ['err' => 'bad token', 'code' => 403];
       $d['joined'] = true; $d['exp'] = time() + 12 * 3600; $d['tok'] = '';          // one use; the link then lives 12 hours
+      $d['puid'] = $uid; $d['pname'] = profile_of($uid)['display'];                   // who holds the phone (the computer shows it)
       rec_set($r['id'], $d); return ['ok' => true, 'offer' => $d['offer']];
     }
     if ($a === 'remote_put') {
@@ -495,7 +500,8 @@ case 'remote_join': case 'remote_put': case 'remote_get': case 'remote_close': {
     }
     $msgs = $d['q'][$side]; $d['q'][$side] = [];                                         // remote_get: take what waits for this side
     if ($msgs) rec_set($r['id'], $d, false);
-    return ['joined' => $d['joined'], 'offer' => $side === 'phone' ? $d['offer'] : null, 'answer' => $side === 'pc' ? $d['answer'] : null, 'msgs' => $msgs];
+    return ['joined' => $d['joined'], 'offer' => $side === 'phone' ? $d['offer'] : null, 'answer' => $side === 'pc' ? $d['answer'] : null, 'msgs' => $msgs,
+      'phone' => $side === 'pc' ? ($d['pname'] ?? null) : null, 'other' => $side === 'pc' && isset($d['puid']) && $d['puid'] !== $d['uid']];
   });
   if (isset($res['err'])) fail($res['err'], $res['code']);
   out($res);

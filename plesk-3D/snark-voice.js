@@ -339,7 +339,7 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
   const qrLib = () => window.qrcode ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
   let panelEl = null; const listeners = [];
   function btnPaint() { listeners.forEach(f => { try { f(); } catch (e) {} }); if (panelEl && panelEl.isConnected && !panelEl.querySelector('.qr img')) panelPaint();
-    const b = document.getElementById('srmBtn'); if (!b) return; const on = !!(link && link.joined); b.classList.toggle('on', on); b.textContent = on ? t('on') + ' · ' + (link.mode === 'direct' ? t('direct') : t('relay')) : t('btn'); }
+    const b = document.getElementById('srmBtn'); if (!b) return; const on = !!(link && link.joined); b.classList.toggle('on', on); b.textContent = on ? t('on') + (link.who ? ' (' + link.who + ')' : '') + ' · ' + (link.mode === 'direct' ? t('direct') : t('relay')) : t('btn'); }
   let shape = (() => { try { return localStorage.getItem('srm-cur') || 'cross'; } catch (e) { return 'cross'; } })();
   function curShape(sh) { if (sh) { shape = sh; try { localStorage.setItem('srm-cur', sh); } catch (e) {} } if (!cur) return;
     const seg = (l, t, w, h) => '<i style="left:' + l + 'px;top:' + t + 'px;width:' + w + 'px;height:' + h + 'px"></i>';
@@ -401,6 +401,7 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
       await qrLib(); const q = qrcode(0, 'M'); q.addData(String(r.url).replace('remote.html#', 'remote.html?v=' + Date.now().toString(36) + '#'));   /* a new address each time: the phone never opens an old, kept copy */ q.make(); qr.innerHTML = q.createImgTag(6, 0);
       const t0 = Date.now();
       L.onState = async s => {
+        if (s.phone && L.who !== s.phone) { L.who = s.phone; btnPaint(); }   /* who holds the phone: the computer shows it */
         if (s.answer && !L.answered) { L.answered = true; try { await pc.setRemoteDescription(JSON.parse(s.answer)); } catch (e) {} }
         if (!s.joined && Date.now() - t0 > 120000) { st.textContent = t('expired'); L.alive = false; }
       };
@@ -413,7 +414,7 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
     try { const pc = L.pc = new RTCPeerConnection(ICE); L.useDC(pc.createDataChannel('snark'));
       await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
       await o.api('remote_put', { channel: ch, side: 'pc', offer: JSON.stringify(pc.localDescription) });
-      L.onState = async s => { if (s.answer && !L.answered) { L.answered = true; try { await pc.setRemoteDescription(JSON.parse(s.answer)); } catch (e) {} } };
+      L.onState = async s => { if (s.phone && L.who !== s.phone) { L.who = s.phone; btnPaint(); } if (s.answer && !L.answered) { L.answered = true; try { await pc.setRemoteDescription(JSON.parse(s.answer)); } catch (e) {} } };
     } catch (e) {}
     L.send({ t: 'back' }); L.poll();
   }
@@ -451,5 +452,5 @@ body.night .srm.srm-in{border-color:#33445e}body.night .srm button:not(.srm-go){
     L.send({ t: 'hello' }); L.poll();
     return L;
   }
-  window.SnarkRemote = { mount, join, repaint: btnPaint, stop, panel, open: () => openBox(), state: () => ({ joined: !!(link && link.joined), mode: link ? link.mode : '' }), onChange: f => listeners.push(f) };
+  window.SnarkRemote = { mount, join, repaint: btnPaint, stop, panel, open: () => openBox(), state: () => ({ joined: !!(link && link.joined), mode: link ? link.mode : '', who: link ? link.who || '' : '' }), onChange: f => listeners.push(f) };
 })();
