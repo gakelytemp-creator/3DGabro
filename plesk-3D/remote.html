@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b63d1">
 <title>Googuly 3D — remote</title>
 <!-- Googuly 3D — the phone as the remote of an open editor or the workspace (joined by the QR code shown there).
-     Like a mouse: on top two buttons with the wheel between them (a finger up/down on the wheel = scroll), below the touch pad;
+     As on a laptop: the touch pad, and right under it two buttons with the wheel between them (a finger up/down on the wheel = scroll);
      ✋ finger mode: the finger on the pad moves the cursor; 🎯 air mode: turning the phone moves it — only while a finger rests on the pad
      (lift it and the cursor stops, as when a mouse is lifted off the table); ✛ the shape of the cursor on the computer: thin cross, full-screen cross, arrow.
      The microphone is small, in the top bar: hold and speak. Hold a button = drag; double tap on the pad = cursor to the middle; a short vibration on every press. -->
@@ -18,15 +18,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink);font:16px/1.4 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 input[type=range]{touch-action:pan-x}
-.app{display:grid;grid-template-rows:auto 120px auto auto 1fr auto;height:100%;padding:10px;gap:8px}
+.app{display:grid;grid-template-rows:auto auto auto 1fr 112px auto;height:100%;padding:10px;gap:8px}
 .top{display:flex;align-items:center;gap:10px}.top svg{width:28px;height:28px}.top b{font-size:20px;color:#0b4fae}.top b span{color:var(--orange)}
 .top .st{margin-left:auto;font-size:13px;color:var(--muted)}.top .st.on{color:#1d7a3a;font-weight:700}
 .say{position:fixed;left:10px;right:10px;top:8px;z-index:5;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;max-height:3.2em;overflow:hidden;pointer-events:none;transition:opacity .3s;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .say.off{opacity:0}
 .say:empty{display:none}
 .head{display:grid;grid-template-columns:1fr 64px 1fr;gap:8px}
-.key{border:0;border-radius:14px 6px 6px 6px!important;font:800 17px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
-.key.r{border-radius:6px 14px 6px 6px!important;background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
+.key{border:0;border-radius:6px 6px 6px 14px!important;font:800 17px 'Noto Sans Georgian',sans-serif;color:#fff;background:linear-gradient(#3a93f5,#0b63d1);box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.key.r{border-radius:6px 6px 14px 6px!important;background:linear-gradient(#ffb347,#f28c1b);box-shadow:0 4px 12px rgba(242,140,27,.35)}
 .key.dn{transform:translateY(2px);filter:brightness(.85)}
 .wheel{border-radius:22px!important;background:repeating-linear-gradient(#d6dbe3 0 6px,#bfc6d1 6px 12px);border:1px solid #aab3c0;display:grid;grid-template-rows:auto 1fr auto;place-items:center;color:#5d6675;font-size:14px;padding:4px 0}
 .wheel.on{background:repeating-linear-gradient(#ffd59a 0 6px,#f6b25c 6px 12px)}
@@ -46,10 +46,10 @@ body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.ni
 <div class="app">
   <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span></div>
   <div class="say" id="say" aria-live="polite"></div>
-  <div class="head"><button class="key" id="kL" type="button"></button><div class="wheel" id="wheel"><span>▲</span><span></span><span>▼</span></div><button class="key r" id="kR" type="button"></button></div>
   <div class="modes"><button type="button" id="mMode"></button><button type="button" id="mCur">✛</button></div>
   <label class="spd"><span id="spdT"></span><input type="range" id="spd" min="0.2" max="3" step="0.05"><b id="spdV"></b></label>
   <div class="pad" id="pad"></div>
+  <div class="head"><button class="key" id="kL" type="button"></button><div class="wheel" id="wheel"><span>▲</span><span></span><span>▼</span></div><button class="key r" id="kR" type="button"></button></div>
   <button class="mic" id="mic" type="button"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micT"></span></button>
 </div>
 <div class="msg" id="msg" hidden></div>
