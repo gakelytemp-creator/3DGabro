@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 67</title>
+<title>Snark2D 68</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -1875,7 +1875,7 @@ SNARKCabinet.mount('#snark-cabinet-block');
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
 </script>
-<script src="../snark-voice.js?v=67"></script>
+<script src="../snark-voice.js?v=68"></script>
 <script>
 /* the phone as remote (snark-voice.js, part 2): its voice and words go to this page's assistant, the answer is spoken on the phone */
 window.SnarkVoice={askVoice:w=>window.SNARK.hear(w,[]),ask:t=>window.SNARK.exec(t),voiceOut:f=>{window.SNARK.voiceOut=f||null},repaint(){}};
