@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 68</title>
+<title>Snark2D 69</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -268,7 +268,7 @@ async function explain(I){const tok=teachBegin();state('think');
     const {txt}=await gemini([{role:'user',parts:[{text:q}]}]);if(tok.dead)return;note('ℹ '+I.label+': '+(txt||'—'),'ok');if(txt)await speak(txt,tok)}
   catch(e){if(!tok.dead)note('ახსნა: '+e.message,'er')}finally{if(TEACH.tok===tok)teachStop()}}
 window.SNARK.explain=explain;window.SNARK.runSteps=runSteps;window.SNARK.hear=hear;
-window.SNARK.phone=on=>{window.SNARK.phoneOn=!!on;const o=$('oled');o.classList.toggle('phone',!!on);if(on)micShow('📱 PHONE','on');else micShow(MIC.perm==='granted'?'MIC OK':'MIC …',MIC.perm==='granted'?'on':'')};
+window.SNARK.phone=(on,who)=>{if(!on)window.SNARK.phoneWho=null;window.SNARK.phoneOn=!!on;const o=$('oled');o.classList.toggle('phone',!!on);if(on){const nm=String(who||'').split(' ')[0].slice(0,10);micShow('📱 '+(nm||'PHONE'),'on');if(who&&window.SNARK.phoneWho!==who){window.SNARK.phoneWho=who;note('📱 ტელეფონი მიერთდა: '+who+' — გასათიშად File → 📱 Phone: disconnect','ai')}}else micShow(MIC.perm==='granted'?'MIC OK':'MIC …',MIC.perm==='granted'?'on':'')};
 /* the greeting: in the terminal at once; spoken once a day, at the first click (a page may speak only after one) */
 const GREET='გამარჯობა! მე Snark2D-ის ასისტენტი ვარ — მითხარი, რა გავაკეთო, ან მკითხე, როგორ კეთდება. თუ რამე ვერ გაარკვიე ან არ გამოგივიდა, მითხარი „მაჩვენე“ — მაგალითს ცალკე ფენაზე გაჩვენებ: რომელ ჩანართში რას დააჭირო და თაგვით რა გააკეთო; შენი ნამუშევარი არ შეიცვლება. ლაპარაკი — Space-ზე დაჭერით, ან აქ დაწერე.';
 setTimeout(()=>{note('👋 '+GREET,'ai');const day=new Date().toDateString();if(lsGet('snark00.greet','')===day)return;
@@ -1875,12 +1875,12 @@ SNARKCabinet.mount('#snark-cabinet-block');
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
 </script>
-<script src="../snark-voice.js?v=68"></script>
+<script src="../snark-voice.js?v=69"></script>
 <script>
 /* the phone as remote (snark-voice.js, part 2): its voice and words go to this page's assistant, the answer is spoken on the phone */
 window.SnarkVoice={askVoice:w=>window.SNARK.hear(w,[]),ask:t=>window.SNARK.exec(t),voiceOut:f=>{window.SNARK.voiceOut=f||null},repaint(){}};
 if(window.SnarkRemote&&window.SNARKCabinet&&location.protocol.startsWith('http')){SnarkRemote.mount({api:(a,b)=>SNARKCabinet.call(a,b),lang:()=>'ka',button:false});
-  SnarkRemote.onChange(()=>{window.SNARK.phone(SnarkRemote.state().joined)});window.SNARK.phone(SnarkRemote.state().joined)}
+  const ph=()=>{const st=SnarkRemote.state();window.SNARK.phone(st.joined,st.who)};SnarkRemote.onChange(ph);ph()}
 </script>
 </body>
 </html>
