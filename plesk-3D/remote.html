@@ -17,7 +17,8 @@
 :root{--blue:#0b63d1;--orange:#f28c1b;--ink:#1d2533;--muted:#5d6675;--panel:#eef1f5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink);font:16px/1.4 'Noto Sans Georgian','Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-.app{display:grid;grid-template-rows:auto auto 128px 1fr auto;height:100%;padding:10px;gap:10px}
+input[type=range]{touch-action:pan-x}
+.app{display:grid;grid-template-rows:auto auto 120px auto auto 1fr auto;height:100%;padding:10px;gap:8px}
 .top{display:flex;align-items:center;gap:10px}.top svg{width:28px;height:28px}.top b{font-size:20px;color:#0b4fae}.top b span{color:var(--orange)}
 .top .st{margin-left:auto;font-size:13px;color:var(--muted)}.top .st.on{color:#1d7a3a;font-weight:700}
 .say{min-height:2.4em;padding:6px 10px;background:#fff;border:1px solid #c9d0da;font-size:14px;color:#0b4fae;overflow:hidden}
@@ -30,22 +31,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var
 .wheel.on{background:repeating-linear-gradient(#ffd59a 0 6px,#f6b25c 6px 12px)}
 .pad{position:relative;background:#fff;border:1px solid #c9d0da;display:grid;place-items:center;color:#9aa3b0;font-size:14px;text-align:center;padding:10px;min-height:0}
 .pad.hold{background:#fff7e8;border-color:#f28c1b}
-.modes{display:grid;grid-template-columns:1fr 1fr 64px;gap:8px}
-.modes button{height:46px;border:1px solid #c9d0da;background:#fff;color:var(--ink);font:700 15px 'Noto Sans Georgian',sans-serif;border-radius:10px!important}
+.modes{display:grid;grid-template-columns:1fr 64px;gap:8px}
+.spd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:0 4px}.spd input{flex:1;height:18px;accent-color:#0b63d1}.spd b{min-width:2.6em;text-align:right;color:var(--ink)}
+.modes button{height:42px;border:1px solid #c9d0da;background:#fff;color:var(--ink);font:700 15px 'Noto Sans Georgian',sans-serif;border-radius:10px!important}
 .modes button.on{background:#0b63d1;border-color:#0b63d1;color:#fff}
-.mic{width:44px;height:44px;border:0;border-radius:50%!important;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(11,99,209,.35);flex:none}
-.mic svg{width:18px;height:22px}.mic.rec{background:linear-gradient(#ff6b5b,#d0281b)}.mic.speak{background:linear-gradient(#ffb347,#f28c1b)}.mic.think{background:#8a98ab}
+.mic{height:70px;border:0;border-radius:14px!important;background:linear-gradient(#3a93f5,#0b63d1);color:#fff;font:800 18px 'Noto Sans Georgian',sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 4px 12px rgba(11,99,209,.35)}
+.mic svg{width:24px;height:28px}.mic.rec{background:linear-gradient(#ff6b5b,#d0281b)}.mic.speak{background:linear-gradient(#ffb347,#f28c1b)}.mic.think{background:#8a98ab}
 .msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--panel);font-size:17px}.msg[hidden]{display:none}
 body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.night .say,body.night .modes button{background:#0f1726;border-color:#33445e;color:#e6edf8}body.night .modes button.on{background:#0b63d1}body.night .wheel{background:repeating-linear-gradient(#26324a 0 6px,#1c2638 6px 12px);border-color:#33445e}body.night .top b{color:#8fc1ff}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span><button class="mic" id="mic" type="button" aria-label="mic"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="top"><svg viewBox="0 0 32 32"><path d="M16 3 29 10 16 17 3 10z" fill="#ffb347"/><path d="M3 10 16 17V31L3 24z" fill="#1e6fd9"/><path d="M16 17 29 10V24L16 31z" fill="#f28c1b"/></svg><b>Goog<span>uly</span> 3D</b><span class="st" id="st"></span></div>
   <div class="say" id="say" aria-live="polite"></div>
   <div class="head"><button class="key" id="kL" type="button"></button><div class="wheel" id="wheel"><span>▲</span><span></span><span>▼</span></div><button class="key r" id="kR" type="button"></button></div>
+  <div class="modes"><button type="button" id="mMode"></button><button type="button" id="mCur">✛</button></div>
+  <label class="spd"><span id="spdT"></span><input type="range" id="spd" min="0.2" max="3" step="0.05"><b id="spdV"></b></label>
   <div class="pad" id="pad"></div>
-  <div class="modes"><button type="button" id="mFinger" class="on"></button><button type="button" id="mAir"></button><button type="button" id="mCur">✛</button></div>
+  <button class="mic" id="mic" type="button"><svg viewBox="0 0 20 24"><path d="M10 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z" fill="currentColor"/><path d="M3 11a7 7 0 0 0 14 0M10 18v4M6 22h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micT"></span></button>
 </div>
 <div class="msg" id="msg" hidden></div>
 <script>
@@ -53,14 +57,14 @@ body.night{--panel:#141c2a;--ink:#e6edf8;--muted:#9fb0c6}body.night .pad,body.ni
 const $=s=>document.getElementById(s);
 const lang=(()=>{try{const v=localStorage.getItem('gg-lang');if(v&&v!=='auto')return v}catch(e){}return /^ka/i.test(navigator.language||'')?'ka':'en'})();
 try{if(localStorage.getItem('gg-night')==='1')document.body.classList.add('night')}catch(e){}
-const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'თითი დადე აქ და ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითს აუშვებ — ჩერდება',finger:'✋ თითი',air:'🎯 ჰაერი',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
+const T={ka:{L:'კლიკი',R:'მარჯვენა',pad:'აქ თითით გადაწიე კურსორი · ორი თითი — მასშტაბი · ორმაგი შეხება — შუაში',padAir:'თითი დადე აქ და ტელეფონი მოატრიალე — კურსორი მიჰყვება; თითს აუშვებ — ჩერდება',finger:'✋ თითი — დააჭირე: 🎯 ჰაერი',air:'🎯 ჰაერი — დააჭირე: ✋ თითი',spd:'სიჩქარე',noair:'ამ ტელეფონში ჟიროსკოპი ვერ ვიპოვე',mic:'დაიჭირე და ილაპარაკე',
   joining:'ვუკავშირდები კომპიუტერს…',on:'მიერთებულია',direct:'პირდაპირ',relay:'სერვერით',gone:'კავშირი დასრულდა. კომპიუტერზე ხელახლა დააჭირე „📱 ტელეფონი“ და ახალი კოდი დაასკანერე.',
   bad:'ეს ბმული არ მუშაობს — კომპიუტერზე ახალი კოდი გამოიტანე და დაასკანერე.',nocode:'გახსენი კომპიუტერზე „📱 ტელეფონი“ და დაასკანერე კოდი.',away:'კომპიუტერი გვერდს ცვლის…'},
- en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Rest a finger here and turn the phone — the cursor follows; lift it — it stops',finger:'✋ Finger',air:'🎯 Air',noair:'No gyroscope found on this phone',mic:'Hold and speak',
+ en:{L:'Click',R:'Right',pad:'Move the cursor with a finger here · two fingers — zoom · double tap — to the middle',padAir:'Rest a finger here and turn the phone — the cursor follows; lift it — it stops',finger:'✋ Finger — tap for 🎯 Air',air:'🎯 Air — tap for ✋ Finger',spd:'Speed',noair:'No gyroscope found on this phone',mic:'Hold and speak',
   joining:'Connecting to the computer…',on:'connected',direct:'direct',relay:'via server',gone:'The link ended. Press “📱 Phone” on the computer again and scan the new code.',
   bad:'This link does not work — show a new code on the computer and scan it.',nocode:'Open “📱 Phone” on the computer and scan the code.',away:'The computer is opening another page…'}};
 const t=k=>(T[lang]||T.en)[k];
-$('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('mic').title=t('mic');$('mFinger').textContent=t('finger');$('mAir').textContent=t('air');
+$('kL').textContent=t('L');$('kR').textContent=t('R');$('pad').textContent=t('pad');$('micT').textContent=t('mic');$('spdT').textContent=t('spd');
 const API='personal-cabinet/api/api.php';let csrf='';
 async function api(a,body){const r=await fetch(API+'?a='+a,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF':csrf}:{})},body:JSON.stringify(body||{})});
   let v={};try{v=await r.json()}catch(e){}if(v.csrf)csrf=v.csrf;if(!r.ok){const e=new Error(v.error||'');e.status=r.status;throw e}return v}
@@ -87,13 +91,15 @@ function state(st){$('mic').className='mic'+(st?' '+st:'')}
 })();
 /* the touch pad: one finger moves the cursor (a little faster than the finger), two fingers zoom, double tap = middle */
 const pad=$('pad');let last=null,lastTap=0,pinch=0,acc=[0,0],AIR=false,clutch=false;
+/* the speed: one for the finger, one for the air — each kept on this phone */
+const SPD=(()=>{try{return Object.assign({finger:1,air:1},JSON.parse(localStorage.getItem('srm-speed')||'{}'))}catch(e){return {finger:1,air:1}}})();
 pad.addEventListener('touchstart',e=>{e.preventDefault();if(AIR){clutch=true;pad.classList.add('hold');return}if(e.touches.length===1){const p=e.touches[0];last=[p.clientX,p.clientY];const now=Date.now();if(now-lastTap<300){send({t:'center'});buzz(25)}lastTap=now}
   if(e.touches.length===2){const [a,b]=e.touches;pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);last=null}},{passive:false});
 pad.addEventListener('touchmove',e=>{e.preventDefault();if(AIR)return;
-  if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2,dy=(p.clientY-last[1])*2.2;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
+  if(e.touches.length===1&&last){const p=e.touches[0],dx=(p.clientX-last[0])*2.2*SPD.finger,dy=(p.clientY-last[1])*2.2*SPD.finger;last=[p.clientX,p.clientY];acc[0]+=dx;acc[1]+=dy}
   if(e.touches.length===2&&pinch){const [a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(Math.abs(d-pinch)>12){send({t:'wheel',dy:d>pinch?-100:100});pinch=d}}},{passive:false});
 pad.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length){last=null;pinch=0;clutch=false;pad.classList.remove('hold')}},{passive:false});
-setInterval(()=>{if(acc[0]||acc[1]){send({t:'move',dx:Math.round(acc[0]),dy:Math.round(acc[1])});acc=[0,0]}},33);   /* ~30 moves a second */
+setInterval(()=>{const dx=Math.trunc(acc[0]),dy=Math.trunc(acc[1]);if(dx||dy){send({t:'move',dx,dy});acc[0]-=dx;acc[1]-=dy}},33);   /* ~30 moves a second */
 /* the two keys: press = button down, release = up (held = drag) */
 for(const [id,b] of [['kL','left'],['kR','right']]){const k=$(id);
   k.addEventListener('touchstart',e=>{e.preventDefault();k.classList.add('dn');buzz(15);send({t:'down',b})},{passive:false});
@@ -108,12 +114,21 @@ wh.addEventListener('touchmove',e=>{e.preventDefault();if(wy==null)return;const 
 const wend=e=>{e.preventDefault();wy=null;wh.classList.remove('on')};wh.addEventListener('touchend',wend,{passive:false});wh.addEventListener('touchcancel',wend,{passive:false});
 /* air mode: the phone's turning (gyroscope) moves the cursor — only while a finger rests on the pad */
 let motionOk=false,lastM=0;
-function onMotion(e){const r=e.rotationRate;if(!r)return;motionOk=true;const now=performance.now(),dt=lastM?Math.min(0.1,(now-lastM)/1000):0;lastM=now;if(!AIR||!clutch||!dt)return;
-  const G=28;acc[0]+=-(r.alpha||0)*G*dt;acc[1]+=-(r.beta||0)*G*dt}   /* turn left/right → across, tip up/down → up/down; degrees a second × pixels a degree */
+let fx=0,fy=0;
+function onMotion(e){const r=e.rotationRate;if(!r)return;motionOk=true;const now=performance.now(),dt=lastM?Math.min(0.1,(now-lastM)/1000):0;lastM=now;
+  const rx=-(r.gamma||0),ry=-(r.alpha||0);   /* tip the nose up/down → up/down (alpha here); turn it left/right → across (gamma); the wrist's roll does nothing */
+  const k=Math.min(1,dt*9);fx+=(rx-fx)*k;fy+=(ry-fy)*k;   /* smoothing: the trembling of the hand stays out */
+  if(!AIR||!clutch||!dt)return;
+  const soft=v=>{const a=Math.abs(v),z=2.5;return a<z?0:Math.sign(v)*(a-z)*Math.min(1,(a-z)/12+0.35)};   /* a still zone, then slow for small turns, full for big ones */
+  const G=26*SPD.air;acc[0]+=soft(fx)*G*dt;acc[1]+=soft(fy)*G*dt}
 async function airOn(on){if(on){try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){$('say').textContent=t('noair');return}
     addEventListener('devicemotion',onMotion);setTimeout(()=>{if(!motionOk&&AIR){$('say').textContent=t('noair')}},1500)}
-  AIR=on;clutch=false;pad.classList.remove('hold');$('mAir').classList.toggle('on',on);$('mFinger').classList.toggle('on',!on);$('pad').textContent=t(on?'padAir':'pad');buzz(15)}
-$('mAir').addEventListener('click',()=>airOn(true));$('mFinger').addEventListener('click',()=>airOn(false));
+  AIR=on;clutch=false;fx=fy=0;pad.classList.remove('hold');modePaint();buzz(15)}
+function modePaint(){const b=$('mMode');b.textContent=t(AIR?'air':'finger');b.classList.toggle('on',AIR);$('pad').textContent=t(AIR?'padAir':'pad');
+  const v=SPD[AIR?'air':'finger'];$('spd').value=v;$('spdV').textContent='×'+(+v).toFixed(2)}
+$('mMode').addEventListener('click',()=>airOn(!AIR));modePaint();
+$('spd').addEventListener('input',e=>{SPD[AIR?'air':'finger']=+e.target.value;$('spdV').textContent='×'+(+e.target.value).toFixed(2);try{localStorage.setItem('srm-speed',JSON.stringify(SPD))}catch(x){}});
+for(const k of ['touchstart','touchmove','touchend'])$('spd').addEventListener(k,e=>e.stopPropagation(),{passive:true});
 /* ✛ the cursor's shape on the computer: thin cross → full-screen cross → arrow */
 const SH=['cross','big','arrow'],SHI={cross:'✛',big:'╋',arrow:'➚'};let sh=(()=>{try{return localStorage.getItem('srm-cur-phone')||'cross'}catch(e){return 'cross'}})();
 const shPaint=()=>{$('mCur').textContent=SHI[sh]||'✛'};shPaint();
