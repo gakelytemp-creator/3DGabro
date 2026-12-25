@@ -27,7 +27,7 @@
   const T = {
     ka: { guest: 'სტუმარი', signin: 'შესვლა', tools: 'ინსტრუმენტები', files: 'ჩემი ფაილები', search: '3D ძებნა', gallery: 'გალერეა', remote: 'რემოუთი',
       bell: 'შეტყობინებები', nonote: 'ახალი შეტყობინება არ არის.', money: 'საფულე', phone: 'ტელეფონი (რემოუთი)', phoneon: 'ტელეფონი მიერთებულია',
-      security: 'უსაფრთხოება', wallet: 'საფულე', data: 'ჩემი მონაცემები', assistant: 'ასისტენტი', theme: 'გაფორმება', day: 'დღე', night: 'ღამე', auto: 'ავტომატური',
+      security: 'უსაფრთხოება', wallet: 'საფულე', data: 'ჩემი მონაცემები', assistant: 'ასისტენტი', year: 'ჩემი წელი', theme: 'გაფორმება', day: 'დღე', night: 'ღამე', auto: 'ავტომატური',
       language: 'ენა', admin: 'ადმინკა', feedback: 'უკუკავშირი', help: 'დახმარება', out: 'გასვლა', profile: 'პირადი მონაცემები', other: 'სხვა ენები',
       lsearch: 'ენის ძებნა…', nores: 'ვერ მოიძებნა', close: 'დახურვა', soon: 'ეს ნაწილი კეთდება.', helpsoon: 'დახმარების გვერდი კეთდება. მანამდე კითხვა „უკუკავშირით“ მოგვწერეთ ან ასისტენტს ჰკითხეთ.',
       fbtitle: 'უკუკავშირი', fbbug: 'შეცდომა', fbidea: 'იდეა', fbother: 'სხვა', fbph: 'რა მოხდა, ან რა გინდათ, რომ იყოს? (რომელ გვერდზე, რას აკეთებდით)', send: 'გაგზავნა',
@@ -37,7 +37,7 @@
       wtopic: 'საფულე', ntopic: 'თემაში ახალი შეტყობინება:' },
     en: { guest: 'Guest', signin: 'Sign in', tools: 'Tools', files: 'My files', search: '3D search', gallery: 'Gallery', remote: 'Remote',
       bell: 'Notifications', nonote: 'No new notifications.', money: 'Wallet', phone: 'Phone (remote)', phoneon: 'Phone connected',
-      security: 'Security', wallet: 'Wallet', data: 'My data', assistant: 'Assistant', theme: 'Appearance', day: 'Day', night: 'Night', auto: 'Automatic',
+      security: 'Security', wallet: 'Wallet', data: 'My data', assistant: 'Assistant', year: 'My year', theme: 'Appearance', day: 'Day', night: 'Night', auto: 'Automatic',
       language: 'Language', admin: 'Admin', feedback: 'Feedback', help: 'Help', out: 'Sign out', profile: 'Personal details', other: 'Other languages',
       lsearch: 'Search language…', nores: 'Not found', close: 'Close', soon: 'This part is being built.', helpsoon: 'The help page is being built. Until then, write to us with Feedback or ask the assistant.',
       fbtitle: 'Feedback', fbbug: 'Mistake', fbidea: 'Idea', fbother: 'Other', fbph: 'What happened, or what would you like to have? (which page, what you were doing)', send: 'Send',
@@ -168,6 +168,7 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
 
   /* ---------- icons ---------- */
   const I = {
+    year: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M16 14h0M8 17h2"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
     wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 9h13a2 2 0 0 1 2 2v0M16 13.5h5v3h-5a1.5 1.5 0 0 1 0-3z"/><path d="M6 6l9-3 1 3"/></svg>',
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 18.5h3" stroke-linecap="round"/></svg>',
@@ -265,7 +266,8 @@ body.night .gs-ptab td{border-color:#33445e}body.night .gs-price{background:#172
       mi('shield', t('security'), 'account.html#security'),
       mi('wallet', t('wallet'), 'account.html#wallet', usd(me.balance)),
       mi('data', t('data'), 'account.html#data'),
-      mi('mic', t('assistant'), 'account.html#assistant'), E('hr'));
+      mi('mic', t('assistant'), 'account.html#assistant'),
+      mi('year', t('year'), 'account.html#year'), E('hr'));
     const th = themeChoice();
     d.append(mi('moon', t('theme')), E('div', { class: 'gs-seg' }, ...['day', 'night', 'auto'].map(v => E('button', { type: 'button', 'aria-pressed': String(th === v), text: t(v), onclick: () => setTheme(v) }))));
     const lb = mi('lang', t('language')); const r = E('span', { class: 'r gs-lr' }, flag(lang), E('span', { text: code(lang) + ' ▾' })); lb.append(r);
