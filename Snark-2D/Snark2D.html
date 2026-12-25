@@ -218,11 +218,11 @@ const SYS0='შენ ხარ Snark2D-ის ტერმინალის �
  'ზოგად კითხვაზე commands ცარიელია. ზოგად კითხვაზე უპასუხე როგორც ჩვეულებრივი ასისტენტი; რაც იცვლება (ამინდი, სიახლეები, ფასები, კურსები) — მოძებნე Google-ში და ნუ გამოიცნობ; თუ ადგილი საჭიროა და არ იციან, იკითხე. '+
  'შეიძლება მოგაწოდონ სურათი ან ფაილი — გამოიყენე პასუხში. reply-ში მოკლედ თქვი, რას აკეთებ ან რა იპოვე. '+
  'უპასუხე იმ ენაზე, რომელზეც მოგმართეს, მოკლედ და ზუსტად, ტერმინალის სტილში, მარკდაუნის გარეშე. თუ არ იცი, თქვი რომ არ იცი.';
-const UIMAP='ეკრანი: ზემოთ ჩანართები Objects, Modify, Tools, Text, Print (ადამიანისთვის — ნახაზი), CNC Cut (ჩარხისთვის), Display; ზემოთ მარჯვნივ, ფენების მარცხნივ — ზარი (შეტყობინებები) და Workspace (სამუშაო ოთახი); მარცხნივ არჩეული ჩანართის ღილაკების სვეტი; შუაში ერთი ბრტყელი ხედი (XY); ზემოთ მარჯვნივ 10 ფენა (LightWave-ის წესით: უჯრის ზედა-მარცხენა ნახევარზე დაწკაპუნება — წინა ფენა, სადაც მუშაობ; ქვედა-მარჯვენაზე — უკანა, ჩანს მუქი ხაზით და არ ირჩევა; Shift — რამდენიმე; შავი კუთხე — ფენაში რამე დევს; ახალი ობიექტი პირველ წინა ფენაში ჩნდება); ქვემოთ ზოლი — მარცხნივ უჯრა „Grid: N mm“ და მონიშნულების რაოდენობა, მერე Grid ◀ ბიჯი ▶ ☑ (ბადის ბიჯი, Quantize-ივით; ჩამრთველი — სახაზავის რიცხვები ხედის კიდეებზე), Quantize (ჩოჩების ბიჯი), Cut, Copy, Paste (Ctrl+X, C, V — ობიექტი ჩონჩხით და ზომებით; Paste იმავე ადგილზე, პირველ წინა ფენაში: სხვა ფენაში გადასატანად — Cut, ფენის არჩევა, Paste), Redo, Undo; ყველაზე ქვემოთ ტერმინალი, მარცხნივ მიკროფონის ღილაკი და მისი დონის ზოლი.\n'+
+const UIMAP='ეკრანი: ზემოთ ჩანართები Objects, Modify, Tools, Text, Bend (ფურცლის მოღუნვა), Print (ადამიანისთვის — ნახაზი), CNC Cut (ჩარხისთვის), Display; ზემოთ მარჯვნივ, ფენების მარცხნივ — ზარი (შეტყობინებები) და Workspace (სამუშაო ოთახი); მარცხნივ არჩეული ჩანართის ღილაკების სვეტი; შუაში ერთი ბრტყელი ხედი (XY); ზემოთ მარჯვნივ 10 ფენა (LightWave-ის წესით: უჯრის ზედა-მარცხენა ნახევარზე დაწკაპუნება — წინა ფენა, სადაც მუშაობ; ქვედა-მარჯვენაზე — უკანა, ჩანს მუქი ხაზით და არ ირჩევა; Shift — რამდენიმე; შავი კუთხე — ფენაში რამე დევს; ახალი ობიექტი პირველ წინა ფენაში ჩნდება); ქვემოთ ზოლი — მარცხნივ უჯრა „Grid: N mm“ და მონიშნულების რაოდენობა, მერე Grid ◀ ბიჯი ▶ ☑ (ბადის ბიჯი, Quantize-ივით; ჩამრთველი — სახაზავის რიცხვები ხედის კიდეებზე), Quantize (ჩოჩების ბიჯი), Cut, Copy, Paste (Ctrl+X, C, V — ობიექტი ჩონჩხით და ზომებით; Paste იმავე ადგილზე, პირველ წინა ფენაში: სხვა ფენაში გადასატანად — Cut, ფენის არჩევა, Paste), Redo, Undo; ყველაზე ქვემოთ ტერმინალი, მარცხნივ მიკროფონის ღილაკი და მისი დონის ზოლი.\n'+
  'File (ყველა ჩანართის თავში: New, Open, Save, Save As, Export SVG, Export DXF; Ctrl+O, Ctrl+S, Ctrl+Shift+S). Objects: Create — Rect (კლავიში Q), Circle (W), Washer (E), Curve (C — თავისუფალი მრუდი: თაგვით წერტილები, პირველ წერტილზე დაწკაპუნება — დახურვა, Enter ან ორმაგი — ღიად; C-ის შემდეგ მარჯვენა ღილაკით შემოხაზვა — ხელით დახატული მრუდი, ყოველთვის დახურული (გასახსნელად — Shift+Delete წერტილზე), მარცხენა ღილაკით გაწევა — მართკუთხედი; ღია მრუდი ნარინჯისფერია — ერთი ხაზი, გრავირებისთვის; დახურული — ჩვეულებრივი ნაწილი, შეიძლება ინსტრუმენტიც; მონიშნულ მრუდზე წერტილები კვადრატებად ჩანს — თაგვით გადაწევ, ორმაგი დაწკაპუნება — გლუვი ⇄ კუთხე (რომბი), Shift+დაწკაპუნება (ან Alt+) მრუდის ხაზზე — ახალი წერტილი; Shift+დაწკაპუნება წერტილზე — კიდევ ერთი წერტილის მონიშვნა (ან მოხსნა); მონიშნულ მრუდზე მარცხენა ღილაკით მართკუთხედის გაწევა წერტილებს მონიშნავს (Shift — დაამატებს); მარჯვენა ღილაკით შემოხაზვა ყველაფრისთვის ერთნაირია: არაფერი რომ არ არის მონიშნული — შიგნით მოხვედრილს მონიშნავს, მონიშნულზე — ლასოა; მონიშნული წერტილები ერთად იწევა თაგვით ან Alt+ისრებით, Delete — მოხსნის, Shift+Delete წერტილზე — მრუდი იქ წყდება (დახურული იხსნება, ღია ორად იყოფა; ბრძანება CURVE CUT), Esc — მონიშვნას მოხსნის; მარცხენა სვეტში Corners-ის ადგილას ჩანს Point: ◀ № ▶ და მისი X, Y; ღილაკი Close ⇄ Open; ღილაკი To Curve — მონიშნული პრიმიტივი ან ლასო უბრალო მრუდად იქცევა, თითქოს ხელით შემოხაზე, და ის, რისგანაც იყო აგებული, ქრება), Lasso (L) — დიდიც და პატარაც; Create Size — ახალი ფიგურის ზომა; Corners — N (კუთხეები) და r (მომრგვალება); Object Size — X, Y (გაბარიტი); Center — X, Y (ცენტრი; გვერდით + / − ღილაკი ნიშანს უცვლის — ადგილის სარკე ღერძის მიმართ; სათაურ Center-ზე ორმაგი დაწკაპუნება — ცენტრი 0,0-ზე); Rotation — ° (დააწკაპუნე ველზე — ყველაფერი მოინიშნება და აკრეფა ჩაანაცვლებს; კიდევ ერთი დაწკაპუნება — კურსორი იქ ჯდება, ისრებით გადაადგილდება, ცალკე ციფრი შეგიძლია შეცვალო; Enter; ველები ყოველთვის ჩანს, არაფერი მონიშნული — ჩამქრალია; რამდენიმე მონიშნული — მათი საერთო გაბარიტი და ცენტრი: ზომის შეცვლა ყველას თანაბრად ზრდის, ცენტრის შეცვლა ყველას ერთად გადაწევს; … — მნიშვნელობები განსხვავდება); Manipulator; Skeleton — მონიშნულის ჩონჩხის ჩვენება.\n'+
  'Modify: Transform Array — Move (ღერძი X ან Y, მმ, × რაოდენობა: ×1 — ზუსტი გადაწევა, ×n — წრფივი მასივი, სულ n ცალი), Rotate (°, × რაოდენობა: ×1 — მობრუნება, ×n — რადიალური მასივი; ცენტრი — დეტალი, რომელსაც მონიშნული ინსტრუმენტები ჭრიან, თორემ 0,0; 360° — თანაბრად), Size — ორი სტრიქონი, Create Size-ივით ◀ ▶ ისრებით: % (100% — მონიშვნის დროინდელი ზომა; ორმაგი დაწკაპუნება — ახლანდელი 100%; ფაილში არ იწერება) და მმ (მონიშნულის საერთო ზომა, უდიდესი გვერდი); ორივე თანაბრად ზრდის ყველაფერს; Merge (M; ანთია, როცა მონიშნული გადაფარვისას ერთდება — ხელახალი დაჭერა თიშავს), Object ⇄ Tool (I; ანთია, როცა მონიშნული ინსტრუმენტია), Delete (Del); R / Shift+R — მობრუნება 90°/45° საკუთარი ცენტრის გარშემო; Mirror X / Mirror Y — ასლი ნიშნის შეცვლით (ზუსტი სარკე ღერძის მიმართ, ფორმაც ბრუნდება, ასლი 10 კადრით გადაფრინდება, ხმა — შესრულდა/არ შესრულდა). ციფრული კლავიატურა: 6 — ასლი მარჯვნივ (თუ ობიექტი X-ზე უარყოფითია), 4 — მარცხნივ (თუ დადებითია), 8 — ზემოთ (თუ Y უარყოფითია), 2 — ქვემოთ (თუ დადებითია); ღერძზე (0) — არ სრულდება; 5 — ასლი იმავე ადგილას (მონიშნულია ასლი). ერთმანეთზე ზუსტად დადებული ობიექტები ლურჯად ჩანს და ზემოთ მათი რაოდენობა წერია (×2, ×3). ასლის შემდეგ ორივე მონიშნულია, ასე რომ 6 და მერე 8 ოთხივე მეოთხედს ავსებს.\n'+
  'Print (ადამიანისთვის — ნახაზი ფურცელზე): Dimensions — Show dims — ზომების ჩვენება; Dim — მონიშნულზე ზომა (ერთი მრგვალი — ⌀, ერთი სხვა — გაბარიტი W და H, ორი — მანძილი ცენტრებს შორის); 1st და Step — ზომების დალაგების წესი (პირველი რიგი კონტურიდან, მერე ბიჯი); ზომის რიცხვზე ორმაგი დაწკაპუნება — შეცვლა, დეტალიც შეიცვლება.\n'+
- 'Tools: Boolean — Union, Subtract, Intersect: ეს ღილაკები კი არა, ნათურებია — თავისით ინთება: ობიექტი ობიექტს ფარავს → ერთიანდებიან (Union); ინსტრუმენტი ობიექტს ფარავს → ჭრის, კიდესაც (Subtract); ინსტრუმენტი ინსტრუმენტს ფარავს → მათი საერთო ნაწილი ჩვეულებრივი დეტალი ხდება (COMMON_n, Intersect), ინსტრუმენტები მისი ჩონჩხია: ჯერ ჩანს, Skeleton OFF მალავს, Skeleton ON აჩენს მოსადიფიცირებლად; ინსტრუმენტებს თუ ისე დაშორებ, რომ საერთო აღარ ჰქონდეთ, დეტალი ქრება და ინსტრუმენტები თავისუფალია. მონიშნულზე აჩვენებს, მონიშვნის გარეშე — მთელ სცენაზე. გასაცალკევებლად — გამოწიე ან სხვა ფენაზე გადაიტანე; Tool — Object ⇄ Tool (I ან T), Lasso (L); Merge (M) — რამდენიმე მონიშნულზე (რომლებიც ერთმანეთს არ ფარავენ): ერთ ჩაკეტილ ჯგუფად აერთიანებს — ერთის დაწკაპუნება მთელ ჯგუფს ნიშნავს, სადაც არ უნდა იყვნენ, ცისფერი წყვეტილი ხაზები ჯგუფის ცენტრთან; მთელ ჯგუფზე ხელახლა Merge — დაშლა; Alt+დაწკაპუნება — მხოლოდ ერთი; ასლი თავის ცალკე ჯგუფს ქმნის. Merge — Objects სვეტშიც (Skeleton-ის ქვემოთ) და Modify-შიც, ანთია თუ მონიშნულზე ჩართულია: გადაფარული Merge-ჩართული ობიექტები ერთ ფორმად ერთდება, მათ ცენტრებს ცისფერი წყვეტილი ხაზი აერთებს და დაწკაპუნებით ერთად ინიშნება (Alt+დაწკაპუნება — მხოლოდ ერთი); ხაზი თუ არ ჩანს, ისინი ცალკეა; Skeleton all — ყველა ჩონჩხის ჩვენება. Export — File-შია (მარცხენა დაწკაპუნება — გკითხავს სად შეინახოს; მარჯვენა — მაშინვე ჩამოიწერს; Save-ზე მარჯვენა — ასლი პირდაპირ). Print-ში Sheet (Frame, Title, Scale) და Output (PNG, JPEG, PDF) ჯერ არ მუშაობს. CNC Cut (ჩარხისთვის): Export — DXF, SVG (ზუსტი კონტურები, მმ); Nesting (დეტალების სია, ფურცელი, განლაგება) და Machine (Kerf, G-code) ჯერ არ მუშაობს. File-ში ასევე: Save to Cloud (საიტზე შენახვა), Workspace (სამუშაო ოთახი), Phone (ტელეფონი პულტად: QR კოდი; მიერთებულზე კომპიუტერის მიკროფონი ქრება, ტელეფონი ლაპარაკობს და კურსორს ამოძრავებს). Display: Fit (a — მთელი სცენა; Shift+A — მხოლოდ მონიშნული), Grid, Names (ობიექტების სახელები ხედში; ნაგულისხმევად დამალულია).\n'+
+ 'Tools: Boolean — Union, Subtract, Intersect: ეს ღილაკები კი არა, ნათურებია — თავისით ინთება: ობიექტი ობიექტს ფარავს → ერთიანდებიან (Union); ინსტრუმენტი ობიექტს ფარავს → ჭრის, კიდესაც (Subtract); ინსტრუმენტი ინსტრუმენტს ფარავს → მათი საერთო ნაწილი ჩვეულებრივი დეტალი ხდება (COMMON_n, Intersect), ინსტრუმენტები მისი ჩონჩხია: ჯერ ჩანს, Skeleton OFF მალავს, Skeleton ON აჩენს მოსადიფიცირებლად; ინსტრუმენტებს თუ ისე დაშორებ, რომ საერთო აღარ ჰქონდეთ, დეტალი ქრება და ინსტრუმენტები თავისუფალია. მონიშნულზე აჩვენებს, მონიშვნის გარეშე — მთელ სცენაზე. გასაცალკევებლად — გამოწიე ან სხვა ფენაზე გადაიტანე; Tool — Object ⇄ Tool (I ან T), Lasso (L); Merge (M) — რამდენიმე მონიშნულზე (რომლებიც ერთმანეთს არ ფარავენ): ერთ ჩაკეტილ ჯგუფად აერთიანებს — ერთის დაწკაპუნება მთელ ჯგუფს ნიშნავს, სადაც არ უნდა იყვნენ, ცისფერი წყვეტილი ხაზები ჯგუფის ცენტრთან; მთელ ჯგუფზე ხელახლა Merge — დაშლა; Alt+დაწკაპუნება — მხოლოდ ერთი; ასლი თავის ცალკე ჯგუფს ქმნის. Merge — Objects სვეტშიც (Skeleton-ის ქვემოთ) და Modify-შიც, ანთია თუ მონიშნულზე ჩართულია: გადაფარული Merge-ჩართული ობიექტები ერთ ფორმად ერთდება, მათ ცენტრებს ცისფერი წყვეტილი ხაზი აერთებს და დაწკაპუნებით ერთად ინიშნება (Alt+დაწკაპუნება — მხოლოდ ერთი); ხაზი თუ არ ჩანს, ისინი ცალკეა; Skeleton all — ყველა ჩონჩხის ჩვენება. Export — File-შია (მარცხენა დაწკაპუნება — გკითხავს სად შეინახოს; მარჯვენა — მაშინვე ჩამოიწერს; Save-ზე მარჯვენა — ასლი პირდაპირ). Print-ში Sheet (Frame, Title, Scale) და Output (PNG, JPEG, PDF) ჯერ არ მუშაობს. CNC Cut (ჩარხისთვის): Export — DXF, SVG (ზუსტი კონტურები, მმ); Nesting (დეტალების სია, ფურცელი, განლაგება) და Machine (Kerf, G-code) ჯერ არ მუშაობს. File-ში ასევე: Save to Cloud (საიტზე შენახვა), Workspace (სამუშაო ოთახი), Phone (ტელეფონი პულტად: QR კოდი; მიერთებულზე კომპიუტერის მიკროფონი ქრება, ტელეფონი ლაპარაკობს და კურსორს ამოძრავებს). Bend (ფურცლის მოღუნვა): View — 2D, 3D, Both (ორივე გვერდიგვერდ); Fold % და Play (3D-ში მოღუნვის ჩვენება; 3D-ში მაუსით გადათრევა — ბრუნვა, ბორბალი — მიახლოება); Bend Line — მოღუნვის ხაზის ხაზვა დეტალზე (დააჭირე, გაავლე, აუშვი; ხაზის დაწკაპუნება — მონიშვნა), ° — კუთხე, Up/Down — მიმართულება, Delete line; Sheet — t (სისქე), R (შიდა რადიუსი), K (auto — DIN 6935), Steel/Inox/Alu; Flat — გაშლის ზომა. დახაზული ზომები გარე (სამუშაო) ზედაპირებიდანაა; მწვანე წყვეტილი — გაშლა (რასაც ლაზერი ჭრის, DXF/SVG ექსპორტიც მას იღებს), წვრილი მწვანე ხაზები — მოღუნვის ზონა; წითლად — ნახვრეტი ხაზთან 2t+R-ზე ახლოს. ბრძანებები: BEND ADD(x1,y1,x2,y2,კუთხე,UP|DOWN), BEND ANGLE, BEND UP/DOWN, SHEET(t,r,k), MATERIAL, BEND FOLD, BEND VIEW, BEND INFO. Display: Fit (a — მთელი სცენა; Shift+A — მხოლოდ მონიშნული), Grid, Names (ობიექტების სახელები ხედში; ნაგულისხმევად დამალულია).\n'+
  'Text (ტექსტი უნიკოდის ფონტებით, ნებისმიერ ენაზე; ასოები ზუსტი რკალებითა და ხაზებით): სვეტის თავში ველი — მონიშნული ტექსტი (დაწკაპუნება — შეცვლა); New Text — მერე ნახაზზე დაწკაპუნება, სადაც ტექსტი დაიწყოს: იქ წითელი კურსორი ჩნდება და ასოები აკრეფისთანავე ჩანს (Enter — ახალი სტრიქონი, ისრები, Backspace, Ctrl+V; Esc ან სხვაგან დაწკაპუნება — მზადაა); ორმაგი დაწკაპუნება ტექსტზე — იქვე შეცვლა; H — დიდი ლათინური ასოს სიმაღლე მმ (ქართული ასოები დაბალია, ზოგი ზევით-ქვევით გადის), Gap — ასოებს შორის მმ, Line — სტრიქონებს შორის (×), ◧ L / C / R ◨ — სწორება; Font — ◀ სახელი ▶, Regular / Bold, Library… — ფონტების ბიბლიოთეკა (საიტის ფონტები და Fontsource-ის ღია ფონტები, ფილტრი: ქართული / Latin / Кириллица, ყოველი ფონტი თავისი ასოებით ჩანს; ქართული ფონტი ცოტაა — Noto Sans/Serif Georgian, FiraGO, DejaVu), Load TTF… — საკუთარი ფონტის ფაილი; ჩაშენებული ფონტი Noto Sans Georgian; ასო, რომელიც ფონტში არ არის (მაგ. რუსული Noto-ში), FiraGO-დან აიღება (საიტიდან). Layout — Straight / On Arc: რკალზე R (რადიუსი), ° (სად დგას: 90 ზემოთ, 270 ქვემოთ, 0 მარჯვნივ), Outside (წრის გარეთ, საათის ისრით, მონეტის ზედა წარწერა) / Inside (შიგნით, საწინააღმდეგოდ, ქვედა წარწერა); მონიშნულ რკალის ტექსტზე ყვითელი წყვეტილი წრე, ■ — რადიუსი გადასათრევად, ◆ — ადგილი წრეზე; ორმაგი დაწკაპუნება წრეზე — მეორე მხარეს; ტექსტი და წრე (CIRCLE) ერთად მონიშნე და On Arc — ტექსტი წრეს მიეკრობა და მასთან ერთად იზრდება და იწევა. Stencil (წკირები) ჯერ არ მუშაობს. To Curve — ყოველი ასო მრუდად. ტექსტის ცენტრი: რკალზე — წრის ცენტრი, სწორზე — ასოების შუა. ინსტრუმენტად ტექსტი ფირფიტიდან ამოიჭრება (8-ის, O-ს შუაგული ცალკე ნაჭრად ჩანს — ის ჩამოვარდება).\n'+
  'ღერძები ხედში: ბოლოში X → და Y ↑; ისართან მიხვალ — მწვანედ ინთება Mirror, დაწკაპუნება მონიშნულის სარკისებურ ასლს აკეთებს: X ღერძის ისარი — ზემოთ ⇄ ქვემოთ (როგორც 8 / 2), Y ღერძის ისარი — მარცხნივ ⇄ მარჯვნივ (როგორც 4 / 6).\n'+
  'რამდენიმე მონიშნული: მანიპულატორი მათ საერთო ცენტრშია (Center ველებივით) — ისრები და ბურთი ყველას ერთად გადაწევს, რკალი ყველას ერთად შეაბრუნებს საერთო ცენტრის გარშემო; Merge ჩართულ მონიშნულებს ცისფერი წყვეტილი ხაზები საერთო ცენტრთან აკავშირებს, სადაც არ უნდა იყვნენ.\n'+
@@ -426,7 +426,11 @@ const C={bar:'#909090',col:'#a0a0a0',vp:'#808080',sep:'#9a9a9a',green:'#9ca89c',
 const F='15px Arial,Helvetica,sans-serif';
 let SW=innerWidth,SH=innerHeight;
 const HH=()=>SH-RAIL;                                   /* the screen above the terminal rail */
-const VR=()=>[COLW,TOPH,Math.max(10,SW-COLW),Math.max(10,HH()-BOTH-TOPH)];   /* the one flat view */
+const BD={view:'2D',draw:false,down:null,mv:null,fold:100,yaw:-35,pitch:32,zoom:1,pick:null,t:2,r:2,k:null,mat:'STEEL',ang:90,dir:1,rot:null};   /* Bend: the view, the line being drawn, the 3D turn, the next line's and sheet's values */
+const VR0=()=>[COLW,TOPH,Math.max(10,SW-COLW),Math.max(10,HH()-BOTH-TOPH)];
+const bend3DOn=()=>tabOn==='Bend'&&BD.view!=='2D';
+const VR=()=>{const r=VR0();if(tabOn==='Bend'&&BD.view==='BOTH')return [r[0],r[1],Math.max(10,Math.floor(r[2]/2)-2),r[3]];return r};   /* the flat view; Bend with both — its left half */
+const VR3=()=>{const r=VR0();if(BD.view==='BOTH'){const w=Math.floor(r[2]/2);return [r[0]+w,r[1],r[2]-w,r[3]]}return r};   /* the 3D view of Bend */
 const V={cx:0,cy:0,px:4};                               /* view centre (mm) and px per mm */
 const S2W=(sx,sy)=>{const [x,y,w,h]=VR();return [V.cx+(sx-(x+w/2))/V.px,V.cy-(sy-(y+h/2))/V.px]};
 const W2S=(wx,wy)=>{const [x,y,w,h]=VR();return [x+w/2+(wx-V.cx)*V.px,y+h/2-(wy-V.cy)*V.px]};
@@ -681,20 +685,20 @@ function pick(x,y,filt){const cand=[...OBJ].reverse().filter(o=>shown(o)&&(!filt
   return cand.find(o=>o.kind==='DIM'&&inside(o,x,y))||(ln?(PICKLINE=true,ln):null)||cand.find(o=>o.tool&&!skT(o)&&inside(o,x,y))||cand.find(o=>(o.kind==='SHAPE'||o.kind==='CURVE')&&!skT(o)&&inside(o,x,y))||cand.find(o=>!skT(o)&&inside(o,x,y))||cand.find(o=>inside(o,x,y))}
 
 /* ---------- moving and turning: a host takes its tools, a part takes its sources ---------- */
-function shift(o,dx,dy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);o.x+=dx;o.y+=dy;
+function shift(o,dx,dy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);o.x+=dx;o.y+=dy;if(o.bends)for(const b of o.bends)for(const p of [b.a,b.b]){p[0]+=dx;p[1]+=dy}
   if(o.kind==='CURVE')for(const p of o.pts){p[0]+=dx;p[1]+=dy}
   if(o.kind==='PART'){for(const L of o.loops||[])for(const e of L){if(e.a){e.cx+=dx;e.cy+=dy}else{e.x1+=dx;e.y1+=dy;e.x2+=dx;e.y2+=dy}}
     if(o.live)for(const nm of [...o.members,...(o.contacts||[])])shift(byName(nm),dx,dy,seen)}
   for(const t of OBJ)if(t.tool&&t.host===o.name)shift(t,dx,dy,seen)}
 function turn(o,a,cx,cy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);
   const t=a*Math.PI/180,co=Math.cos(t),si=Math.sin(t),R=(x,y)=>[cx+(x-cx)*co-(y-cy)*si,cy+(x-cx)*si+(y-cy)*co];
-  [o.x,o.y]=R(o.x,o.y);let r=((o.rot||0)+a)%360;if(r<0)r+=360;o.rot=+r.toFixed(6);
+  [o.x,o.y]=R(o.x,o.y);if(o.bends)for(const b of o.bends){b.a=R(...b.a);b.b=R(...b.b)}let r=((o.rot||0)+a)%360;if(r<0)r+=360;o.rot=+r.toFixed(6);
   if(o.kind==='CURVE'){for(const p of o.pts){const q=R(p[0],p[1]);p[0]=q[0];p[1]=q[1]}curveSync(o)}
   if(o.kind==='PART'){for(const L of o.loops||[])for(const e of L){if(e.a){[e.cx,e.cy]=R(e.cx,e.cy);e.t0+=t;e.t1+=t}else{[e.x1,e.y1]=R(e.x1,e.y1);[e.x2,e.y2]=R(e.x2,e.y2)}}
     if(o.live)for(const nm of [...o.members,...(o.contacts||[])])turn(byName(nm),a,cx,cy,seen)}
   for(const q of OBJ)if(q.tool&&q.host===o.name)turn(q,a,cx,cy,seen)}
 function groupBox(L){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const o of L){const q=bboxOf(o);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[2]);d=Math.max(d,q[3])}return [a,b,c,d]}
-function scaleTree(o,k,cx,cy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);o.x=cx+(o.x-cx)*k;o.y=cy+(o.y-cy)*k;
+function scaleTree(o,k,cx,cy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);o.x=cx+(o.x-cx)*k;o.y=cy+(o.y-cy)*k;if(o.bends)for(const b of o.bends)for(const p of [b.a,b.b]){p[0]=cx+(p[0]-cx)*k;p[1]=cy+(p[1]-cy)*k}
   if(o.kind==='SHAPE'){o.w*=k;o.h*=k;o.r=(o.r||0)*k}
   if(o.txt){o.txt.h*=k;o.txt.sp*=k;if(o.txt.arc)o.txt.arc.r*=k}
   if(o.kind==='CURVE')for(const p of o.pts){p[0]=cx+(p[0]-cx)*k;p[1]=cy+(p[1]-cy)*k}
@@ -703,7 +707,7 @@ function scaleTree(o,k,cx,cy,seen){if(!o||seen.has(o.name)||o.kind==='DIM')retur
   for(const t of OBJ)if(t.tool&&t.host===o.name)scaleTree(t,k,cx,cy,seen)}   /* evenly: a circle stays a circle, a regular polygon stays regular */
 /* reflection about the Y axis (ax 'X': x→−x) or the X axis (ax 'Y': y→−y): places, angles, live contours — the shape turns over too */
 function reflectTree(o,ax,seen){if(!o||seen.has(o.name)||o.kind==='DIM')return;seen.add(o.name);MOVED.add(o.name);const X=ax==='X';
-  if(X)o.x=-o.x;else o.y=-o.y;if(o.txt)o.txt.mx=!o.txt.mx;if(o.kind==='CURVE')for(const p of o.pts){if(X)p[0]=-p[0];else p[1]=-p[1]}if(!isCirc(o)){let r=X?-(o.rot||0):180-(o.rot||0);r%=360;if(r<0)r+=360;o.rot=+r.toFixed(9)}
+  if(X)o.x=-o.x;else o.y=-o.y;if(o.bends)for(const b of o.bends)for(const p of [b.a,b.b]){if(X)p[0]=-p[0];else p[1]=-p[1]}if(o.txt)o.txt.mx=!o.txt.mx;if(o.kind==='CURVE')for(const p of o.pts){if(X)p[0]=-p[0];else p[1]=-p[1]}if(!isCirc(o)){let r=X?-(o.rot||0):180-(o.rot||0);r%=360;if(r<0)r+=360;o.rot=+r.toFixed(9)}
   if(o.kind==='PART'){for(const L of o.loops||[]){for(const e of L){if(e.a){if(X){e.cx=-e.cx;e.t0=Math.PI-e.t0;e.t1=Math.PI-e.t1}else{e.cy=-e.cy;e.t0=-e.t0;e.t1=-e.t1}const t=e.t0;e.t0=e.t1;e.t1=t}
       else{if(X){e.x1=-e.x1;e.x2=-e.x2}else{e.y1=-e.y1;e.y2=-e.y2}[e.x1,e.x2]=[e.x2,e.x1];[e.y1,e.y2]=[e.y2,e.y1]}}L.reverse()}
     if(o.entries)o.entries.reverse();   /* a mirrored belt runs the other way round: the same contacts, in reverse order */
@@ -837,10 +841,10 @@ function draw(){RES=null;const dpr=devicePixelRatio||1;SW=innerWidth;SH=innerHei
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,SW,SH);
   settleParts();
   const [vx,vy,vw,vh]=VR();g.save();g.beginPath();g.rect(vx,vy,vw,vh);g.clip();
-  grid();drawBg();drawObjs();if(GS.dims)drawDims();drawGizmo();drawCurvePts();drawCurveMode();
+  grid();drawBg();drawObjs();if(GS.dims)drawDims();drawGizmo();drawCurvePts();drawCurveMode();bendDraw2D();
   if(LAS.pts){const Q=LAS.pts;g.strokeStyle='#1e50c8';g.setLineDash([7,5]);g.lineWidth=1.5;g.beginPath();Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);if(Q.length>=3)closeDots(Q[Q.length-1],Q[0])}   /* the hand outline blue, its closing line red dots */
   if(mq&&mq.moved){g.strokeStyle='#1e50c8';g.setLineDash([5,4]);g.lineWidth=1;g.strokeRect(Math.min(mq.x0,mq.x1),Math.min(mq.y0,mq.y1),Math.abs(mq.x1-mq.x0),Math.abs(mq.y1-mq.y0));g.setLineDash([])}
-  g.restore();drawUI()}
+  g.restore();if(bend3DOn())bendDraw3D();drawUI()}
 function settleParts(){rel();for(const p of OBJ)if(p.kind==='PART'&&p.live)rebuildPart(p);rel()}
 
 /* ---------- the LightWave frame, drawn on the same canvas ---------- */
@@ -882,7 +886,7 @@ const PSTEPS=[10,20,25,50,75,100,125,150,200,250,300,400,500,1000];   /* the % a
 function one(){const L=selObjs().filter(o=>o.kind!=='DIM');return L.length===1?L[0]:null}
 function selKey(){return selObjs().filter(o=>o.kind!=='DIM').map(o=>o.name).sort().join(',')}
 function pctNow(){const L=selObjs().filter(o=>o.kind!=='DIM');if(!L.length)return null;const B=groupBox(L),w=Math.max(B[2]-B[0],B[3]-B[1]),k=selKey();if(SZ.key!==k)SZ={key:k,w};return w/SZ.w*100}   /* 100% = the size when picked, or when the % box was double-clicked */
-function fieldValue(f){if(f==='tr'||f==='ta'){const A=((textSel()[0]||{}).txt||{}).arc;return A?(f==='tr'?A.r:A.a):null}
+function fieldValue(f){if(f in BFV)return BFV[f]();if(f==='tr'||f==='ta'){const A=((textSel()[0]||{}).txt||{}).arc;return A?(f==='tr'?A.r:A.a):null}
   if(f==='th'||f==='tsp'||f==='tls'){const T=(textSel()[0]||{}).txt||GT;return f==='th'?T.h:f==='tsp'?T.sp:T.ls}
   if(f==='px'||f==='py'){const c=one(),k=ptAct(c);return isCurve(c)&&k!=null?c.pts[k][f==='px'?0:1]:null}
   if(f==='gs')return GS.gs;if(f in TR&&f!=='ax')return TR[f];if(f==='sp')return pctNow();if(f==='sm'){const L=selObjs().filter(q=>q.kind!=='DIM');if(!L.length)return null;const B=groupBox(L);return Math.max(B[2]-B[0],B[3]-B[1])}if(f==='size')return GS.size;if(f==='dsf')return DS.first;if(f==='dss')return DS.step;if(f==='q')return GS.q;
@@ -896,7 +900,7 @@ function fieldValue(f){if(f==='tr'||f==='ta'){const A=((textSel()[0]||{}).txt||{
   if(f==='n')return o.kind==='SHAPE'?Math.round(o.n):null;if(f==='r')return o.kind==='SHAPE'&&!isCirc(o)?rEff(o):null;
   if(f==='x')return piv(o)[0];if(f==='y')return piv(o)[1];if(f==='rot')return o.rot||0;return null}
 const FIELDCMD={tr:v=>'TEXT RADIUS('+v+')',ta:v=>'TEXT START('+v+')',th:v=>'TEXT HEIGHT('+v+')',tsp:v=>'TEXT SPACING('+v+')',tls:v=>'TEXT LINES('+v+')',px:v=>'POINT('+(ptAct(one())+1)+','+v+',*)',py:v=>'POINT('+(ptAct(one())+1)+',*,'+v+')',gs:v=>'GRID SIZE('+v+')',size:v=>'CREATE SIZE('+v+')',w:v=>'SIZE('+v+',*)',h:v=>'SIZE(*,'+v+')',n:v=>'SIDES('+v+')',r:v=>'ROUND('+v+')',x:v=>'POSITION('+v+',*)',y:v=>'POSITION(*,'+v+')',rot:v=>'ANGLE('+v+')',dsf:v=>'DIMSTEP('+v+',*)',dss:v=>'DIMSTEP(*,'+v+')',q:v=>'QUANTIZE('+v+')'};
-const fmtF=(f,v)=>v==null?'':f==='ta'?(+(+v).toFixed(2))+'°':f==='tls'?'× '+(+(+v).toFixed(3)):Number.isNaN(v)?'…':f==='mn'||f==='rn'?'× '+v:f==='rd'?(+(+v).toFixed(3))+'°':f==='sp'?(+(+v).toFixed(2))+' %':f==='n'?(v===0?'0 · წრე':String(v)):f==='rot'?(+(+v).toFixed(3))+'°':fmm(v);
+const fmtF=(f,v)=>v==null?'':f==='bfold'?(+(+v).toFixed(1))+' %':f==='bang'?(+(+v).toFixed(2))+'°':f==='bk'?(+(+v).toFixed(3))+(bkAuto()?' auto':''):f==='ta'?(+(+v).toFixed(2))+'°':f==='tls'?'× '+(+(+v).toFixed(3)):Number.isNaN(v)?'…':f==='mn'||f==='rn'?'× '+v:f==='rd'?(+(+v).toFixed(3))+'°':f==='sp'?(+(+v).toFixed(2))+' %':f==='n'?(v===0?'0 · წრე':String(v)):f==='rot'?(+(+v).toFixed(3))+'°':fmm(v);
 const EDIT={on:false,field:null,text:'',sel:true,cur:0};
 function editStart(f){const v=fieldValue(f);if(v==null)return;EDIT.on=true;EDIT.field=f;EDIT.text=Number.isNaN(v)?'':String(+(+v).toFixed(4));EDIT.sel=true;EDIT.cur=EDIT.text.length;window.SNARK_EDITING=true;draw()}
 function editEnd(apply){if(!EDIT.on)return;const f=EDIT.field,t=EDIT.text.replace(',','.').trim();EDIT.on=false;EDIT.field=null;window.SNARK_EDITING=false;
@@ -921,6 +925,7 @@ function colOf0(tab){const SL=selObjs().filter(q=>q.kind!=='DIM'),isTl=SL.length
     ['Rotate',C.beige,{cmd:'ARRAY ROTATE('+TR.rd+','+TR.rn+')',off:!any}],['tnum','°','rd'],['tnum','×','rn'],['h','Size'],['spin','sp'],['spin','sm'],0,
     ['h','Mirror'],['Mirror X',C.beige,{cmd:'MIRROR(X)',off:!any,key:'4 6'}],['Mirror Y',C.beige,{cmd:'MIRROR(Y)',off:!any,key:'8 2'}],0,
     ['h','Edit'],['Merge',C.beige,{key:'M',cmd:'MERGE',off:!SL.some(q=>!q.tool),on:SL.some(q=>!q.tool)&&SL.filter(q=>!q.tool).every(q=>!q.nomerge)}],['Object ⇄ Tool',C.beige,{key:'I',cmd:'TOOL',off:!any,on:isTl}],['Delete',C.beige,{key:'Del',cmd:'DELETE',off:!any}],0];
+  if(tab==='Bend')return bendCol();
   if(tab==='Print')return [['h','Dimensions'],['Show dims',C.beige,{cmd:GS.dims?'DIMS OFF':'DIMS ON',on:GS.dims}],['Dim',C.beige,{cmd:'DIMMODE',off:!any}],['num','1st','dsf'],['num','Step','dss'],0,
     ['h','Sheet'],['Frame',C.beige,{off:true}],['Title',C.beige,{off:true}],['Scale',C.beige,{off:true}],0,['h','Output'],['PNG',C.beige,{off:true}],['JPEG',C.beige,{off:true}],['PDF',C.beige,{off:true}],0];   /* for a person: the drawing on a sheet */
   if(tab==='CNC Cut')return [['h','Export'],['DXF',C.beige,{cmd:'EXPORT AS(DXF)',off:!OBJ.length}],['SVG',C.beige,{cmd:'EXPORT AS(SVG)',off:!OBJ.length}],0,
@@ -935,7 +940,7 @@ function colOf0(tab){const SL=selObjs().filter(q=>q.kind!=='DIM'),isTl=SL.length
       ['To Curve',C.beige,{cmd:'TO CURVE',off:!SL.some(q=>q.kind!=='CURVE')}],0]}
   if(tab==='Display')return [['h','View'],['Fit',C.beige,{key:'A',cmd:'FIT'}],['Grid',C.beige,{cmd:GS.grid?'GRID OFF':'GRID ON',on:GS.grid}],['Names',C.beige,{cmd:GS.names?'NAMES OFF':'NAMES ON',on:GS.names}],0];
   return []}
-const TABS=[['Objects',80],['Modify',74],['Tools',66],['Text',56],['Print',58],['CNC Cut',82],['Display',84]];
+const TABS=[['Objects',80],['Modify',74],['Tools',66],['Text',56],['Bend',58],['Print',58],['CNC Cut',82],['Display',84]];
 function buildUI(){const H=HH();
   el(COLW-3,0,SW,TOPH,drawFill,{bg:C.bar});el(0,H-BOTH,SW,BOTH,drawFill,{bg:C.bar});el(0,0,COLW-3,H-BOTH,drawFill,{bg:C.col,act:'colbg'});el(COLW-3,TOPH,3,H-TOPH-BOTH,drawFill,{bg:'#7a7a7a'});
   let top=null,bot=0,y=6;   /* as in Relis: the column from the top, File first */
@@ -958,6 +963,10 @@ function buildUI(){const H=HH();
     if(it[0]==='wt'){const T=(textSel()[0]||{}).txt||GT;for(const [w,x0,lab] of [[400,4,'Regular'],[700,65,'Bold']])el(x0,y,60,21,drawBtn,{label:lab,bg:C.beige,on:T.wt===w,act:'cmd',cmd:'FONT WEIGHT('+w+')',lx:6});bot=y+21;y+=22;continue}
     if(it[0]==='font'){const T=(textSel()[0]||{}).txt||GT;el(4,y,17,21,drawArrow,{dir:-1,act:'arrow',key2:'font',label:'Font ◀'});const nm=fontName(T.font);
       el(22,y,85,21,drawValue,{label:nm.length>11?nm.slice(0,10)+'…':nm,act:'cmd',cmd:'FONT LIBRARY',label2:'Font'});el(108,y,17,21,drawArrow,{dir:1,act:'arrow',key2:'font',label:'Font ▶'});bot=y+21;y+=22;continue}
+    if(it[0]==='bview'){for(const [k,x0,lab] of [['2D',4,'2D'],['3D',45,'3D'],['BOTH',86,'Both']])el(x0,y,39,21,drawBtn,{label:lab,bg:C.beige,on:BD.view===k,act:'cmd',cmd:'BEND VIEW('+k+')',lx:k==='BOTH'?4:10});bot=y+21;y+=22;continue}
+    if(it[0]==='bdir'){const p=bendPicked(),d=p?p.b.dir:BD.dir;for(const [k,x0,lab] of [[1,4,'Up'],[-1,65,'Down']])el(x0,y,60,21,drawBtn,{label:lab,bg:C.beige,on:d===k,act:'cmd',cmd:k>0?'BEND UP':'BEND DOWN',lx:12});bot=y+21;y+=22;continue}
+    if(it[0]==='bmat'){const T=bendTarget(),m=T?smOf(T).mat:BD.mat;for(const [k,x0,lab] of [['STEEL',4,'Steel'],['INOX',45,'Inox'],['ALU',86,'Alu']])el(x0,y,39,21,drawBtn,{label:lab,bg:C.beige,on:m===k,act:'cmd',cmd:'MATERIAL('+k+')',lx:3});bot=y+21;y+=22;continue}
+    if(it[0]==='binfo'){const t=bendInfoShort();el(4,y,121,21,drawValue,{label:t||'—',dim:!t,act:t?'cmd':null,cmd:'BEND INFO',label2:'Flat'});bot=y+21;y+=22;continue}
     if(it[0]==='axes'){for(const [k,x0] of [['X',4],['Y',65]])el(x0,y,60,21,drawBtn,{label:k,bg:C.beige,on:TR.ax===k,act:'axis',k,lx:25,label2:'Move '+k});bot=y+21;y+=22;continue}
     if(it[0]==='tnum'){const f=it[2],ed=EDIT.on&&EDIT.field===f,v=fieldValue(f),need=it[3]&&it[3].sel;
       el(4,y,30,21,drawHead,{label:it[1],lx:5,small:1,field:f,act:v==null?null:'edit'});el(35,y,90,21,drawValue,{label:ed?EDIT.text:fmtF(f,v),edit:ed,sel:ed&&EDIT.sel,dim:v==null,act:v==null?null:'edit',field:f});bot=y+21;y+=22;continue}
@@ -1030,7 +1039,7 @@ function drawLayer(g,w,h,o){const k=o.k,fg=LAY.fg.has(k)&&!(FL.label==='Layer '+
   if(OBJ.some(b=>b.kind!=='DIM'&&layOf(b)===k)){g.fillStyle='#000';g.beginPath();g.moveTo(3,3);g.lineTo(8,3);g.lineTo(3,8);g.closePath();g.fill()}}
 function flashOff(){if(FL.t)clearInterval(FL.t);FL.t=null;FL.label=FL.field=null;draw()}
 function flashOn(lab,field){if(FL.t)clearInterval(FL.t);FL.label=lab||null;FL.field=field||null;FL.vis=true;FL.t=setInterval(()=>{FL.vis=!FL.vis;draw()},350);draw()}
-const BTNMAP=[[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
+const BTNMAP=[[/^BEND (LINE|ADD)/,'Bend Line','Bend'],[/^BEND DELETE/,'Delete line','Bend'],[/^BEND ANGLE/,{f:'bang'},'Bend'],[/^BEND UP/,'Up','Bend'],[/^BEND DOWN/,'Down','Bend'],[/^BEND FOLD/,{f:'bfold'},'Bend'],[/^BEND PLAY/,'Play','Bend'],[/^BEND VIEW\(2D/,'2D','Bend'],[/^BEND VIEW\(3D/,'3D','Bend'],[/^BEND VIEW/,'Both','Bend'],[/^BEND INFO/,'Flat','Bend'],[/^SHEET\(\*,\*/,{f:'bk'},'Bend'],[/^SHEET\(\*/,{f:'br'},'Bend'],[/^SHEET/,{f:'bt'},'Bend'],[/^MATERIAL\(I/,'Inox','Bend'],[/^MATERIAL\(A/,'Alu','Bend'],[/^MATERIAL/,'Steel','Bend'],[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
   [/^SIZE/,{f:'w'},'Objects'],[/^SIDES/,{f:'n'},'Objects'],[/^ROUND/,{f:'r'},'Objects'],[/^POSITION\(\*/,{f:'y'},'Objects'],[/^(POSITION|MOVE)/,{f:'x'},'Objects'],[/^CENTER/,'Center','Objects'],[/^ANGLE/,{f:'rot'},'Objects'],[/^MANIPULATOR/,'Manipulator','Objects'],
   [/^UNION/,'Union','Tools'],[/^SUBTRACT/,'Subtract','Tools'],[/^INTERSECT/,'Intersect','Tools'],[/^SKELETON ALL/,'Skeleton all','Tools'],[/^SKELETON/,'Skeleton','Objects'],[/^ARRAY MOVE\(Y/,'Move Y','Modify'],[/^ARRAY MOVE/,'Move','Modify'],[/^ARRAY ROTATE/,'Rotate','Modify'],[/^SCALE/,{f:'sm'},'Modify'],[/^ROTATE/,'Rotate','Modify'],[/^TOOL/,'Object ⇄ Tool','Modify'],[/^MERGE/,'Merge','Modify'],[/^DELETE/,'Delete','Modify'],
   [/^(DIMMODE|DIM AUTO|DIM\b|DIMG)/,'Dim','Print'],[/^DIMS /,'Show dims','Print'],[/^DIMSTEP/,{f:'dsf'},'Print'],[/^EXPORT(?: AS)?\(SVG/,'File',null],[/^EXPORT(?: AS)?\(DXF/,'File',null],[/^(OPEN|SAVE)/,'File',null],
@@ -1042,7 +1051,7 @@ function flashCmd(c){const u=String(c).toUpperCase().replace(/\./g,' ').trim(),t
 
 /* ---------- the mouse: LightWave's picking rules ---------- */
 const LAS={pts:null};let lastPt=[0,0,false],RMODE=false;let drag=null,mq=null,pan=null;
-cv.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const sx=e.clientX,sy=e.clientY;lastPt=[sx,sy,e.shiftKey];
+cv.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const sx=e.clientX,sy=e.clientY;lastPt=[sx,sy,e.shiftKey];if(bendDown(e,sx,sy))return;
   if(TE&&inView(sx,sy)&&e.button===0){teEnd();return}   /* typing: a click on the drawing ends it */
   if(TE&&!inView(sx,sy))teEnd();
   if(TM&&inView(sx,sy)&&e.button===0){const [x,y]=S2W(sx,sy);teStart(null,x,y);return}
@@ -1077,7 +1086,7 @@ cv.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const sx=e.clientX
     remember();drag=hit.kind==='DIM'?{dim:hit,moved:false,was,hit,onLab:!!(hit._lab&&Math.abs(x-hit._lab[0])<=hit._lab[2]&&Math.abs(y-hit._lab[1])<=hit._lab[3])}:{x,y,moved:false,was,hit,G};cv.setPointerCapture(e.pointerId)}
   else mq={x0:sx,y0:sy,x1:sx,y1:sy,moved:false,add:SEL.size===0||e.shiftKey,shift:e.shiftKey};
   draw()});
-cv.addEventListener('pointermove',e=>{
+cv.addEventListener('pointermove',e=>{if(bendMove(e))return;
   {const h=inView(e.clientX,e.clientY)?axisHit(e.clientX,e.clientY):null;if(h!==AXH){AXH=h;cv.style.cursor=h?'pointer':'';draw()}}
   if(ARCDRAG){arcDrag(e.clientX,e.clientY);return}
   if(pan){V.cx=pan.cx-(e.clientX-pan.sx)/V.px;V.cy=pan.cy+(e.clientY-pan.sy)/V.px;draw();return}
@@ -1094,7 +1103,7 @@ cv.addEventListener('pointermove',e=>{
     let dx=snap(x-drag.x),dy=snap(y-drag.y);if(drag.gz==='x')dy=0;else if(drag.gz==='y')dx=0;
     if(dx||dy){const seen=new Set();for(const o of selObjs())shift(o,dx,dy,seen);settleParts();drag.x+=dx;drag.y+=dy;drag.moved=true;draw()}return}
   if(mq){mq.x1=e.clientX;mq.y1=e.clientY;if(Math.hypot(mq.x1-mq.x0,mq.y1-mq.y0)>3)mq.moved=true;draw()}});
-addEventListener('pointerup',e=>{
+addEventListener('pointerup',e=>{if(bendUp(e))return;
   if(ARCDRAG){const o=byName(ARCDRAG.name);ARCDRAG=null;if(o&&o.txt.arc)note2(o.name+': R '+rnd(o.txt.arc.r)+' მმ, '+rnd(o.txt.arc.a)+'°');draw();return}
   if(pan){pan=null;return}
   if(CM&&CM.down){const d=CM.down;CM.down=null;const [x,y]=S2W(e.clientX,e.clientY);
@@ -1135,7 +1144,7 @@ cv.addEventListener('dblclick',e=>{if(CM&&inView(e.clientX,e.clientY)){curveFini
     if(u&&u.o.field==='sp'){editEnd(false);const L=selObjs().filter(o=>o.kind!=='DIM');if(L.length){const B=groupBox(L);SZ={key:selKey(),w:Math.max(B[2]-B[0],B[3]-B[1])};note2('Size: ახლანდელი ზომა = 100%')}draw()}return}   /* the % box: now is 100% */   /* the Center heading: to the origin */const [x,y]=S2W(e.clientX,e.clientY);
   const dm=GS.dims&&[...OBJ].reverse().find(o=>o.kind==='DIM'&&inside(o,x,y));if(dm){dimEdit(dm,e.clientX,e.clientY);return}
   {const P=gzCenter();if(P&&GZ.show){const [ox,oy]=W2S(...P);if(Math.hypot(e.clientX-ox,e.clientY-oy)<=9)exec('TOOL')}}});   /* the white ball of the manipulator: object ⇄ tool */
-cv.addEventListener('wheel',e=>{e.preventDefault();if(!inView(e.clientX,e.clientY))return;const [wx,wy]=S2W(e.clientX,e.clientY);const f=Math.exp(-e.deltaY*0.0012);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(bendWheel(e))return;if(!inView(e.clientX,e.clientY))return;const [wx,wy]=S2W(e.clientX,e.clientY);const f=Math.exp(-e.deltaY*0.0012);
   V.px=Math.max(0.02,Math.min(400,V.px*f));const [nx,ny]=S2W(e.clientX,e.clientY);V.cx+=wx-nx;V.cy+=wy-ny;draw()},{passive:false});
 addEventListener('keydown',e=>{
   if(TE){teKey(e);return}
@@ -1325,7 +1334,7 @@ function dimEdit(o,cx,cy){const v=dimVal(o);if(v==null)return;
 const degN=t=>{let d=t*180/Math.PI;while(d<0)d+=360;while(d>=360)d-=360;return d};
 function tidyLoop(L){const M=mergeEdges(L);if(M.length>1){const a=M[M.length-1],b=M[0];   /* the arc cut where the loop began joins again */
     if(a.a&&b.a&&Math.abs(a.cx-b.cx)<1e-9&&Math.abs(a.cy-b.cy)<1e-9&&Math.abs(a.r-b.r)<1e-9&&(a.t1-a.t0)*(b.t1-b.t0)>0){const d=(((b.t0-a.t1)%TAU)+TAU)%TAU;if(d<1e-9||TAU-d<1e-9){a.t1=a.t1+(b.t1-b.t0);M.shift()}}}return M}
-function loopsAll(){settleParts();RES=null;const out=[];for(const gp of results().groups)out.push(...gp.loops.map(tidyLoop));RES=null;return out}   /* what is cut: the result, tools and skeleton stay home */
+function loopsAll(){settleParts();RES=null;const out=[];for(const gp of results().groups)out.push(...bendCutLoops(gp).map(tidyLoop));RES=null;return out}   /* what is cut: the result, tools and skeleton stay home */
 function openAll(){return OBJ.filter(o=>isOpenC(o)&&!o.tool).map(o=>mergeEdges(curveEdges(o)))}   /* open curves: lines, not regions */
 function expSVG(){const LL=loopsAll(),OL=openAll();let lo=[1e18,1e18],hi=[-1e18,-1e18];const put=(x,y)=>{lo[0]=Math.min(lo[0],x);lo[1]=Math.min(lo[1],y);hi[0]=Math.max(hi[0],x);hi[1]=Math.max(hi[1],y)};
   for(const L of [...LL,...OL])for(const e of L){if(e.a){const s0=eS(e),s1=eE(e);put(...s0);put(...s1);for(let k=-8;k<=8;k++){const t=k*Math.PI/2;if(arcU(e,t)!=null)put(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t))}}else{put(e.x1,e.y1);put(e.x2,e.y2)}}   /* exact extents */
@@ -1841,7 +1850,153 @@ def('GRID OFF','','ბადე დამალულია',()=>{GS.grid=false;
 def('MANIPULATOR','','მანიპულატორის ჩართვა/გამორთვა',()=>{GZ.show=!GZ.show;return GZ.show?'ჩართულია':'გამორთულია'});
 def('MANIPULATOR ON','','მანიპულატორის ჩართვა (მარჯვენა კლიკი მონიშნულზე)',()=>{GZ.show=true;return 'ჩართულია'});
 def('MANIPULATOR OFF','','მანიპულატორის გამორთვა',()=>{GZ.show=false;return 'გამორთულია'});
-def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
+/* ===== Bend (Snark2D_77): bend lines on a part · its flat pattern · the folded part in 3D =====
+   A bend line belongs to the part (o.bends, world coordinates; it moves, turns and mirrors with the part); the sheet — o.sm {t, r, k, mat}.
+   The drawn part is measured from the working (outer) faces: the bend line is where the outer faces meet.
+   Flat pattern: on each bend the far side comes nearer by BD = 2·SB − BA, SB = (R+t)·tan(A/2), BA = A·(R + K·t); K by DIN 6935 unless given.
+   3D: each piece turns round its bend line (sharp, on the outer face); the root — the largest piece — stays. */
+const MATS=[['STEEL','Steel',400],['INOX','Inox',600],['ALU','Alu',250]];   /* σ, MPa: for the press force later */
+function kAuto(r,t){const q=r/t;if(q>=5)return .5;return Math.max(.2,Math.min(.5,(0.65+0.5*Math.log10(Math.max(q,.05)))/2))}   /* DIN 6935 */
+function smOf(o){const s=(o&&o.sm)||{};return {t:s.t??BD.t,r:s.r??BD.r,k:s.k??null,mat:s.mat??BD.mat}}
+const kOf=s=>s.k??kAuto(s.r,s.t);
+function bendGeo(b,s){const A=Math.min(179,Math.max(0.5,Math.abs(b.ang)))*Math.PI/180,K=kOf(s),BA=A*(s.r+K*s.t),SB=(s.r+s.t)*Math.tan(A/2);return {A,BA,SB,BD:2*SB-BA,K}}
+function bfr(b){const dx=b.b[0]-b.a[0],dy=b.b[1]-b.a[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L];return {u,n:[-u[1],u[0]],len:L}}
+const vadd=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
+function regArea(R){let A=0;for(const L of R)A+=loopArea(L);return A}
+function comps(R){R=normRegion(R);const O=R.filter(L=>loopArea(L)>0),H=R.filter(L=>loopArea(L)<=0);return O.map(o=>[o,...H.filter(h=>insideRegion([o],eP(h[0],.5)))])}
+function midInside(R,b){for(const t of [.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8,.15,.85,.1,.9]){const p=[b.a[0]+(b.b[0]-b.a[0])*t,b.a[1]+(b.b[1]-b.a[1])*t];if(insideRegion(R,p))return p}return null}
+function halfPlane(m,u,n,side,BIG){const p0=vadd(m,u,-BIG),p1=vadd(m,u,BIG),p2=vadd(p1,n,side*BIG),p3=vadd(p0,n,side*BIG),P=[p0,p1,p2,p3];return P.map((p,i)=>{const q=P[(i+1)%4];return {x1:p[0],y1:p[1],x2:q[0],y2:q[1]}})}
+function bendsOfGroup(gp){const B=[];for(const o of gp.members)if(o.bends)o.bends.forEach((b,i)=>B.push({o,i,b}));return B}
+const BCACHE=new Map();
+function bendSolve(gp){const B=bendsOfGroup(gp);if(!B.length)return null;const key=JSON.stringify([gp.loops,B.map(x=>[x.b.a,x.b.b])]);if(BCACHE.has(key)){const S=BCACHE.get(key);if(S.E)for(const ed of S.E)ed.b=B[ed.k].b;S.host=B[0].o;return S}
+  const S=bendSolve0(gp,B);if(BCACHE.size>60)BCACHE.clear();BCACHE.set(key,S);return S}
+function bendSolve0(gp,B){const R0=normRegion(gp.loops);const host=B[0].o;if(!R0.length)return {err:'დეტალი ცარიელია',host};
+  let lo=[1e18,1e18],hi=[-1e18,-1e18];for(const L of R0)for(const e of L)for(const u of [0,.5,1]){const p=eP(e,u);lo=[Math.min(lo[0],p[0]),Math.min(lo[1],p[1])];hi=[Math.max(hi[0],p[0]),Math.max(hi[1],p[1])]}
+  const BIG=(Math.hypot(hi[0]-lo[0],hi[1]-lo[1])+10)*4,ep=1e-4,P=[R0],E=[];
+  for(let k=0;k<B.length;k++){const b=B[k].b,{u,n,len}=bfr(b);if(len<1e-6)return {err:'ხაზი '+(k+1)+' ძალიან მოკლეა',host};const m=midInside(R0,b);if(!m)return {err:'ხაზი '+(k+1)+' დეტალს არ კვეთს',host};
+    const pi=P.findIndex(R=>insideRegion(R,vadd(m,n,ep))&&insideRegion(R,vadd(m,n,-ep)));if(pi<0)return {err:'ხაზი '+(k+1)+' სხვა ხაზს ან კიდეს ემთხვევა',host};
+    const Rp=P[pi],cp=comps(boolRegion(Rp,[halfPlane(m,u,n,1,BIG)],'int')).find(c=>insideRegion(c,vadd(m,n,ep))),cm=comps(boolRegion(Rp,[halfPlane(m,u,n,-1,BIG)],'int')).find(c=>insideRegion(c,vadd(m,n,-ep)));
+    if(!cp||!cm)return {err:'ხაზი '+(k+1)+' დეტალს ბოლომდე ვერ ყოფს',host};
+    const flap=regArea(cp)<=regArea(cm)?cp:cm,rest=boolRegion(Rp,flap,'sub');if(!rest.length)return {err:'ხაზი '+(k+1)+' დეტალს ვერ ყოფს',host};
+    P[pi]=normRegion(rest);P.push(normRegion(flap));E.push({k,b,m,u,n})}
+  for(const ed of E){ed.pc=P.findIndex(R=>insideRegion(R,vadd(ed.m,ed.n,ep)));ed.pm=P.findIndex(R=>insideRegion(R,vadd(ed.m,ed.n,-ep)));if(ed.pc<0||ed.pm<0||ed.pc===ed.pm)return {err:'ხაზი '+(ed.k+1)+' ორ ნაწილს შორის არ დევს',host}}
+  let root=0;P.forEach((R,i)=>{if(regArea(R)>regArea(P[root]))root=i});
+  const par=new Array(P.length).fill(-2),order=[];par[root]=-1;const Q=[root],used=new Set();
+  while(Q.length){const p=Q.shift();for(const ed of E){if(used.has(ed))continue;let c=-1,s=0;if(ed.pm===p){c=ed.pc;s=1}else if(ed.pc===p){c=ed.pm;s=-1}else continue;used.add(ed);
+      if(par[c]!==-2)return {err:'მოღუნვის ხაზები ნაწილს ორივე მხრიდან კრავს — ასე ვერ მოიღუნება',host};par[c]=p;order.push({c,p,ed,s});Q.push(c)}}
+  if(par.some(v=>v===-2))return {err:'ერთი ნაწილი არცერთ ხაზზე არ ჰკიდია',host};
+  return {P,E,root,order,host,R0}}
+/* the flat pattern: each piece comes nearer its parent by BD; the zone of each bend between two thin lines */
+function bendFlat(S){const s=smOf(S.host),sh=S.P.map(()=>[0,0]),zones=[];
+  for(const {c,p,ed,s:sd} of S.order){const G=bendGeo(ed.b,s);sh[c]=vadd(sh[p],ed.n,-sd*G.BD);
+    const m=vadd(ed.m,sh[p],1),ta=(ed.b.a[0]-ed.m[0])*ed.u[0]+(ed.b.a[1]-ed.m[1])*ed.u[1],tb=(ed.b.b[0]-ed.m[0])*ed.u[0]+(ed.b.b[1]-ed.m[1])*ed.u[1];
+    for(const off of [-G.SB,G.BA-G.SB]){const q=vadd(m,ed.n,sd*off);zones.push([vadd(q,ed.u,ta),vadd(q,ed.u,tb)])}}
+  const mv=(R,d)=>R.map(L=>L.map(e=>e.a?{...e,cx:e.cx+d[0],cy:e.cy+d[1]}:{x1:e.x1+d[0],y1:e.y1+d[1],x2:e.x2+d[0],y2:e.y2+d[1]}));
+  let F=mv(S.P[S.root],sh[S.root]);S.P.forEach((R,i)=>{if(i!==S.root){const N=boolRegion(F,mv(R,sh[i]),'union');if(N.length)F=N}});return {loops:F,zones,sh}}
+function loopPts(L){const P=[];for(const e of L){if(e.a){const sw=e.t1-e.t0,k=Math.max(2,Math.ceil(Math.abs(sw)/(Math.PI/18)));for(let i=0;i<k;i++)P.push(eP(e,i/k))}else P.push([e.x1,e.y1])}return P}
+function boxOfLoops(R){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const L of R)for(const p of loopPts(L)){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}return [a,b,c,d]}
+/* what the laser cuts: a bent part — its flat pattern */
+function bendCutLoops(gp){const S=bendSolve(gp);if(!S||S.err)return gp.loops;return bendFlat(S).loops}
+function groupOf(o){return results().groups.find(gp=>gp.members.includes(o))}
+function bendHostAt(a,b){const RS=results();for(const t of [.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8]){const p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    for(const gp of RS.groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!insideRegion(gp.loops,p))continue;return gp.members.find(o=>o.bends&&o.bends.length)||gp.members.find(o=>inside(o,p[0],p[1]))||gp.members[0]}}return null}
+function bendTarget(){if(BD.pick){const o=byName(BD.pick.o);if(o&&o.bends&&o.bends[BD.pick.i])return o;BD.pick=null}
+  for(const n of SEL){const o=byName(n);if(!o)continue;if(o.bends&&o.bends.length)return o;const gp=groupOf(o);if(gp){const h=gp.members.find(m=>m.bends&&m.bends.length);if(h)return h}}return null}
+function bendPicked(){const o=bendTarget();return o&&BD.pick&&BD.pick.o===o.name?{o,b:o.bends[BD.pick.i]}:null}
+const bkAuto=()=>{const T=bendTarget();return (T?smOf(T).k:BD.k)==null};
+function bendNear(sx,sy){let best=null,bd=7;for(const o of OBJ){if(!o.bends||!shown(o))continue;o.bends.forEach((b,i)=>{const A=W2S(...b.a),B2=W2S(...b.b),d=segDist([sx,sy],A,B2);if(d<bd){bd=d;best={o,i}}})}return best}
+/* the left column of Bend */
+function bendCol(){const p=bendPicked(),has=OBJ.some(o=>o.bends&&o.bends.length);
+  return [['h','View'],['bview'],['tnum','Fold','bfold'],['Play',C.beige,{cmd:'BEND PLAY',off:!has}],0,
+    ['h','Line'],['Bend Line',C.beige,{cmd:'BEND LINE',on:BD.draw}],['tnum','°','bang'],['bdir'],['Delete line',C.beige,{cmd:'BEND DELETE',off:!p}],0,
+    ['h','Sheet'],['tnum','t','bt'],['tnum','R','br'],['tnum','K','bk'],['bmat'],0,['h','Flat'],['binfo'],0]}
+const BFV={bfold:()=>BD.fold,bang:()=>{const p=bendPicked();return p?p.b.ang:BD.ang},bt:()=>{const T=bendTarget();return T?smOf(T).t:BD.t},br:()=>{const T=bendTarget();return T?smOf(T).r:BD.r},bk:()=>{const T=bendTarget();return kOf(T?smOf(T):{t:BD.t,r:BD.r,k:BD.k})}};
+Object.assign(FIELDCMD,{bfold:v=>'BEND FOLD('+v+')',bang:v=>'BEND ANGLE('+v+')',bt:v=>'SHEET('+v+',*,*)',br:v=>'SHEET(*,'+v+',*)',bk:v=>'SHEET(*,*,'+v+')'});
+function bendInfoShort(){const T=bendTarget()||OBJ.find(o=>o.bends&&o.bends.length);if(!T)return null;const gp=groupOf(T);if(!gp)return null;const S=bendSolve(gp);if(!S||S.err)return 'შეცდომა';const b=boxOfLoops(bendFlat(S).loops);return (+(b[2]-b[0]).toFixed(1))+' × '+(+(b[3]-b[1]).toFixed(1))}
+/* 2D: the bend lines always; in Bend — the flat pattern in green over the part, the zones, holes too near a bend */
+function bendDraw2D(){const hosts=OBJ.filter(o=>o.bends&&o.bends.length&&shown(o));
+  for(const o of hosts)o.bends.forEach((b,i)=>{const pk=BD.pick&&BD.pick.o===o.name&&BD.pick.i===i,A=W2S(...b.a),B2=W2S(...b.b);g.setLineDash([14,4,3,4]);g.lineWidth=pk?3:1.8;g.strokeStyle=pk?'#ffe14d':b.dir>0?'#0b4f9c':'#9c0f6f';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B2[0],B2[1]);g.stroke();g.setLineDash([]);
+    const mx=(A[0]+B2[0])/2,my=(A[1]+B2[1])/2;g.font='bold 12px Arial';g.textBaseline='middle';const t=rnd(b.ang)+'° '+(b.dir>0?'Up':'Down'),tw=g.measureText(t).width;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(mx+6,my-16,tw+6,15);g.fillStyle=b.dir>0?'#0b4f9c':'#9c0f6f';g.fillText(t,mx+9,my-8)});
+  if(tabOn==='Bend'){const done=new Set();for(const o of hosts){const gp=groupOf(o);if(!gp||done.has(gp))continue;done.add(gp);const S=bendSolve(gp);
+      if(!S||S.err){const [sx,sy]=W2S(o.x,o.y);g.font='bold 13px Arial';g.fillStyle='#d01010';g.fillText(S?S.err:'',sx+8,sy+18);continue}
+      const s=smOf(S.host),F=bendFlat(S);pathLoops(F.loops);g.setLineDash([9,4]);g.lineWidth=1.8;g.strokeStyle='#0a8f3c';g.stroke();g.setLineDash([2,3]);g.lineWidth=1;
+      for(const [a,b] of F.zones){const A=W2S(...a),B2=W2S(...b);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B2[0],B2[1]);g.stroke()}g.setLineDash([]);
+      for(const {ed} of S.order){const G=bendGeo(ed.b,s),lim=2*s.t+s.r;   /* a hole nearer than 2t + R to the line: it will be pulled out of shape */
+        const ta=(ed.b.a[0]-ed.m[0])*ed.u[0]+(ed.b.a[1]-ed.m[1])*ed.u[1],tb=(ed.b.b[0]-ed.m[0])*ed.u[0]+(ed.b.b[1]-ed.m[1])*ed.u[1];
+        for(const L of S.R0){if(loopArea(L)>=0)continue;const Pp=loopPts(L),D=Pp.map(p=>(p[0]-ed.m[0])*ed.n[0]+(p[1]-ed.m[1])*ed.n[1]),T=Pp.map(p=>(p[0]-ed.m[0])*ed.u[0]+(p[1]-ed.m[1])*ed.u[1]);
+          if(Math.max(...T)<Math.min(ta,tb)-lim||Math.min(...T)>Math.max(ta,tb)+lim)continue;const cr=Math.min(...D)<0&&Math.max(...D)>0,d=cr?0:Math.min(...D.map(Math.abs));
+          if(d<lim){pathLoops([L]);g.lineWidth=3;g.strokeStyle='#e01414';g.stroke();const q=W2S(...Pp[0]);g.font='bold 12px Arial';g.fillStyle='#e01414';g.textBaseline='middle';g.fillText(cr?'ხაზზეა — დაიმანჭება':'ახლოსაა: '+rnd(d)+' < '+rnd(lim),q[0]+8,q[1]);g.textBaseline='alphabetic'}}}
+      const bx=boxOfLoops(F.loops),[tx,ty]=W2S(bx[0],bx[1]);g.font='bold 13px Arial';g.fillStyle='#0a6f2e';g.textBaseline='top';g.fillText('Flat '+rnd(bx[2]-bx[0])+' × '+rnd(bx[3]-bx[1])+' mm · t '+rnd(s.t)+' · R '+rnd(s.r)+' · K '+(+kOf(s).toFixed(3)),tx,ty+8);g.textBaseline='alphabetic'}}
+  if(BD.down&&BD.mv){const A=W2S(...BD.down),B2=W2S(...BD.mv);g.setLineDash([10,4,3,4]);g.lineWidth=2.4;g.strokeStyle='#ffe14d';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B2[0],B2[1]);g.stroke();g.setLineDash([])}}
+/* 3D: the folded part, isometric; drag — turn, wheel — nearer */
+const MI=[1,0,0,0,0,1,0,0,0,0,1,0];
+function mmul(A,B){const C=new Array(12);for(let r=0;r<3;r++)for(let c=0;c<4;c++){let s=0;for(let k=0;k<3;k++)s+=A[r*4+k]*B[k*4+c];if(c===3)s+=A[r*4+3];C[r*4+c]=s}return C}
+function mrot(p,a,phi){const [x,y,z]=a,c=Math.cos(phi),s=Math.sin(phi),k=1-c,R=[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k];
+  return [R[0],R[1],R[2],p[0]-(R[0]*p[0]+R[1]*p[1]+R[2]*p[2]),R[3],R[4],R[5],p[1]-(R[3]*p[0]+R[4]*p[1]+R[5]*p[2]),R[6],R[7],R[8],p[2]-(R[6]*p[0]+R[7]*p[1]+R[8]*p[2])]}
+const mapp=(M,p)=>[M[0]*p[0]+M[1]*p[1]+M[2]*p[2]+M[3],M[4]*p[0]+M[5]*p[1]+M[6]*p[2]+M[7],M[8]*p[0]+M[9]*p[1]+M[10]*p[2]+M[11]];
+function bendModel(){const F=[];for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length)continue;const S=bendSolve(gp),ok=S&&!S.err;
+    const s=smOf(ok?S.host:gp.members.find(o=>o.sm)),t=s.t,P=ok?S.P:[normRegion(gp.loops)],M=P.map(()=>MI);
+    if(ok)for(const {c,p,ed,s:sd} of S.order){const th=Math.min(179,Math.abs(ed.b.ang))*Math.PI/180*BD.fold/100,phi=th*(ed.b.dir>0?1:-1)*sd;M[c]=mmul(M[p],mrot([ed.m[0],ed.m[1],ed.b.dir>0?-t:0],[ed.u[0],ed.u[1],0],phi))}
+    P.forEach((R,i)=>{const LP=R.map(loopPts);F.push({cap:1,loops:LP.map(L=>L.map(p=>mapp(M[i],[p[0],p[1],0])))});F.push({cap:1,loops:LP.map(L=>L.map(p=>mapp(M[i],[p[0],p[1],-t])))});
+      for(const L of LP)for(let j=0;j<L.length;j++){const a=L[j],b=L[(j+1)%L.length];F.push({cap:0,loops:[[mapp(M[i],[a[0],a[1],0]),mapp(M[i],[b[0],b[1],0]),mapp(M[i],[b[0],b[1],-t]),mapp(M[i],[a[0],a[1],-t])]]})}})}
+  return F}
+const in3=(sx,sy)=>{const [x,y,w,h]=VR3();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h};
+function bendDraw3D(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#8c9196';g.fillRect(x,y,w,h);
+  if(BD.view==='BOTH'){g.fillStyle='#5a5a5a';g.fillRect(x-2,y,2,h)}
+  const F=bendModel(),yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(pt),sp=Math.sin(pt);
+  const prj=p=>{const x1=p[0]*cy-p[1]*sy,y1=p[0]*sy+p[1]*cy;return [x1,y1*sp+p[2]*cp,y1*cp-p[2]*sp]};
+  g.font='13px Arial';g.textBaseline='top';g.fillStyle='#1c1c1c';g.fillText('3D · Fold '+rnd(BD.fold)+' % · drag — turn · wheel — zoom',x+8,y+6);g.textBaseline='alphabetic';
+  if(!F.length){g.fillText('დეტალი არ არის',x+8,y+30);g.restore();return}
+  let lo=[1e18,1e18],hi=[-1e18,-1e18];for(const f of F){f.pl=f.loops.map(L=>L.map(prj));let dz=0,n=0;for(const L of f.pl)for(const q of L){lo=[Math.min(lo[0],q[0]),Math.min(lo[1],q[1])];hi=[Math.max(hi[0],q[0]),Math.max(hi[1],q[1])];dz+=q[2];n++}f.z=dz/n}
+  const sc=Math.min(w*.82/Math.max(1e-6,hi[0]-lo[0]),h*.82/Math.max(1e-6,hi[1]-lo[1]))*BD.zoom,ox=x+w/2-sc*(lo[0]+hi[0])/2,oy=y+h/2+sc*(lo[1]+hi[1])/2,L3=[-.35,.6,-.72],ln=Math.hypot(...L3);
+  F.sort((a,b)=>b.z-a.z);
+  for(const f of F){const Q=f.pl[0];let nx=0,ny=0,nz=0;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])}
+    const nl=Math.hypot(nx,ny,nz)||1,sh=.42+.58*Math.abs((nx*L3[0]+ny*L3[1]+nz*L3[2])/nl/ln),base=f.cap?[206,213,217]:[160,168,174];
+    g.beginPath();for(const L of f.pl)L.forEach((q,i)=>{const X=ox+q[0]*sc,Y=oy-q[1]*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)}),g.closePath();
+    g.fillStyle='rgb('+base.map(v=>Math.round(v*sh)).join(',')+')';g.fill('evenodd');g.lineWidth=f.cap?1.2:.6;g.strokeStyle=f.cap?'#2a3036':'rgba(42,48,54,.55)';g.stroke()}
+  g.restore()}
+/* the mouse in Bend: drawing a bend line, picking one, turning the 3D view */
+function bendDown(e,sx,sy){if(tabOn!=='Bend'||e.button!==0)return false;
+  if(bend3DOn()&&in3(sx,sy)){BD.rot={sx,sy,yaw:BD.yaw,pitch:BD.pitch};cv.setPointerCapture(e.pointerId);return true}
+  if(!inView(sx,sy))return false;const [x,y]=S2W(sx,sy);
+  if(BD.draw){BD.down=[rnd(snap(x)),rnd(snap(y))];BD.mv=BD.down.slice();cv.setPointerCapture(e.pointerId);draw();return true}
+  const h=bendNear(sx,sy);if(h){BD.pick={o:h.o.name,i:h.i};SEL.clear();SEL.add(h.o.name);draw();return true}
+  BD.pick=null;return false}
+function bendMove(e){if(BD.rot){BD.yaw=BD.rot.yaw+(e.clientX-BD.rot.sx)*.4;BD.pitch=Math.max(-89,Math.min(89,BD.rot.pitch+(e.clientY-BD.rot.sy)*.4));draw();return true}
+  if(BD.down){const [x,y]=S2W(e.clientX,e.clientY);let p=[rnd(snap(x)),rnd(snap(y))];const dx=p[0]-BD.down[0],dy=p[1]-BD.down[1];
+    if(Math.abs(dy)<Math.abs(dx)*.05)p[1]=BD.down[1];else if(Math.abs(dx)<Math.abs(dy)*.05)p[0]=BD.down[0];BD.mv=p;draw();return true}   /* nearly level or upright: it becomes so */
+  return false}
+function bendUp(e){if(BD.rot){BD.rot=null;return true}if(BD.down){const a=BD.down,b=BD.mv||a;BD.down=BD.mv=null;if(Math.hypot(b[0]-a[0],b[1]-a[1])>=1)exec('BEND ADD('+a[0]+','+a[1]+','+b[0]+','+b[1]+')');else draw();return true}return false}
+function bendWheel(e){if(!bend3DOn()||!in3(e.clientX,e.clientY))return false;BD.zoom=Math.max(.2,Math.min(20,BD.zoom*Math.exp(-e.deltaY*0.0012)));draw();return true}
+/* the commands: buttons, fields, the terminal and the voice all come here */
+def('BEND LINE','','მოღუნვის ხაზის ხაზვა (ჩანართი Bend): დააჭირე, გაავლე დეტალზე, აუშვი; ხელახლა — გამორთვა',()=>{tabOn='Bend';BD.draw=!BD.draw;BD.down=null;return BD.draw?'გაავლე ხაზი დეტალზე: დააჭირე, გაწიე, აუშვი':'ხაზვა გამორთულია'});
+def('BEND ADD','x1,y1,x2,y2,angle,UP|DOWN','მოღუნვის ხაზი წერტილიდან წერტილამდე, დეტალზე; კუთხე (ნაგულისხმევი 90°) და მიმართულება (UP — ზემოთ, DOWN — ქვემოთ)',A=>{
+  const a=[num(A[0]),num(A[1])],b=[num(A[2]),num(A[3])];if([...a,...b].some(v=>v==null))no('BEND ADD(x1,y1,x2,y2)');if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)no('ხაზი ძალიან მოკლეა');
+  const ang=num(A[4])??BD.ang,dr=A[5]!=null&&A[5]!==''?(/^D/i.test(String(A[5]).trim())?-1:1):BD.dir;if(!(ang>0&&ang<180))no('კუთხე 0-დან 180°-მდე');
+  const host=bendHostAt(a,b);if(!host)no('ხაზი დეტალზე უნდა გადიოდეს');
+  remember();if(!host.bends)host.bends=[];if(!host.sm)host.sm={t:BD.t,r:BD.r,k:BD.k,mat:BD.mat};host.bends.push({a,b,ang,dir:dr});RES=null;
+  const gp=groupOf(host),S=gp&&bendSolve(gp);if(!S||S.err){host.bends.pop();if(!host.bends.length)delete host.bends;forget();RES=null;no(S?S.err:'ვერ მოხერხდა')}
+  BD.pick={o:host.name,i:host.bends.length-1};BD.draw=false;tabOn='Bend';return 'OK · '+host.name+' — ხაზი '+host.bends.length+', '+ang+'° '+(dr>0?'ზემოთ':'ქვემოთ')});
+function bendEdit(f,what){const p=bendPicked();if(!p)return null;remember();f(p.b,p.o);RES=null;return what}
+def('BEND ANGLE','deg','მონიშნული ხაზის მოღუნვის კუთხე (ხაზი არ არის მონიშნული — შემდეგი ხაზისთვის)',A=>{const v=num(A[0],'კუთხე');if(!(v>0&&v<180))no('კუთხე 0-დან 180°-მდე');return bendEdit(b=>b.ang=v,'კუთხე '+v+'°')||(BD.ang=v,'შემდეგი ხაზი: '+v+'°')});
+def('BEND UP','','მონიშნული ხაზი — ზემოთ იღუნება',()=>bendEdit(b=>b.dir=1,'ზემოთ')||(BD.dir=1,'შემდეგი ხაზი: ზემოთ'));
+def('BEND DOWN','','მონიშნული ხაზი — ქვემოთ იღუნება',()=>bendEdit(b=>b.dir=-1,'ქვემოთ')||(BD.dir=-1,'შემდეგი ხაზი: ქვემოთ'));
+def('BEND DELETE','','მონიშნული მოღუნვის ხაზის წაშლა',()=>{const p=bendPicked();if(!p)no('ჯერ მონიშნე ხაზი (Bend-ში დააწკაპუნე ხაზზე)');remember();p.o.bends.splice(BD.pick.i,1);if(!p.o.bends.length)delete p.o.bends;BD.pick=null;RES=null;return 'წაიშალა'});
+def('BEND FOLD','%','მოღუნვის ჩვენება 3D-ში: 0 — ბრტყელი, 100 — ბოლომდე მოღუნული',A=>{const v=num(A[0],'%');if(v==null)no('0-დან 100-მდე');BD.fold=Math.max(0,Math.min(100,v));if(BD.view==='2D')BD.view='BOTH';tabOn='Bend';return 'Fold '+BD.fold+' %'});
+def('BEND PLAY','','მოღუნვის ჩვენება 0-დან 100%-მდე',()=>{tabOn='Bend';if(BD.view==='2D')BD.view='BOTH';const t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/1600);BD.fold=Math.round(k*1000)/10;draw();if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st);return 'ვღუნავ'});
+def('BEND VIEW','2D|3D|BOTH','Bend-ის ხედი: 2D, 3D ან ორივე გვერდიგვერდ',A=>{const v=String(A[0]||'').toUpperCase().trim();if(!['2D','3D','BOTH'].includes(v))no('BEND VIEW(2D), BEND VIEW(3D) ან BEND VIEW(BOTH)');BD.view=v;tabOn='Bend';return 'ხედი: '+v});
+def('SHEET','t,r,k','ფურცელი: სისქე t, მოღუნვის შიდა რადიუსი R, K-ფაქტორი (AUTO — DIN 6935-ით); * — არ იცვლება; მონიშნულ დეტალს, ან შემდეგს',A=>{
+  const t=num(A[0],'t'),r=num(A[1],'R'),ka=String(A[2]??'').trim().toUpperCase(),k=ka==='AUTO'?null:num(A[2],'K');if(t!=null&&!(t>0))no('t 0-ზე მეტი');if(r!=null&&!(r>=0))no('R 0 ან მეტი');if(k!=null&&!(k>0&&k<=1))no('K 0-დან 1-მდე');
+  const T=bendTarget(),S=T?(remember(),T.sm=T.sm||smOf(T)):BD;if(t!=null)S.t=t;if(r!=null)S.r=r;if(ka==='AUTO')S.k=null;else if(k!=null)S.k=k;RES=null;const q=smOf(T);
+  return (T?T.name+': ':'შემდეგი: ')+'t '+rnd(q.t)+' · R '+rnd(q.r)+' · K '+(+kOf(q).toFixed(3))+(q.k==null?' (auto)':'')});
+def('MATERIAL','STEEL|INOX|ALU','ფურცლის მასალა (მერე — პრესის ძალისთვის)',A=>{const v=String(A[0]||'').toUpperCase().trim(),m=MATS.find(x=>x[0]===v||x[1].toUpperCase()===v);if(!m)no('MATERIAL(STEEL), MATERIAL(INOX) ან MATERIAL(ALU)');
+  const T=bendTarget();if(T){remember();T.sm=T.sm||smOf(T);T.sm.mat=m[0]}else BD.mat=m[0];return (T?T.name+': ':'შემდეგი: ')+m[1]});
+def('BEND INFO','','მოღუნვის ანგარიში: ყოველი ხაზი (BA — რკალის სიგრძე, BD — რამდენით მოკლდება გაშლა) და გაშლის ზომა',()=>{const out=[];
+  for(const gp of results().groups){const S=bendSolve(gp);if(!S)continue;if(S.err){out.push(S.host.name+': '+S.err);continue}const s=smOf(S.host);
+    const lines=S.order.map(({ed})=>{const G=bendGeo(ed.b,s);return 'ხაზი '+(ed.k+1)+': '+rnd(ed.b.ang)+'° '+(ed.b.dir>0?'ზემოთ':'ქვემოთ')+', BA '+rnd(G.BA)+', BD '+rnd(G.BD)});const b=boxOfLoops(bendFlat(S).loops);
+    out.push(S.host.name+' ('+MATS.find(x=>x[0]===s.mat)[1]+', t '+rnd(s.t)+', R '+rnd(s.r)+', K '+(+kOf(s).toFixed(3))+'): '+lines.join('; ')+' · გაშლა '+rnd(b[2]-b[0])+' × '+rnd(b[3]-b[1])+' mm')}
+  if(!out.length)no('მოღუნვის ხაზი არ არის');return out.join(' | ')});
+def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
   catch(e){if(e&&e.name==='AbortError'){note2('შენახვა გაუქმდა','er');return}}dl(name,text,mime);note2('ამ ბრაუზერს „სად შევინახო" არ აქვს — ჩამოიწერა','er')}
