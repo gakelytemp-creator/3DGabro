@@ -429,6 +429,34 @@ case 'email_change': {
 }
 
 // ---------- the assistant through the site: the Gemini key stays in config.php, never in the browser ----------
+// ---------- the year's statistics: only counters, added to (no log, no content) — one small record per account, a part per year
+case 'stats_add': {
+  $C = is_array($in['c'] ?? null) ? $in['c'] : []; $TOP = is_array($in['top'] ?? null) ? $in['top'] : []; $FONT = is_array($in['font'] ?? null) ? $in['font'] : [];
+  $keys = ['m2', 'm3', 'obj', 'cmd', 'save', 'dxf', 'svg', 'ai', 'aiv', 'demo', 'ph', 'phm', 'txt'];
+  $n = fn($v, $max) => max(0, min($max, (int) $v));
+  tx(function () use ($uid, $C, $TOP, $FONT, $keys, $n) {
+    $r = q("SELECT id, data FROM records WHERE owner_id=? AND kind='stats' LIMIT 1 FOR UPDATE", ['st:' . $uid])->fetch();
+    $d = $r ? (json_decode($r['data'], true) ?: []) : [];
+    $tz = new DateTimeZone('Asia/Tbilisi'); $now = new DateTime('now', $tz); $y = $now->format('Y');
+    $Y = $d[$y] ?? []; $Y += ['h' => array_fill(0, 24, 0), 'wd' => array_fill(0, 7, 0), 'mo' => array_fill(0, 12, 0), 'top' => [], 'font' => []];
+    foreach ($keys as $k) if (isset($C[$k])) $Y[$k] = ($Y[$k] ?? 0) + $n($C[$k], 600);
+    $min = $n($C['m2'] ?? 0, 600) + $n($C['m3'] ?? 0, 600);   // the minutes go to this hour, weekday and month (Tbilisi time)
+    if ($min) { $Y['h'][(int) $now->format('G')] += $min; $Y['wd'][(int) $now->format('w')] += $min; $Y['mo'][(int) $now->format('n') - 1] += $min; }
+    $i = 0; foreach ($TOP as $k => $v) { if (++$i > 40) break; if (!is_string($k) || !preg_match('/^[A-Z][A-Z ]{0,24}$/', $k)) continue;
+      if (!isset($Y['top'][$k]) && count($Y['top']) >= 80) continue; $Y['top'][$k] = ($Y['top'][$k] ?? 0) + $n($v, 1000); }
+    $i = 0; foreach ($FONT as $k => $v) { if (++$i > 10) break; if (!is_string($k) || mb_strlen($k) > 40) continue;
+      if (!isset($Y['font'][$k]) && count($Y['font']) >= 20) continue; $Y['font'][$k] = ($Y['font'][$k] ?? 0) + $n($v, 1000); }
+    $d[$y] = $Y;
+    if ($r) rec_set((int) $r['id'], $d); else rec_add('st:' . $uid, 'stats', null, $d);
+  });
+  out(['ok' => true]);
+}
+case 'stats_get': {
+  $r = q("SELECT data FROM records WHERE owner_id=? AND kind='stats' LIMIT 1", ['st:' . $uid])->fetch();
+  $d = $r ? (json_decode($r['data'], true) ?: []) : [];
+  $y = (string) ($in['year'] ?? (new DateTime('now', new DateTimeZone('Asia/Tbilisi')))->format('Y'));
+  out(['year' => $y, 'years' => array_keys($d), 'stats' => $d[$y] ?? null]);
+}
 case 'ai': {
   $key = $c['gemini_key'] ?? '';
   if ($key === '') fail('assistant not configured', 503);
@@ -858,6 +886,7 @@ case 'account_delete': {
     q('DELETE FROM account_drawings WHERE owner_id=?', [$uid]);
     foreach (q("SELECT id FROM records WHERE owner_id=? AND kind='thread' FOR UPDATE", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $tid) thread_purge($tid);
     q('DELETE FROM records WHERE owner_id=?', [$uid]);
+    q("DELETE FROM records WHERE owner_id=? AND kind='stats'", ['st:' . $uid]);   // the year's counters go too
     q("DELETE FROM records WHERE kind IN ('remember','google_link') AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid]);
     q('DELETE FROM login_accounts WHERE id=?', [$uid]);
     if (frame_ready()) q('DELETE FROM account_seen WHERE account_id=?', [$uid]);

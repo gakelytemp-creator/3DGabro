@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snark2D 75</title>
+<title>Snark2D 76</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9 16 16 3 9z' fill='%23ffb347'/%3E%3Cpath d='M3 9 16 16v14L3 23z' fill='%231e6fd9'/%3E%3Cpath d='M29 9 16 16v14l13-7z' fill='%23f28c1b'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Snark2D 54: a flat exact 2D editor in a LightWave-style frame with one engineering-style terminal along the bottom edge. The terminal has a small ESP32-like board on the left with a tiny screen and two physical buttons, a dark command field and a blue Enter key.">
 <style>
@@ -197,6 +197,10 @@ async function micCheck(first){
 
 /* ---------- free talk with the LLM (Gemini). The key is never in this file: KEY <key>; keeps it in this browser only ---------- */
 const KEYN='snark00.geminiKey',MODN='snark00.relisModel';
+/* the year's statistics: counters only (how many, how long) — no content; sent to the site every two minutes and added there */
+window.SNARK_STAT=window.SNARK_STAT||{c:{},top:{},font:{}};
+const stat=(k,n)=>{const S=window.SNARK_STAT.c;S[k]=(S[k]||0)+(n==null?1:n)};
+const statIn=(m,k,n)=>{const S=window.SNARK_STAT[m];S[k]=(S[k]||0)+(n==null?1:n)};
 const SYS0='შენ ხარ Snark2D-ის ტერმინალის თანამოსაუბრე. Snark2D არის ზუსტი ბრტყელი (2D) რედაქტორი ინჟინრისთვის: დეტალის კონტური ლაზერისთვის, ელექტროეროზიისთვის და ნახაზისთვის. ეკრანზე ერთი ბრტყელი ხედია (XY, ზემოდან), ინტერფეისი LightWave-ის მანერისაა, ტერმინალი ერთადერთი HTML ნაწილია. '+
  'ტერმინალში ";"-ით დამთავრებული სტრიქონი ბრძანებაა და შენამდე არ მოდის; ყველაფერი, რაც შენთან მოდის, თავისუფალი საუბარია. '+
  'შენ რედაქტორს მართავ ბრძანებებით (სია ქვემოთაა). ჯერ მიხვდი, რას გთხოვენ: რედაქტორში მოქმედებას, კითხვას რედაქტორზე, თუ ზოგად რამეს. '+
@@ -257,7 +261,7 @@ function teachBegin(){teachStop();const tok={dead:false,ls:[]};TEACH.tok=tok;
     if(e.type!=='keydown'){const S=window.SNARK_SCENE,v=S&&S.views.find(v=>v.persp&&v.rect);if(v){const [x,y,w,h]=v.rect;if(e.clientX>=x&&e.clientX<x+w&&e.clientY>=y&&e.clientY<y+h&&e.target&&e.target.tagName==='CANVAS'){tok.persp=true;return}}}   /* turning or zooming the perspective: the show goes on */
     teachStop()};for(const k of ['pointerdown','keydown','wheel']){addEventListener(k,f,true);tok.ls.push([k,f])}},350);return tok}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function runSteps(steps,intro){const tok=teachBegin(),S=window.SNARK_SCENE;if(S){S.batch.begin();tok.batch=true}
+async function runSteps(steps,intro){stat('demo');const tok=teachBegin(),S=window.SNARK_SCENE;if(S){S.batch.begin();tok.batch=true}
   const dk=S&&S.demoStart?S.demoStart():null;if(dk)note('მაგალითს ფენა '+dk+'-ზე გაჩვენებ — შენი ნამუშევარი უკან მუქად ჩანს და არ შეიცვლება','ai');   /* the example on its own layer */
   try{if(intro){note(intro,'ok');await speak(intro,tok)}
     for(const st of steps){if(tok.dead)break;const c=String(st.cmd||'').trim().replace(/;+$/,'');if(c&&S&&!st.ui)S.flashCmd(c);if(st.say)note('👉 '+st.say,'ok');
@@ -272,7 +276,7 @@ async function explain(I){const tok=teachBegin();state('think');
     const {txt}=await gemini([{role:'user',parts:[{text:q}]}]);if(tok.dead)return;note('ℹ '+I.label+': '+(txt||'—'),'ok');if(txt)await speak(txt,tok)}
   catch(e){if(!tok.dead)note('ახსნა: '+e.message,'er')}finally{if(TEACH.tok===tok)teachStop()}}
 window.SNARK.explain=explain;window.SNARK.runSteps=runSteps;window.SNARK.hear=hear;
-window.SNARK.phone=(on,who)=>{if(!on)window.SNARK.phoneWho=null;window.SNARK.phoneOn=!!on;const o=$('oled');o.classList.toggle('phone',!!on);if(on){const nm=String(who||'').split(' ')[0].slice(0,10);micShow((nm||'PHONE'),'on');if(who&&window.SNARK.phoneWho!==who){window.SNARK.phoneWho=who;note('ტელეფონი მიერთდა: '+who+' — გასათიშად File → Phone: disconnect','ai')}}else micShow(MIC.perm==='granted'?'MIC OK':'MIC …',MIC.perm==='granted'?'on':'')};
+window.SNARK.phone=(on,who)=>{if(on&&!window.SNARK.phoneOn)stat('ph');if(!on)window.SNARK.phoneWho=null;window.SNARK.phoneOn=!!on;const o=$('oled');o.classList.toggle('phone',!!on);if(on){const nm=String(who||'').split(' ')[0].slice(0,10);micShow((nm||'PHONE'),'on');if(who&&window.SNARK.phoneWho!==who){window.SNARK.phoneWho=who;note('ტელეფონი მიერთდა: '+who+' — გასათიშად File → Phone: disconnect','ai')}}else micShow(MIC.perm==='granted'?'MIC OK':'MIC …',MIC.perm==='granted'?'on':'')};
 /* the greeting: in the terminal at once; spoken once a day, at the first click (a page may speak only after one) */
 const GREET='გამარჯობა! მე Snark2D-ის ასისტენტი ვარ — მითხარი, რა გავაკეთო, ან მკითხე, როგორ კეთდება. თუ რამე ვერ გაარკვიე ან არ გამოგივიდა, მითხარი „მაჩვენე“ — მაგალითს ცალკე ფენაზე გაჩვენებ: რომელ ჩანართში რას დააჭირო და თაგვით რა გააკეთო; შენი ნამუშევარი არ შეიცვლება. ლაპარაკი — Space-ზე დაჭერით, ან აქ დაწერე.';
 setTimeout(()=>{note('👋 '+GREET,'ai');const day=new Date().toDateString();if(lsGet('snark00.greet','')===day)return;
@@ -299,7 +303,7 @@ async function gemini(contents,extra,model){
   const c=d.candidates&&d.candidates[0];return {c,txt:c&&c.content&&c.content.parts?c.content.parts.map(x=>x.text||'').join('').trim():''}}
 /* the reply line: "> what was said" then, while the LLM thinks, three running dots */
 function askLine(t){const d=document.createElement('div');d.className='ln';d.textContent='> '+t;const r=document.createElement('span');r.className='ai wait';r.textContent='  ';d.appendChild(r);lines.appendChild(d);field.scrollTop=field.scrollHeight;return {d,r}}
-async function talk(t){
+async function talk(t){stat('ai');
   const at=attTake(),{d,r}=askLine(t);attShow(d,at);state('think');
   chat.push({role:'user',parts:attParts(at).concat([{text:t||'(მიმაგრებული ფაილი)'}])});
   try{const {c,txt}=await gemini(chat.slice(-20),{system_instruction:{parts:[{text:TSYS()}]},tools:SEARCH,generationConfig:{temperature:0.3}});if(!txt)throw Error('ცარიელი პასუხი'+(c&&c.finishReason?' ('+c.finishReason+')':''));
@@ -379,7 +383,7 @@ addEventListener('blur',()=>{if(V.rec){V.rec=false;state(null)}});
 $('oled').addEventListener('mousedown',e=>{e.preventDefault();if(document.activeElement)document.activeElement.blur()});   /* a click on the screen frees Space for the voice */
 const VSYS=()=>SYS()+'\n\nეს ხმოვანი საუბარია: ჩანაწერში ადამიანი გელაპარაკება (ძირითადად ქართულად). პასუხი ხმამაღლა წაიკითხება — 1–3 მოკლე წინადადება, სიმბოლოების და სიების გარეშე. '+
  'უპასუხე მხოლოდ ერთი JSON ობიექტით, სხვა ტექსტის გარეშე: {"heard": რაც გაიგონე, ქართული ასოებით; "reply": შენი პასუხი; "commands": [ბრძანებები, ან ცარიელი]; "steps": [ჩვენების ნაბიჯები, ან ცარიელი]}. თუ ვერ გაიგე, reply-ში მოკლედ სთხოვე გაიმეოროს.';
-async function hear(w,tel){tel=tel||[];const tt=tel.length?[{text:'ტელემეტრია (დრო Space-ზე დაჭერიდან):\n'+tel.join('\n')}]:[];
+async function hear(w,tel){tel=tel||[];stat('ai');stat('aiv');const tt=tel.length?[{text:'ტელემეტრია (დრო Space-ზე დაჭერიდან):\n'+tel.join('\n')}]:[];
   const at=attTake(),{d,r}=askLine('🎤 '+w.sec.toFixed(1)+' წმ');attShow(d,at);state('think');
   try{
     const {c,txt}=await gemini(chat.slice(-20).concat([{role:'user',parts:attParts(at).concat(tt,[{inlineData:{mimeType:'audio/wav',data:w.b64}}])}]),
@@ -1514,7 +1518,7 @@ function teSet(L,cur){let o=teObj();if(!TE.pushed){remember();TE.pushed=true}
   o.txt.s=L.join('');TE.cur=Math.max(0,Math.min(L.length,cur));textRegen(o);settle();TBV=true;draw()}
 function teEnd(){if(!TE)return;const o=teObj();clearInterval(TBL);TBL=null;const t=TE;TE=null;window.SNARK_EDITING=false;
   if(o&&!o.txt.s.trim()){OBJ=OBJ.filter(q=>q!==o);SEL.delete(o.name);rel();settle()}
-  else if(o&&t.pushed){const m=TMISS.length?' — ფონტში არ არის: '+TMISS.join(' '):'';note2('OK · '+o.name+' '+descr(o)+m)}
+  else if(o&&t.pushed){const st=window.SNARK_STAT;if(st){st.c.txt=(st.c.txt||0)+1;st.c.obj=(st.c.obj||0)+1}const m=TMISS.length?' — ფონტში არ არის: '+TMISS.join(' '):'';note2('OK · '+o.name+' '+descr(o)+m)}
   draw()}
 function teKey(e){const k=e.key,o=teObj(),L=tLetters(o),c=TE.cur;const ctl=['Escape','Enter','Backspace','Delete','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Tab'].includes(k);if(!ctl)return;e.preventDefault();e.stopPropagation();if(k==='Tab')return;
   if(k==='Escape'||(k==='Enter'&&(e.ctrlKey||e.metaKey))){teEnd();return}
@@ -1882,7 +1886,10 @@ function sceneCmd(w){let name=null,A=[];const p=/^([A-Z][A-Z ]*?)\s*\((.*)\)$/.e
   if(p){name=p[1].trim();A=p[2].split(',').map(x=>x.trim()).filter(x=>x!=='')}
   else{const W=w.split(/\s+/);for(let i=W.length;i>0;i--){const n=W.slice(0,i).join(' ');if(SC[n]){name=n;A=W.slice(i);break}}}
   if(!name||!SC[name])return null;
-  AUTOMSG=[];try{const r=SC[name](A);settle();draw();const M=AUTOMSG;AUTOMSG=null;return {text:(typeof r==='string'?r:'ok')+(M.length?' → '+M.join('; '):''),kind:'ok'}}catch(e){AUTOMSG=null;draw();return {text:e.message,kind:'er'}}}
+  AUTOMSG=[];const c0=CREATED.length;try{const r=SC[name](A);settle();draw();const M=AUTOMSG;AUTOMSG=null;statCmd(name,A,CREATED.length-c0);return {text:(typeof r==='string'?r:'ok')+(M.length?' → '+M.join('; '):''),kind:'ok'}}catch(e){AUTOMSG=null;draw();return {text:e.message,kind:'er'}}}
+function statCmd(name,A,made){const st=window.SNARK_STAT;if(!st)return;const S=st.c,add=(k,n)=>{S[k]=(S[k]||0)+(n==null?1:n)};add('cmd');st.top[name]=(st.top[name]||0)+1;if(made>0)add('obj',made);
+  const a=String(A[0]||'').toUpperCase();if(/^EXPORT/.test(name)){if(a==='DXF')add('dxf');else if(a==='SVG')add('svg')}if(name==='CLOUD SAVE')add('save');if(name==='TEXT')add('txt');
+  if(name==='FONT'){const f=textSel()[0];const nm=fontName((f&&f.txt.font)||GT.font);st.font[nm]=(st.font[nm]||0)+1}}
 window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN=n;draw()},demoStart,demoBack,mouseShow,mouseHide:()=>setTimeout(mcHide,1500),
   help:l=>l?HELP.map(([n,a,d])=>n+(a?'('+a+')':'')+(d?' — '+d:'')).join('\n'):HELP.map(([n])=>n+';').join(' '),
   state:()=>'Snark2D, ერთი ბრტყელი ხედი (XY, მმ). ჩანართი '+tabOn+'; წინა ფენები '+[...LAY.fg].join(',')+(LAY.bg.size?', უკანა '+[...LAY.bg].join(','):'')+'; ბუფერში '+CLIP.length+'; Create Size '+GS.size+' მმ; Quantize '+(GS.qOn?GS.q+' მმ':'off')+'; ზომები '+(GS.dims?'ჩანს':'დამალულია')+'; ჩონჩხი '+(GS.sk?'ყველა ჩანს':'დამალულია')+'; მანიპულატორი '+(GZ.show?'on':'off')+
@@ -1904,6 +1911,15 @@ SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
 SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
+</script>
+<script>
+/* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
+(()=>{let lastAct=Date.now();for(const k of ['pointerdown','keydown','wheel'])addEventListener(k,()=>{lastAct=Date.now()},true);
+  const S=()=>window.SNARK_STAT;setInterval(()=>{if(document.hidden)return;const c=S().c;if(Date.now()-lastAct<120000)c.m2=(c.m2||0)+1;if(window.SNARK.phoneOn)c.phm=(c.phm||0)+1},60000);
+  const send=()=>{const C=window.SNARKCabinet;if(!C||!location.protocol.startsWith('http')||C.isGuest())return;const st=S();if(!Object.keys(st.c).length&&!Object.keys(st.top).length)return;
+    const pay={c:st.c,top:st.top,font:st.font};window.SNARK_STAT={c:{},top:{},font:{}};
+    C.call('stats_add',pay).catch(()=>{const n=S();for(const m of ['c','top','font'])for(const k in pay[m])n[m][k]=(n[m][k]||0)+pay[m][k]})};   /* not sent: kept for the next time */
+  setInterval(send,120000);addEventListener('visibilitychange',()=>{if(document.hidden)send()})})();
 </script>
 <script src="../snark-voice.js?v=71"></script>
 <script>
