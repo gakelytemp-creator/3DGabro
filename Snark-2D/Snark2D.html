@@ -844,7 +844,7 @@ function draw(){RES=null;const dpr=devicePixelRatio||1;SW=innerWidth;SH=innerHei
   grid();drawBg();drawObjs();if(GS.dims)drawDims();drawGizmo();drawCurvePts();drawCurveMode();bendDraw2D();
   if(LAS.pts){const Q=LAS.pts;g.strokeStyle='#1e50c8';g.setLineDash([7,5]);g.lineWidth=1.5;g.beginPath();Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);if(Q.length>=3)closeDots(Q[Q.length-1],Q[0])}   /* the hand outline blue, its closing line red dots */
   if(mq&&mq.moved){g.strokeStyle='#1e50c8';g.setLineDash([5,4]);g.lineWidth=1;g.strokeRect(Math.min(mq.x0,mq.x1),Math.min(mq.y0,mq.y1),Math.abs(mq.x1-mq.x0),Math.abs(mq.y1-mq.y0));g.setLineDash([])}
-  g.restore();if(bend3DOn())bendDraw3D();drawUI()}
+  g.restore();bendDraw3D();drawUI()}
 function settleParts(){rel();for(const p of OBJ)if(p.kind==='PART'&&p.live)rebuildPart(p);rel()}
 
 /* ---------- the LightWave frame, drawn on the same canvas ---------- */
@@ -1892,7 +1892,18 @@ function bendFlat(S){const s=smOf(S.host),sh=S.P.map(()=>[0,0]),zones=[];
     const m=vadd(ed.m,sh[p],1),ta=(ed.b.a[0]-ed.m[0])*ed.u[0]+(ed.b.a[1]-ed.m[1])*ed.u[1],tb=(ed.b.b[0]-ed.m[0])*ed.u[0]+(ed.b.b[1]-ed.m[1])*ed.u[1];
     for(const off of [-G.SB,G.BA-G.SB]){const q=vadd(m,ed.n,sd*off);zones.push([vadd(q,ed.u,ta),vadd(q,ed.u,tb)])}}
   const mv=(R,d)=>R.map(L=>L.map(e=>e.a?{...e,cx:e.cx+d[0],cy:e.cy+d[1]}:{x1:e.x1+d[0],y1:e.y1+d[1],x2:e.x2+d[0],y2:e.y2+d[1]}));
-  let F=mv(S.P[S.root],sh[S.root]);S.P.forEach((R,i)=>{if(i!==S.root){const N=boolRegion(F,mv(R,sh[i]),'union');if(N.length)F=N}});return {loops:F,zones,sh}}
+  let F=mv(S.P[S.root],sh[S.root]);S.P.forEach((R,i)=>{if(i!==S.root){const N=boolRegion(F,mv(R,sh[i]),'union');if(N.length)F=N}});
+  /* the pieces: each panel is cut back from its zones; each zone is the band between its two thin lines, but only up to where a neighbouring zone begins.
+     What no piece takes — a corner where two zones meet, which cannot bend both ways — is cut away: an automatic relief, in the flat pattern too. */
+  let BIG=10;for(const R of S.P){const b=boxOfLoops(R);BIG=Math.max(BIG,Math.hypot(b[2]-b[0],b[3]-b[1])*4+Math.hypot(b[0],b[1])*2)}
+  const HK=(o,N,side)=>halfPlane(o,[-N[1],N[0]],N,side,BIG),cuts=S.P.map(()=>[]);
+  const ED=S.order.map(({c,p,ed,s:sd},e)=>{const G=bendGeo(ed.b,s),N=[ed.n[0]*sd,ed.n[1]*sd],O=vadd(vadd(ed.m,sh[p],1),N,-G.SB);cuts[p].push({o:O,N,k:-1,e});cuts[c].push({o:vadd(O,N,G.BA),N,k:1,e});return {c,p,ed,G,N,O}});
+  const panelR=S.P.map((R,i)=>{let A=mv(R,sh[i]);for(const q of cuts[i])A=boolRegion(A,[HK(q.o,q.N,q.k)],'int');return normRegion(A)});
+  const zoneR=ED.map((Z,e)=>{let A=boolRegion(mv(S.P[Z.p],sh[Z.p]),mv(S.P[Z.c],sh[Z.c]),'union');A=boolRegion(A,[HK(Z.O,Z.N,1)],'int');A=boolRegion(A,[HK(vadd(Z.O,Z.N,Z.G.BA),Z.N,-1)],'int');
+    for(const q of [...cuts[Z.p],...cuts[Z.c]])if(q.e!==e)A=boolRegion(A,[HK(q.o,q.N,-q.k)],'sub');return normRegion(A)});
+  let rest=F;for(const R of [...panelR,...zoneR])if(R.length)rest=boolRegion(rest,R,'sub');
+  const relief=comps(rest).filter(c=>Math.abs(regArea(c))>1e-3);for(const X of relief){const N=normRegion(boolRegion(F,X,'sub'));if(N.length)F=N}
+  return {loops:F,zones,sh,relief,panelR,zoneR,ED}}
 function loopPts(L){const P=[];for(const e of L){if(e.a){const sw=e.t1-e.t0,k=Math.max(2,Math.ceil(Math.abs(sw)/(Math.PI/18)));for(let i=0;i<k;i++)P.push(eP(e,i/k))}else P.push([e.x1,e.y1])}return P}
 function boxOfLoops(R){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const L of R)for(const p of loopPts(L)){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}return [a,b,c,d]}
 /* what the laser cuts: a bent part — its flat pattern */
@@ -1926,9 +1937,10 @@ function bendDraw2D(){const hosts=OBJ.filter(o=>o.bends&&o.bends.length&&shown(o
         for(const L of S.R0){if(loopArea(L)>=0)continue;const Pp=loopPts(L),D=Pp.map(p=>(p[0]-ed.m[0])*ed.n[0]+(p[1]-ed.m[1])*ed.n[1]),T=Pp.map(p=>(p[0]-ed.m[0])*ed.u[0]+(p[1]-ed.m[1])*ed.u[1]);
           if(Math.max(...T)<Math.min(ta,tb)-lim||Math.min(...T)>Math.max(ta,tb)+lim)continue;const cr=Math.min(...D)<0&&Math.max(...D)>0,d=cr?0:Math.min(...D.map(Math.abs));
           if(d<lim){pathLoops([L]);g.lineWidth=3;g.strokeStyle='#e01414';g.stroke();const q=W2S(...Pp[0]);g.font='bold 12px Arial';g.fillStyle='#e01414';g.textBaseline='middle';g.fillText(cr?'ხაზზეა — დაიმანჭება':'ახლოსაა: '+rnd(d)+' < '+rnd(lim),q[0]+8,q[1]);g.textBaseline='alphabetic'}}}
+      for(const X of F.relief){pathLoops(X);g.lineWidth=2;g.strokeStyle='#ff8a00';g.stroke();const b=boxOfLoops(X),q=W2S(b[2],b[3]);g.font='bold 12px Arial';g.fillStyle='#c96a00';g.textBaseline='middle';g.fillText('relief',q[0]+4,q[1]);g.textBaseline='alphabetic'}
       const bx=boxOfLoops(F.loops),[tx,ty]=W2S(bx[0],bx[1]);g.font='bold 13px Arial';g.fillStyle='#0a6f2e';g.textBaseline='top';g.fillText('Flat '+rnd(bx[2]-bx[0])+' × '+rnd(bx[3]-bx[1])+' mm · t '+rnd(s.t)+' · R '+rnd(s.r)+' · K '+(+kOf(s).toFixed(3)),tx,ty+8);g.textBaseline='alphabetic'}}
   if(BD.down&&BD.mv){const A=W2S(...BD.down),B2=W2S(...BD.mv);g.setLineDash([10,4,3,4]);g.lineWidth=2.4;g.strokeStyle='#ffe14d';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B2[0],B2[1]);g.stroke();g.setLineDash([])}}
-/* 3D: the folded part, isometric; drag — turn, wheel — nearer */
+/* 3D without three.js (it did not load): the folded part, isometric, sharp; drag — turn, wheel — nearer */
 const MI=[1,0,0,0,0,1,0,0,0,0,1,0];
 function mmul(A,B){const C=new Array(12);for(let r=0;r<3;r++)for(let c=0;c<4;c++){let s=0;for(let k=0;k<3;k++)s+=A[r*4+k]*B[k*4+c];if(c===3)s+=A[r*4+3];C[r*4+c]=s}return C}
 function mrot(p,a,phi){const [x,y,z]=a,c=Math.cos(phi),s=Math.sin(phi),k=1-c,R=[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k];
@@ -1941,7 +1953,7 @@ function bendModel(){const F=[];for(const gp of results().groups){if(!gp.members
       for(const L of LP)for(let j=0;j<L.length;j++){const a=L[j],b=L[(j+1)%L.length];F.push({cap:0,loops:[[mapp(M[i],[a[0],a[1],0]),mapp(M[i],[b[0],b[1],0]),mapp(M[i],[b[0],b[1],-t]),mapp(M[i],[a[0],a[1],-t])]]})}})}
   return F}
 const in3=(sx,sy)=>{const [x,y,w,h]=VR3();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h};
-function bendDraw3D(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#8c9196';g.fillRect(x,y,w,h);
+function bendDraw3Dold(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#8c9196';g.fillRect(x,y,w,h);
   if(BD.view==='BOTH'){g.fillStyle='#5a5a5a';g.fillRect(x-2,y,2,h)}
   const F=bendModel(),yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(pt),sp=Math.sin(pt);
   const prj=p=>{const x1=p[0]*cy-p[1]*sy,y1=p[0]*sy+p[1]*cy;return [x1,y1*sp+p[2]*cp,y1*cp-p[2]*sp]};
@@ -1996,6 +2008,80 @@ def('BEND INFO','','მოღუნვის ანგარიში: ყოვ
     const lines=S.order.map(({ed})=>{const G=bendGeo(ed.b,s);return 'ხაზი '+(ed.k+1)+': '+rnd(ed.b.ang)+'° '+(ed.b.dir>0?'ზემოთ':'ქვემოთ')+', BA '+rnd(G.BA)+', BD '+rnd(G.BD)});const b=boxOfLoops(bendFlat(S).loops);
     out.push(S.host.name+' ('+MATS.find(x=>x[0]===s.mat)[1]+', t '+rnd(s.t)+', R '+rnd(s.r)+', K '+(+kOf(s).toFixed(3))+'): '+lines.join('; ')+' · გაშლა '+rnd(b[2]-b[0])+' × '+rnd(b[3]-b[1])+' mm')}
   if(!out.length)no('მოღუნვის ხაზი არ არის');return out.join(' | ')});
+/* ===== Bend 3D on three.js (Snark2D_78): the part is built from its FLAT PATTERN and bent as the press bends it =====
+   flat pieces turn rigidly; each bend zone (width BA) wraps round a cylinder: inner face R, outer R+t, neutral fibre R+K·t
+   (while partly folded the zone keeps its length BA, so its radius is BA/θ). Holes and slanted edges in a zone bend with it.
+   The light and the edges as in the 3D SNARK editor. three.js comes from the CDN, as there. */
+const B3={T:null,loading:false,err:null,ren:null,scene:null,cam:null,root:null,cv:null,lab:null,key:'',ctr:[0,0,0],rad:1,check:[],warn:[]};
+const B3URL='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+function b3Load(){if(B3.T||B3.loading||B3.err)return;B3.loading=true;
+  import(B3URL).then(T=>{B3.T=T;B3.loading=false;try{b3Init()}catch(e){B3.T=null;B3.err=String(e.message||e)}draw()}).catch(e=>{B3.err=String((e&&e.message)||e);B3.loading=false;draw()})}
+function b3Init(){const T=B3.T,c=document.createElement('canvas');c.style.cssText='position:fixed;pointer-events:none;display:none;z-index:2';document.body.appendChild(c);B3.cv=c;
+  B3.ren=new T.WebGLRenderer({canvas:c,antialias:true});B3.ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  B3.scene=new T.Scene();B3.scene.background=new T.Color(0xc8d2d2);B3.scene.add(new T.HemisphereLight(0xffffff,0x666677,1.0));B3.sun=new T.DirectionalLight(0xffffff,1.6);B3.scene.add(B3.sun);
+  B3.cam=new T.OrthographicCamera(-1,1,1,-1,-1e6,1e6);B3.cam.up.set(0,0,1);B3.root=new T.Group();B3.scene.add(B3.root);
+  const l=document.createElement('div');l.style.cssText='position:fixed;pointer-events:none;display:none;z-index:3;font:13px Arial,sans-serif;color:#1c1c1c;white-space:pre;line-height:17px';document.body.appendChild(l);B3.lab=l}
+const rot3=(M,v)=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[4]*v[0]+M[5]*v[1]+M[6]*v[2],M[8]*v[0]+M[9]*v[1]+M[10]*v[2]];
+const mtr=(dx,dy)=>[1,0,0,dx,0,1,0,dy,0,0,1,0];
+const halfKeep=(p,N,side,BIG)=>halfPlane(p,[-N[1],N[0]],N,side,BIG);   /* the half-plane on the N·side of the line through p */
+/* the pieces of one bent part: panels (rigid) and zones (bent), all in flat-pattern coordinates */
+function bendPieces(S,fold){const s=smOf(S.host),t=s.t,K=kOf(s),F=bendFlat(S),sh=F.sh,P=S.P;
+  let BIG=10;for(const R of P){const b=boxOfLoops(R);BIG=Math.max(BIG,Math.hypot(b[2]-b[0],b[3]-b[1])*4+Math.hypot(b[0],b[1])*2)}
+  const mv=(R,d)=>R.map(L=>L.map(e=>e.a?{...e,cx:e.cx+d[0],cy:e.cy+d[1]}:{x1:e.x1+d[0],y1:e.y1+d[1],x2:e.x2+d[0],y2:e.y2+d[1]}));
+  const TM=P.map(()=>null),cut=P.map(()=>[]),out=[],warn=[];TM[S.root]=MI;
+  const ED=[];for(const {c,p,ed,s:sd} of S.order){const G=bendGeo(ed.b,s),N=[ed.n[0]*sd,ed.n[1]*sd],O=vadd(vadd(ed.m,sh[p],1),N,-G.SB),up=ed.b.dir>0;
+    const thF=Math.min(179,Math.abs(ed.b.ang))*Math.PI/180,th=thF*fold/100,rho=th>1e-4?G.BA/th:0,Rin=rho-K*t,zA=up?Rin:-t-Rin,ax=up?[N[1],-N[0],0]:[-N[1],N[0],0];
+    const Tp=TM[p];TM[c]=th>1e-4?mmul(mmul(Tp,mrot([O[0],O[1],zA],ax,th)),mtr(-N[0]*G.BA,-N[1]*G.BA)):mmul(Tp,mtr(0,0));
+    cut[p].push({o:O,N});cut[c].push({o:vadd(O,N,G.BA),N});ED.push({c,p,ed,G,N,O,up,thF,th,zA,ax,Tp})}
+  /* panels and zones as bendFlat cut them; a zone is cut in strips that wrap round the cylinder */
+  F.panelR.forEach((A,i)=>{if(!A.length){warn.push('ნაწილი '+(i+1)+': თარო მოღუნვის ზონაზე მოკლეა');return}const M=TM[i];out.push({R:A,map:q=>({M,q}),cuts:cut[i]})});
+  ED.forEach((Z,e)=>{const mat=F.zoneR[e];if(!mat.length)return;const k=Math.max(2,Math.ceil(Z.thF*180/Math.PI/4));
+    for(let j=0;j<k;j++){const w0=Z.G.BA*j/k,w1=Z.G.BA*(j+1)/k,p0=vadd(Z.O,Z.N,w0),p1=vadd(Z.O,Z.N,w1);
+      let A=boolRegion(mat,[halfKeep(p0,Z.N,1,BIG)],'int');A=normRegion(boolRegion(A,[halfKeep(p1,Z.N,-1,BIG)],'int'));if(!A.length)continue;
+      const map=q=>{const w=Math.max(0,Math.min(Z.G.BA,(q[0]-Z.O[0])*Z.N[0]+(q[1]-Z.O[1])*Z.N[1])),q2=vadd(q,Z.N,-w);
+        if(Z.th<=1e-4)return {M:mmul(Z.Tp,mtr(0,0)),q};return {M:mmul(Z.Tp,mrot([Z.O[0],Z.O[1],Z.zA],Z.ax,Z.th*w/Z.G.BA)),q:q2}};
+      out.push({R:A,map,cuts:[{o:p0,N:Z.N},{o:p1,N:Z.N}]})}});
+  if(F.relief.length)warn.push('კუთხეში '+F.relief.length+' ავტომატური განტვირთვა (relief): ორი მოღუნვის ზონა ხვდება');
+  return {pieces:out,t,TM,ED,warn,sh}}
+/* triangles with their own normals (top +z, bottom −z, sides outward), mapped piece by piece */
+function b3Geo(pieces,t){const T=B3.T,pos=[],nrm=[];
+  const put=(m,z,nl)=>{const p=mapp(m.M,[m.q[0],m.q[1],z]),n=rot3(m.M,nl);pos.push(p[0],p[1],p[2]);nrm.push(n[0],n[1],n[2])};
+  for(const pc of pieces){for(const comp of comps(pc.R)){const LP=comp.map(L=>{const A=loopPts(L),o=[];for(const p of A){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1e-7)o.push(p)}if(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<1e-7)o.pop();return o});
+      if(LP[0].length<3)continue;const V=LP.flat(),tri=T.ShapeUtils.triangulateShape(LP[0].map(p=>new T.Vector2(p[0],p[1])),LP.slice(1).filter(L=>L.length>2).map(L=>L.map(p=>new T.Vector2(p[0],p[1]))));
+      const MP=V.map(pc.map);for(const f of tri){for(const z of [0,-t]){const nl=[0,0,z?-1:1];for(const i of z?[f[0],f[2],f[1]]:f)put(MP[i],z,nl)}}
+      for(const L of LP)for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length];
+        if(pc.cuts.some(c=>Math.abs((a[0]-c.o[0])*c.N[0]+(a[1]-c.o[1])*c.N[1])<1e-6&&Math.abs((b[0]-c.o[0])*c.N[0]+(b[1]-c.o[1])*c.N[1])<1e-6))continue;   /* an inner cut: no wall */
+        const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nl=[dy/l,-dx/l,0],ma=pc.map(a),mb=pc.map(b);put(ma,0,nl);put(mb,0,nl);put(mb,-t,nl);put(ma,0,nl);put(mb,-t,nl);put(ma,-t,nl)}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));return g}
+/* the self-check: the outer sizes of the bent part, measured in 3D from the meeting line of the outer faces, against the drawing */
+function b3Check(S,B){const s=smOf(S.host),t=s.t,out=[];const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  for(const Z of B.ED){const zo=Z.up?-t:0,Tc=B.TM[Z.c],n1=rot3(Z.Tp,[0,0,1]),n2=rot3(Tc,[0,0,1]),h1=dt(n1,mapp(Z.Tp,[Z.O[0],Z.O[1],zo])),h2=dt(n2,mapp(Tc,[B.sh[Z.c][0],B.sh[Z.c][1],zo])),u=cr(n1,n2),uu=dt(u,u);if(uu<1e-12)continue;
+    const L0=cr(n2,u).map((v,i)=>(h1*v+h2*cr(u,n1)[i])/uu),ln=Math.sqrt(uu),dist=X=>{const c=cr(sb(X,L0),u);return Math.sqrt(dt(c,c))/ln};
+    const far=(i,sg)=>{let best=null,bd=-1e18;for(const L of S.P[i])for(const e of L)for(let j=0;j<(e.a?240:1);j++){const p=eP(e,e.a?j/240:0);const d=sg*((p[0]-Z.ed.m[0])*Z.N[0]+(p[1]-Z.ed.m[1])*Z.N[1]);if(d>bd){bd=d;best=p}}return [best,bd]};
+    const [pc,dc]=far(Z.c,1),[pp,dp]=far(Z.p,-1),mc=dist(mapp(Tc,[pc[0]+B.sh[Z.c][0],pc[1]+B.sh[Z.c][1],zo])),mp=dist(mapp(Z.Tp,[pp[0]+B.sh[Z.p][0],pp[1]+B.sh[Z.p][1],zo]));
+    out.push({k:Z.ed.k+1,dc,mc,dp,mp})}
+  return out.sort((a,b)=>a.k-b.k)}
+function b3Key(){return JSON.stringify(results().groups.map(gp=>[gp.loops,gp.members.some(o=>shown(o)),bendsOfGroup(gp).map(x=>x.b),gp.members.map(o=>o.sm||0)]))+'|'+BD.fold+'|'+BD.t}
+function b3Build(){const T=B3.T;for(const ch of [...B3.root.children]){B3.root.remove(ch);ch.geometry.dispose()}B3.check=[];B3.warn=[];
+  const mat=new T.MeshPhysicalMaterial({color:0xb4bec6,roughness:.55,metalness:.05,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),lm=new T.LineBasicMaterial({color:0x2a3038});
+  for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length)continue;const S=bendSolve(gp);let pieces,t;
+    if(S&&!S.err){const B=bendPieces(S,BD.fold);pieces=B.pieces;t=B.t;B3.warn.push(...B.warn);if(BD.fold>=100)B3.check.push(...b3Check(S,B).map(c=>({...c,name:S.host.name})))}
+    else{if(S&&S.err)B3.warn.push(S.host.name+': '+S.err);t=smOf(gp.members.find(o=>o.sm)).t;pieces=[{R:normRegion(gp.loops),map:q=>({M:MI,q}),cuts:[]}]}
+    const g=b3Geo(pieces,t);if(!g.attributes.position.count)continue;B3.root.add(new T.Mesh(g,mat));const e=new T.EdgesGeometry(g,25);B3.root.add(new T.LineSegments(e,lm))}
+  const bb=new T.Box3().setFromObject(B3.root);if(bb.isEmpty()){B3.ctr=[0,0,0];B3.rad=50}else{const c=bb.getCenter(new T.Vector3());B3.ctr=[c.x,c.y,c.z];B3.rad=Math.max(1,bb.getSize(new T.Vector3()).length()/2)}}
+function bendDraw3D(){if(!bend3DOn()){if(B3.cv){B3.cv.style.display='none';B3.lab.style.display='none'}return}
+  if(!B3.T){b3Load();bendDraw3Dold();const [x,y]=VR3();g.font='bold 13px Arial';g.fillStyle=B3.err?'#c01010':'#1c1c1c';g.fillText(B3.err?'three.js ვერ ჩაიტვირთა (ინტერნეტი?) — მარტივი ხატვაა':'three.js იტვირთება…',x+8,y+40);return}
+  const [x,y,w,h]=VR3(),r=cv.getBoundingClientRect();Object.assign(B3.cv.style,{display:'block',left:(r.left+x)+'px',top:(r.top+y)+'px',width:w+'px',height:h+'px'});B3.ren.setSize(w,h,false);
+  const key=b3Key();if(key!==B3.key){B3.key=key;b3Build()}
+  const yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cp=Math.cos(pt),v=[-cp*Math.sin(yw),-cp*Math.cos(yw),Math.sin(pt)],c=B3.ctr,R=B3.rad*1.15/BD.zoom,a=w/h;
+  const cam=B3.cam;cam.position.set(c[0]+v[0]*B3.rad*4,c[1]+v[1]*B3.rad*4,c[2]+v[2]*B3.rad*4);cam.lookAt(c[0],c[1],c[2]);
+  if(a>=1){cam.left=-R*a;cam.right=R*a;cam.top=R;cam.bottom=-R}else{cam.left=-R;cam.right=R;cam.top=R/a;cam.bottom=-R/a}cam.updateProjectionMatrix();B3.sun.position.copy(cam.position);
+  B3.ren.render(B3.scene,cam);
+  let txt='3D · Fold '+rnd(BD.fold)+' % · drag — turn · wheel — zoom';
+  if(B3.check.length){const e=Math.max(...B3.check.map(q=>Math.max(Math.abs(q.mc-q.dc),Math.abs(q.mp-q.dp))));txt+='\nშემოწმება — გარე ზომები 3D-ში / ნახაზზე'+(e<0.01?' ✓':' ✗ სხვაობა '+rnd(e)+' მმ');
+    for(const q of B3.check)txt+='\n'+q.name+', ხაზი '+q.k+': '+(+q.mp.toFixed(3))+' | '+(+q.mc.toFixed(3))+'  —  '+rnd(q.dp)+' | '+rnd(q.dc)}
+  for(const wv of B3.warn)txt+='\n'+wv;
+  Object.assign(B3.lab.style,{display:'block',left:(r.left+x+8)+'px',top:(r.top+y+6)+'px'});B3.lab.textContent=txt}
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
@@ -2053,7 +2139,7 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
