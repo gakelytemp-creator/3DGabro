@@ -1005,6 +1005,7 @@ function stepList(v,dir,L=STEPS){if(dir>0)return L.find(s=>s>v+1e-9)??v;let p=nu
 function uiClick(e){const o=e.o;
   if(o.act==='tab'){tabOn=o.label;POP=null;draw();return}
   if(o.act==='cmd'&&o.cmd){POP=null;exec(o.cmd);return}
+  if(o.act==='popup'&&o.pop==='file'){POP=null;fileMenu2();return}
   if(o.act==='popup'){POP=POP&&POP.id===o.pop?null:{id:o.pop,items:[['New','NEW'],['Open…  Ctrl+O','OPEN'],['Save  Ctrl+S','SAVE','SAVE COPY'],['Save As…','SAVE AS','SAVE COPY'],['Export SVG','EXPORT AS(SVG)','EXPORT(SVG)'],['Export DXF','EXPORT AS(DXF)','EXPORT(DXF)'],...(window.SNARKCabinet&&location.protocol.startsWith('http')?[['Save to Cloud','CLOUD SAVE'],['Workspace','WORKSPACE'],[window.SnarkRemote&&SnarkRemote.state().joined?'Phone: disconnect':'Phone…','PHONE']]:[])]};draw();return}
   if(o.act==='popitem'){POP=null;exec(o.cmd);return}
   if(o.act==='edit'){POP=null;if(EDIT.on&&EDIT.field===o.field){   /* a click inside the box being edited: the caret goes where you clicked */
@@ -2138,22 +2139,37 @@ function bendHeader(){const [x,y,w]=VR3();let cx=x+86;const has=!!(SOL3&&SOL3.cu
 /* ===== the 3D part and the cloud (Snark2D_81): over Bend's 3D view, on the right — Open 3D and Save 3D =====
    Open 3D lists the 3D SNARK files saved on the site (from the 3D editor's Save, or from here) and opens the chosen one;
    Save 3D saves the 3D part as it came (snark3d-state), so the 3D editor opens it too. */
-function cloudOf(){const C=window.SNARKCabinet;if(!C)no('საიტზე არ ხარ — ღრუბელი მხოლოდ საიტიდან მუშაობს');if(C.isGuest&&C.isGuest()){C.requireAccount(()=>{});no('ჯერ შედი ანგარიშზე')}return C}
+function cloudOf(){const C=window.SNARKCabinet;if(!C||!location.protocol.startsWith('http'))no('საიტზე არ ხარ — ღრუბელი მხოლოდ საიტიდან მუშაობს');return C}   /* not signed in: the site answers so, and then the sign-in opens */
+const cloudErr=e=>{const C=window.SNARKCabinet;note2(String(e.message||e),'er');beep(false);if(C&&C.isGuest&&C.isGuest())C.refresh().then(m=>{if(!m||!m.user)C.requireAccount(()=>{})}).catch(()=>C.requireAccount(()=>{}))};
 let SOLDLG=null;
-function solidDialog(list){if(SOLDLG)SOLDLG.remove();const d=document.createElement('div');SOLDLG=d;
+function solidDialog(list,title){if(SOLDLG)SOLDLG.remove();const d=document.createElement('div');SOLDLG=d;
   d.style.cssText='position:fixed;z-index:20;right:24px;top:90px;width:360px;max-height:70vh;overflow:auto;background:#d4d4d4;border:2px solid #555;border-radius:4px;font:15px Arial,sans-serif;color:#111;box-shadow:0 6px 24px rgba(0,0,0,.35)';
-  const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#a9a9a9;font-weight:bold';head.textContent='3D ფაილები ღრუბელში';
+  const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#a9a9a9;font-weight:bold';head.textContent=title||'3D ფაილები ღრუბელში';
   const x=document.createElement('button');x.textContent='Close';x.style.cssText='font:14px Arial;background:#e8dcb5;border:1px solid #777;padding:2px 10px;cursor:pointer';x.onclick=()=>{d.remove();SOLDLG=null};head.append(x);d.append(head);
   if(!list.length){const p=document.createElement('div');p.style.padding='12px';p.textContent='ჯერ 3D ფაილი არ არის შენახული. 3D რედაქტორში გააკეთე დეტალი და დააჭირე „შენახვა“.';d.append(p)}
   for(const f of list){const r=document.createElement('div');r.style.cssText='padding:8px 10px;border-top:1px solid #aaa;cursor:pointer';r.onmouseenter=()=>r.style.background='#f3eccd';r.onmouseleave=()=>r.style.background='';
-    const t=document.createElement('div');t.style.fontWeight='bold';t.textContent=f.title;const m=document.createElement('div');m.style.cssText='font-size:12px;color:#444';m.textContent=f.updated+' · '+f.size+' ბაიტი';r.append(t,m);
+    const t=document.createElement('div');t.style.fontWeight='bold';t.textContent=f.title+(title?'  ·  '+(((f.meta&&f.meta.format)==='snark2d')?'2D':'3D'):'');const m=document.createElement('div');m.style.cssText='font-size:12px;color:#444';m.textContent=f.updated+' · '+f.size+' ბაიტი';r.append(t,m);
     r.onclick=async()=>{try{const g=await window.SNARKCabinet.call('drawing_get',{id:f.id});if(g.external||!g.content)throw Error('ეს ფაილი გარე საცავშია');loadScene(g.content,f.title);d.remove();SOLDLG=null}catch(e){note2(String(e.message||e),'er');beep(false)}};d.append(r)}
   document.body.append(d)}
 def('SOLID OPEN','','3D ფაილის გამოძახება ღრუბლიდან (3D რედაქტორით შენახული) — Bend-ის 3D ფანჯარაში',()=>{const C=cloudOf();
-  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(e=>{note2(String(e.message||e),'er');beep(false)});tabOn='Bend';if(BD.view==='2D')BD.view='BOTH';return 'ღრუბლის 3D ფაილები…'});
+  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(cloudErr);tabOn='Bend';if(BD.view==='2D')BD.view='BOTH';return 'ღრუბლის 3D ფაილები…'});
 def('SOLID SAVE','name','3D დეტალის შენახვა ღრუბელში (snark3d-state — 3D რედაქტორიც გახსნის)',A=>{const C=cloudOf();if(!SOL3||!SOL3.raw)no('3D დეტალი არ არის');
   const title=String(A[0]||'').trim()||String(SOL3.name||'3D').replace(/\.(snark3d-state|snark|json)$/i,'');
-  C.saveDrawing({title,format:'snark3d-state',content:JSON.stringify(SOL3.raw)}).then(r=>{if(r&&r.saved){note2('ღრუბელში შეინახა: '+title);beep(true)}else if(r&&r.reason)note2('არ შეინახა: '+r.reason,'er')}).catch(e=>{note2(String(e.message||e),'er');beep(false)});return 'ვინახავ: '+title});
+  C.saveDrawing({title,format:'snark3d-state',content:JSON.stringify(SOL3.raw)}).then(r=>{if(r&&r.saved){note2('ღრუბელში შეინახა: '+title);beep(true)}else if(r&&r.reason)note2('არ შეინახა: '+r.reason,'er')}).catch(cloudErr);return 'ვინახავ: '+title});
+/* File (Snark2D_82): an HTML list, the same look as the 3D editor's File; the shortcuts on the right */
+let FMENU2=null;
+function fileMenu2(){if(FMENU2){FMENU2.remove();FMENU2=null;draw();return}const web=!!window.SNARKCabinet&&location.protocol.startsWith('http'),m=document.createElement('div'),r=cv.getBoundingClientRect();FMENU2=m;
+  m.style.cssText='position:fixed;z-index:30;left:'+(r.left+4)+'px;top:'+(r.top+30)+'px;width:250px;background:#d4d4d4;border:2px solid #555;font:15px Arial,sans-serif;color:#111;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+  const close=()=>{m.remove();FMENU2=null;draw()},item=(lab,key,cmd,off,sep)=>{const d=document.createElement('div');d.style.cssText='display:flex;justify-content:space-between;padding:7px 12px;cursor:'+(off?'default':'pointer')+';color:'+(off?'#888':'#111')+';border-top:'+(sep?'2px solid #8a8a8a':'1px solid #b5b5b5');
+    const a=document.createElement('span');a.textContent=lab;const b=document.createElement('span');b.textContent=key||'';b.style.color='#555';d.append(a,b);
+    if(!off){d.onmouseenter=()=>d.style.background='#f3eccd';d.onmouseleave=()=>d.style.background='';d.onclick=()=>{close();exec(cmd)}}m.append(d)};
+  item('New','','NEW');item('Open…','Ctrl+O','OPEN');item('Save','Ctrl+S','SAVE');item('Save As…','','SAVE AS');
+  item('Export SVG','','EXPORT AS(SVG)',false,true);item('Export DXF','','EXPORT AS(DXF)');
+  item('Save to Cloud','','CLOUD SAVE',!web,true);item('Open from Cloud…','','CLOUD OPEN',!web);item('Workspace','','WORKSPACE',!web);
+  item(window.SnarkRemote&&SnarkRemote.state().joined?'Phone: disconnect':'Phone…','','PHONE',!(web&&window.SnarkRemote));
+  document.body.append(m);setTimeout(()=>addEventListener('pointerdown',function f(e){if(FMENU2&&!FMENU2.contains(e.target)){close();removeEventListener('pointerdown',f,true)}},true),0)}
+def('CLOUD OPEN','','ნახაზის გახსნა საიტიდან (ჩემი ფაილები: 2D და 3D)',()=>{const C=cloudOf();
+  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>['snark2d','snark3d-state'].includes((f.meta&&f.meta.format)||'')),'ჩემი ფაილები — 2D და 3D')).catch(cloudErr);return 'ჩემი ფაილები…'});
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
