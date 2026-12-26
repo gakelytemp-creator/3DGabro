@@ -3,6 +3,7 @@
 // One entry point: POST api.php?a=<action>, JSON body, JSON answer.
 // Identity comes ONLY from the session; CSRF token in the X-CSRF header on every action but me/login.
 require __DIR__ . '/lib.php';
+require __DIR__ . '/r2.php';   // Cloudflare R2: the drawings' content, when config.php has the R2 keys
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -761,6 +762,18 @@ case 'drawing_save': {
   $format=str_in($in,'format',40,true);
   $content=$in['content']??null;
   if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
+  if (r2_on()) {   // the content goes to R2: u/<account>/<random>.snark; the record stays here
+    $key=r2_dir((string)$uid).'/'.bin2hex(random_bytes(20)).'.snark';
+    try { r2_put($key,$content); } catch(Throwable $e){ fail('storage failed',503); }
+    try {
+      $id=tx(function() use ($uid,$title,$format,$key,$content){
+        q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json)
+          VALUES(?,?,'r2',?,?,?)",[$uid,$title,$key,strlen($content),json_encode(['format'=>$format],JSON_UNESCAPED_UNICODE)]);
+        return (int)db()->lastInsertId();
+      });
+    } catch(Throwable $e){ r2_del($key); throw $e; }
+    out(['ok'=>true,'id'=>$id]);
+  }
   $dir=$c['drawing_dir']??null;
   if (!is_string($dir)||!is_dir($dir)||!is_writable($dir)) fail('private drawing directory not configured',503);
   $key=bin2hex(random_bytes(20)).'.snark';
@@ -783,6 +796,12 @@ case 'drawing_get': {
   $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
   if (!$r) fail('drawing not found',404);
   $meta=json_decode($r['meta_json'],true);
+  if ($r['storage_kind']==='r2') {
+    if (!preg_match(R2_KEY_RE,$r['storage_ref'])) fail('invalid storage reference',500);
+    try { $content=r2_get($r['storage_ref']); } catch(Throwable $e){ fail('drawing file unavailable',503); }
+    if ($content===null) fail('drawing file unavailable',404);
+    out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>$content]);
+  }
   if ($r['storage_kind']!=='snark') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
   if (!preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) fail('invalid storage reference',500);
   $file=rtrim($c['drawing_dir']??'','/\\').DIRECTORY_SEPARATOR.$r['storage_ref'];
@@ -799,6 +818,7 @@ case 'drawing_delete': {
     q('DELETE FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid]);
     return $row;
   });
+  if ($r['storage_kind']==='r2' && preg_match(R2_KEY_RE,$r['storage_ref'])) { if (r2_on()) r2_del($r['storage_ref']); }
   if ($r['storage_kind']==='snark' && preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) {
     $dir=$c['drawing_dir']??'';
     if ($dir!=='') @unlink(rtrim($dir,'/\\').DIRECTORY_SEPARATOR.$r['storage_ref']);
@@ -900,6 +920,14 @@ case 'account_delete': {
 }
 
 // ---------- admin: numbers, money, settings, feedback (only the accounts listed in config.php 'admins') ----------
+case 'r2_check': {   // admins: is R2 connected? writes, reads and deletes one small test object
+  admin_or_fail($uid);
+  if (!r2_on()) out(['ok'=>false,'why'=>'config.php has no R2 keys (r2_account, r2_bucket, r2_key, r2_secret)']);
+  $k='u/check/'.bin2hex(random_bytes(6)).'.txt';$t0=microtime(true);$body='snark r2 check '.gmdate('c');
+  try { r2_put($k,$body); $back=r2_get($k); r2_del($k); }
+  catch(Throwable $e){ out(['ok'=>false,'why'=>$e->getMessage()]); }
+  out(['ok'=>$back===$body,'ms'=>(int)round((microtime(true)-$t0)*1000)]);
+}
 case 'admin_stats': {
   admin_or_fail($uid);
   $plat = cfg()['platform_account'];

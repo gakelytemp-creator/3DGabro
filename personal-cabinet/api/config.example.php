@@ -32,6 +32,12 @@ return [
   // Absolute private directory OUTSIDE the public web root; create it on hosting.
   'drawing_dir' => '/home/USERNAME/snark-private-drawings',
   'max_drawing_bytes' => 2097152,
+  // Cloudflare R2 (the drawings' content). Fill all four, and new drawings go to R2; leave empty — they stay in drawing_dir.
+  // The token: R2 → Manage API tokens → Create API token → Object Read & Write → only the bucket below. Never put these in Git.
+  'r2_account' => '',        // the Account ID (from the R2 endpoint https://<account>.r2.cloudflarestorage.com)
+  'r2_bucket'  => 'cad-desks',
+  'r2_key'     => '',        // Access Key ID
+  'r2_secret'  => '',        // Secret Access Key
   // password-reset letters: sender address, and the only hosts allowed in links (never the raw Host header)
   // optional, only for tests: 'google_tokeninfo' => 'https://oauth2.googleapis.com/tokeninfo',
   // the voice assistant for everyone: the site's Gemini key, only here on the server

@@ -83,7 +83,11 @@ const usdAbs=v=>G.usd(String(Math.abs(G.micro(v))/1e6));
 async function load(){S=await G.api('admin_stats')}
 async function paint(){tabs();const b=$('#abox');b.textContent='';const box=E('div',{class:'box'});b.append(box);
   if(S&&!S.ready)box.append(E('p',{class:'m e',text:w('nready')}));
-  ({over,users,money,ai,settings,feedback})[cur](box)}
+  ({over,users,money,ai,settings,feedback})[cur](box);if(cur==='settings')r2box(box)}
+/* the drawings' storage: is Cloudflare R2 connected? (writes, reads and deletes one small test object) */
+function r2box(b){const out=E('p',{class:'m',text:''}),btn=E('button',{type:'button',text:'R2 — შემოწმება'});
+  btn.addEventListener('click',async()=>{btn.disabled=true;out.textContent='…';try{const r=await G.api('r2_check');out.textContent=r.ok?'R2 მიერთებულია ✓ ('+r.ms+' ms) — ახალი ნახაზები R2-ში ინახება':'R2 არ მუშაობს: '+(r.why||'პასუხი არასწორია')}catch(e){out.textContent='შეცდომა: '+e.message}btn.disabled=false});
+  b.append(E('h2',{text:'ნახაზების საცავი (Cloudflare R2)'}),btn,out)}
 function over(b){
   b.append(E('h2',{text:w('users')}),E('div',{class:'cards'},card(w('u_all'),S.users),card(w('u_act1'),S.active_1),card(w('u_act7'),S.active_7),card(w('u_act30'),S.active_30),card(w('u_new1'),S.new_1),card(w('u_new7'),S.new_7),card(w('u_new30'),S.new_30)),
     E('h2',{text:w('money')}),E('div',{class:'cards'},card(w('m_left'),G.usd(S.balances_left),true),card(w('m_gifts'),G.usd(S.gifts)),card(w('m_spent'),usdAbs(S.spent)),card(w('fbopen'),S.feedback_open)))}
