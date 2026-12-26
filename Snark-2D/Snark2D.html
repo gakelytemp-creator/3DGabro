@@ -438,7 +438,7 @@ const W2S=(wx,wy)=>{const [x,y,w,h]=VR();return [x+w/2+(wx-V.cx)*V.px,y+h/2-(wy-
 const inView=(sx,sy)=>{const [x,y,w,h]=VR();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h};
 
 let OBJ=[],SEL=new Set(),UNDO=[],REDO=[];
-const GS={size:50,q:1,qOn:true,dims:true,sk:false,grid:true,names:false,gs:10,ruler:false};
+const GS={size:20,q:1,qOn:true,dims:true,sk:false,grid:true,names:false,gs:10,ruler:false};
 /* the editor's settings (Snark2D_83): what one changes is kept in this browser and comes back at every opening; Display → Defaults — back to the beginning */
 const SETK='snark2d.settings',BDK=['view','t','r','k','mat','ang','dir'],GS0=JSON.parse(JSON.stringify(GS)),BD0={};for(const k of BDK)BD0[k]=BD[k];
 const setNow=()=>JSON.stringify({gs:GS,bd:Object.fromEntries(BDK.map(k=>[k,BD[k]]))});
@@ -2105,8 +2105,8 @@ function load3D(d,name){const cubes=[];let skip=0;
     const R3=o.q?qMat(o.q):[[1,0,0],[0,1,0],[0,0,1]],R=m3mul(m3mul(P3,R3),m3T(P3));
     cubes.push({name:o.name||('CUBE_'+(cubes.length+1)),s:[+o.size[0],+o.size[2],+o.size[1]],c:[+o.pos[0],+o.pos[2],+o.pos[1]],R,extra:!!(o.bool||o.feat||o.tool||o.rim)})}
   if(!cubes.length)no('ამ 3D ფაილში კუბი (ყუთი) არ არის — ჯერ მხოლოდ კუბს ვშლი'+(skip?' ('+skip+' სხვა სხეული გამოტოვდა)':''));
-  SOL3={name:name||'3D',cubes,skip,mode:null,t:BD.t,raw:d};OBJ=OBJ.filter(o=>!o.unf);tabOn='Bend';BD.view='3D';BD.zoom=1;draw();
-  note2('3D: '+cubes.length+' კუბი'+(skip?' · '+skip+' სხვა სხეული ჯერ არ იშლება':'')+(cubes.some(c=>c.extra)?' · ხვრელები და მომრგვალება ჯერ არ ითვლება':'')+' — ზემოთ აირჩიე, როგორ დაიშალოს');
+  SOL3={name:name||'3D',cubes,skip,mode:null,t:BD.t,raw:d};OBJ=OBJ.filter(o=>!o.unf);draw();   /* the editor's state (tab, view) stays as it was */
+  note2('3D: '+cubes.length+' კუბი'+(skip?' · '+skip+' სხვა სხეული ჯერ არ იშლება':'')+(cubes.some(c=>c.extra)?' · ხვრელები და მომრგვალება ჯერ არ ითვლება':'')+(tabOn==='Bend'&&BD.view!=='2D'?' — ზემოთ აირჩიე, როგორ დაიშალოს':' — ჩანს Bend-ის 3D ფანჯარაში'));
   return cubes.length}
 /* the panels of a box: 3D = outer sizes, the sheet inside; bottom and top whole, front and back between them, left and right between all */
 function boxPanels(cb,t){const [sx,sy,sz]=cb.s;return [
@@ -2157,7 +2157,7 @@ function solidDialog(list,title){if(SOLDLG)SOLDLG.remove();const d=document.crea
     r.onclick=async()=>{try{const g=await window.SNARKCabinet.call('drawing_get',{id:f.id});if(g.external||!g.content)throw Error('ეს ფაილი გარე საცავშია');loadScene(g.content,f.title);d.remove();SOLDLG=null}catch(e){note2(String(e.message||e),'er');beep(false)}};d.append(r)}
   document.body.append(d)}
 def('SOLID OPEN','','3D ფაილის გამოძახება ღრუბლიდან (3D რედაქტორით შენახული) — Bend-ის 3D ფანჯარაში',()=>{const C=cloudOf();
-  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(cloudErr);tabOn='Bend';if(BD.view==='2D')BD.view='BOTH';return 'ღრუბლის 3D ფაილები…'});
+  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(cloudErr);return 'ღრუბლის 3D ფაილები…'});
 def('SOLID SAVE','name','3D დეტალის შენახვა ღრუბელში (snark3d-state — 3D რედაქტორიც გახსნის)',A=>{const C=cloudOf();if(!SOL3||!SOL3.raw)no('3D დეტალი არ არის');
   const title=String(A[0]||'').trim()||String(SOL3.name||'3D').replace(/\.(snark3d-state|snark|json)$/i,'');
   C.saveDrawing({title,format:'snark3d-state',content:JSON.stringify(SOL3.raw)}).then(r=>{if(r&&r.saved){note2('ღრუბელში შეინახა: '+title);beep(true)}else if(r&&r.reason)note2('არ შეინახა: '+r.reason,'er')}).catch(cloudErr);return 'ვინახავ: '+title});
