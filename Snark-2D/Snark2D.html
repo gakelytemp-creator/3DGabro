@@ -427,6 +427,7 @@ const F='15px Arial,Helvetica,sans-serif';
 let SW=innerWidth,SH=innerHeight;
 const HH=()=>SH-RAIL;                                   /* the screen above the terminal rail */
 const BD={view:'2D',draw:false,down:null,mv:null,fold:100,yaw:-35,pitch:32,zoom:1,pick:null,t:2,r:2,k:null,mat:'STEEL',ang:90,dir:1,rot:null};   /* Bend: the view, the line being drawn, the 3D turn, the next line's and sheet's values */
+let SOL3=null;   /* a 3D part opened from a 3D SNARK file: its bodies, and how it is unfolded */
 const VR0=()=>[COLW,TOPH,Math.max(10,SW-COLW),Math.max(10,HH()-BOTH-TOPH)];
 const bend3DOn=()=>tabOn==='Bend'&&BD.view!=='2D';
 const VR=()=>{const r=VR0();if(tabOn==='Bend'&&BD.view==='BOTH')return [r[0],r[1],Math.max(10,Math.floor(r[2]/2)-2),r[3]];return r};   /* the flat view; Bend with both — its left half */
@@ -996,7 +997,7 @@ function buildUI(){const H=HH();
   let ex=RB;for(const [n,can,c] of [['Cut',SEL.size>0,'CUT'],['Copy',SEL.size>0,'COPY'],['Paste',CLIP.length>0,'PASTE'],['Redo',REDO.length>0,'REDO'],['Undo',UNDO.length>0,'UNDO']]){el(ex,by,48,21,drawBtn,{label:n,bg:C.lav,off:!can,act:can?'cmd':null,cmd:c,lx:4});ex+=49}
   if(POP){const b=UI.find(e=>e.o.pop===POP.id);if(b){let py=b.y+b.h;for(const [lab,c,rc] of POP.items){el(b.x,py,b.w,21,drawBtn,{label:lab,bg:C.beige,act:'popitem',cmd:c,rcmd:rc});py+=21}}}}
 const FL={label:null,field:null,vis:true,t:null};
-function drawUI(){UI=[];buildUI();for(const e of UI){g.save();g.translate(e.x,e.y);e.f(g,e.w,e.h,e.o);g.restore()}
+function drawUI(){UI=[];buildUI();if(bend3DOn())bendHeader();for(const e of UI){g.save();g.translate(e.x,e.y);e.f(g,e.w,e.h,e.o);g.restore()}
   if((FL.label||FL.field)&&FL.vis){const e=UI.find(e=>(FL.field&&e.o.field===FL.field&&e.o.act==='edit')||(FL.label&&(e.o.label===FL.label||e.o.label2===FL.label)));
     if(e){g.strokeStyle='#ff1e1e';g.lineWidth=3;g.strokeRect(e.x-2.5,e.y-2.5,e.w+5,e.h+5)}}}
 function uiAt(x,y){for(let i=UI.length-1;i>=0;i--){const e=UI[i];if(x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h&&(e.o.act||e.o.label||e.o.head))return e}return null}
@@ -1952,7 +1953,7 @@ function bendModel(){const F=[];for(const gp of results().groups){if(!gp.members
     P.forEach((R,i)=>{const LP=R.map(loopPts);F.push({cap:1,loops:LP.map(L=>L.map(p=>mapp(M[i],[p[0],p[1],0])))});F.push({cap:1,loops:LP.map(L=>L.map(p=>mapp(M[i],[p[0],p[1],-t])))});
       for(const L of LP)for(let j=0;j<L.length;j++){const a=L[j],b=L[(j+1)%L.length];F.push({cap:0,loops:[[mapp(M[i],[a[0],a[1],0]),mapp(M[i],[b[0],b[1],0]),mapp(M[i],[b[0],b[1],-t]),mapp(M[i],[a[0],a[1],-t])]]})}})}
   return F}
-const in3=(sx,sy)=>{const [x,y,w,h]=VR3();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h};
+const in3=(sx,sy)=>{const [x,y,w,h]=VR3();return sx>=x&&sx<x+w&&sy>=y+B3H&&sy<y+h};
 function bendDraw3Dold(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#8c9196';g.fillRect(x,y,w,h);
   if(BD.view==='BOTH'){g.fillStyle='#5a5a5a';g.fillRect(x-2,y,2,h)}
   const F=bendModel(),yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(pt),sp=Math.sin(pt);
@@ -2061,17 +2062,19 @@ function b3Check(S,B){const s=smOf(S.host),t=s.t,out=[];const cr=(a,b)=>[a[1]*b[
     const [pc,dc]=far(Z.c,1),[pp,dp]=far(Z.p,-1),mc=dist(mapp(Tc,[pc[0]+B.sh[Z.c][0],pc[1]+B.sh[Z.c][1],zo])),mp=dist(mapp(Z.Tp,[pp[0]+B.sh[Z.p][0],pp[1]+B.sh[Z.p][1],zo]));
     out.push({k:Z.ed.k+1,dc,mc,dp,mp})}
   return out.sort((a,b)=>a.k-b.k)}
-function b3Key(){return JSON.stringify(results().groups.map(gp=>[gp.loops,gp.members.some(o=>shown(o)),bendsOfGroup(gp).map(x=>x.b),gp.members.map(o=>o.sm||0)]))+'|'+BD.fold+'|'+BD.t}
+function b3Key(){return JSON.stringify(results().groups.map(gp=>[gp.loops,gp.members.some(o=>shown(o)),bendsOfGroup(gp).map(x=>x.b),gp.members.map(o=>o.sm||0)]))+'|'+BD.fold+'|'+BD.t+'|'+JSON.stringify(SOL3&&[SOL3.cubes,SOL3.mode,SOL3.t,OBJ.filter(o=>o.unf).map(o=>o.name)])}
 function b3Build(){const T=B3.T;for(const ch of [...B3.root.children]){B3.root.remove(ch);ch.geometry.dispose()}B3.check=[];B3.warn=[];
   const mat=new T.MeshPhysicalMaterial({color:0xb4bec6,roughness:.55,metalness:.05,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),lm=new T.LineBasicMaterial({color:0x2a3038});
-  for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length)continue;const S=bendSolve(gp);let pieces,t;
+  for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length||gp.members.every(o=>o.unf))continue;const S=bendSolve(gp);let pieces,t;
     if(S&&!S.err){const B=bendPieces(S,BD.fold);pieces=B.pieces;t=B.t;B3.warn.push(...B.warn);if(BD.fold>=100)B3.check.push(...b3Check(S,B).map(c=>({...c,name:S.host.name})))}
     else{if(S&&S.err)B3.warn.push(S.host.name+': '+S.err);t=smOf(gp.members.find(o=>o.sm)).t;pieces=[{R:normRegion(gp.loops),map:q=>({M:MI,q}),cuts:[]}]}
     const g=b3Geo(pieces,t);if(!g.attributes.position.count)continue;B3.root.add(new T.Mesh(g,mat));const e=new T.EdgesGeometry(g,25);B3.root.add(new T.LineSegments(e,lm))}
+  const tint=[0xb4bec6,0xcdbb9c,0xa9c7b2].map(c=>new T.MeshPhysicalMaterial({color:c,roughness:.55,metalness:.05,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  for(const S3 of sol3Pieces()){const g=b3Geo(S3.pieces,S3.t);if(!g.attributes.position.count)continue;B3.root.add(new T.Mesh(g,S3.col!=null?tint[S3.col]:mat));B3.root.add(new T.LineSegments(new T.EdgesGeometry(g,25),lm))}   /* the 3D part: whole, or its panels put together */
   const bb=new T.Box3().setFromObject(B3.root);if(bb.isEmpty()){B3.ctr=[0,0,0];B3.rad=50}else{const c=bb.getCenter(new T.Vector3());B3.ctr=[c.x,c.y,c.z];B3.rad=Math.max(1,bb.getSize(new T.Vector3()).length()/2)}}
 function bendDraw3D(){if(!bend3DOn()){if(B3.cv){B3.cv.style.display='none';B3.lab.style.display='none'}return}
   if(!B3.T){b3Load();bendDraw3Dold();const [x,y]=VR3();g.font='bold 13px Arial';g.fillStyle=B3.err?'#c01010':'#1c1c1c';g.fillText(B3.err?'three.js ვერ ჩაიტვირთა (ინტერნეტი?) — მარტივი ხატვაა':'three.js იტვირთება…',x+8,y+40);return}
-  const [x,y,w,h]=VR3(),r=cv.getBoundingClientRect();Object.assign(B3.cv.style,{display:'block',left:(r.left+x)+'px',top:(r.top+y)+'px',width:w+'px',height:h+'px'});B3.ren.setSize(w,h,false);
+  const [x0,y0,w,h0]=VR3(),x=x0,y=y0+B3H,h=Math.max(10,h0-B3H),r=cv.getBoundingClientRect();g.fillStyle='#a9a9a9';g.fillRect(x0,y0,w,B3H);g.font='15px Arial';g.fillStyle='#1c1c1c';g.textBaseline='middle';g.fillText('Unfold',x0+12,y0+B3H/2+1);g.textBaseline='alphabetic';Object.assign(B3.cv.style,{display:'block',left:(r.left+x)+'px',top:(r.top+y)+'px',width:w+'px',height:h+'px'});B3.ren.setSize(w,h,false);
   const key=b3Key();if(key!==B3.key){B3.key=key;b3Build()}
   const yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cp=Math.cos(pt),v=[-cp*Math.sin(yw),-cp*Math.cos(yw),Math.sin(pt)],c=B3.ctr,a=w/h;
   /* perspective (fov 40°, as in the 3D SNARK editor): the distance that fits the part's sphere, nearer with the wheel */
@@ -2083,18 +2086,67 @@ function bendDraw3D(){if(!bend3DOn()){if(B3.cv){B3.cv.style.display='none';B3.la
     for(const q of B3.check)txt+='\n'+q.name+', ხაზი '+q.k+': '+(+q.mp.toFixed(3))+' | '+(+q.mc.toFixed(3))+'  —  '+rnd(q.dp)+' | '+rnd(q.dc)}
   for(const wv of B3.warn)txt+='\n'+wv;
   Object.assign(B3.lab.style,{display:'block',left:(r.left+x+8)+'px',top:(r.top+y+6)+'px'});B3.lab.textContent=txt}
+/* ===== 3D Snark part in the 2D editor, and its unfolding (Snark2D_80) =====
+   A 3D SNARK file (snark3d-state, from the 3D editor: saved to the cloud or to a file) opens here: its bodies stand in Bend's 3D view.
+   Above the 3D view — the ways to unfold; each makes flat parts in 2D (side by side) and shows them put together in 3D,
+   so one can try them in turn and keep the one that fits one's technology. For now: Faces (each face a separate part). */
+const UNF_W=[['FACES','Faces'],['FINGERS','Fingers'],['SHEET','Sheet']];
+const P3=[[1,0,0],[0,0,-1],[0,1,0]];   /* the 3D editor is Y-up (three.js); here Z is up: (x, y, z) → (x, −z, y); its saved positions keep z turned (−z), so pos → (x, pos.z, pos.y) */
+const m3mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j])),m3T=A=>[0,1,2].map(i=>[0,1,2].map(j=>A[j][i]));
+function qMat(q){const [x,y,z,w]=q;return [[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]}
+function load3D(d,name){const cubes=[];let skip=0;
+  for(const o of d.objs){if(o.kind!=='CUBE'||!Array.isArray(o.size)||!Array.isArray(o.pos)){skip++;continue}
+    const R3=o.q?qMat(o.q):[[1,0,0],[0,1,0],[0,0,1]],R=m3mul(m3mul(P3,R3),m3T(P3));
+    cubes.push({name:o.name||('CUBE_'+(cubes.length+1)),s:[+o.size[0],+o.size[2],+o.size[1]],c:[+o.pos[0],+o.pos[2],+o.pos[1]],R,extra:!!(o.bool||o.feat||o.tool||o.rim)})}
+  if(!cubes.length)no('ამ 3D ფაილში კუბი (ყუთი) არ არის — ჯერ მხოლოდ კუბს ვშლი'+(skip?' ('+skip+' სხვა სხეული გამოტოვდა)':''));
+  SOL3={name:name||'3D',cubes,skip,mode:null,t:BD.t};OBJ=OBJ.filter(o=>!o.unf);tabOn='Bend';BD.view='3D';BD.zoom=1;draw();
+  note2('3D: '+cubes.length+' კუბი'+(skip?' · '+skip+' სხვა სხეული ჯერ არ იშლება':'')+(cubes.some(c=>c.extra)?' · ხვრელები და მომრგვალება ჯერ არ ითვლება':'')+' — ზემოთ აირჩიე, როგორ დაიშალოს');
+  return cubes.length}
+/* the panels of a box: 3D = outer sizes, the sheet inside; bottom and top whole, front and back between them, left and right between all */
+function boxPanels(cb,t){const [sx,sy,sz]=cb.s;return [
+  ['BOTTOM',sx,sy,[[1,0,0],[0,1,0],[0,0,1]],[0,0,-sz/2+t]],['TOP',sx,sy,[[1,0,0],[0,1,0],[0,0,1]],[0,0,sz/2]],
+  ['FRONT',sx,sz-2*t,[[1,0,0],[0,0,-1],[0,1,0]],[0,-sy/2,0]],['BACK',sx,sz-2*t,[[-1,0,0],[0,0,1],[0,1,0]],[0,sy/2,0]],
+  ['LEFT',sy-2*t,sz-2*t,[[0,0,-1],[-1,0,0],[0,1,0]],[-sx/2,0,0]],['RIGHT',sy-2*t,sz-2*t,[[0,0,1],[1,0,0],[0,1,0]],[sx/2,0,0]]]}
+/* a panel's (u, v, ζ) → the world: the axes are the columns of A (u, v, and the sheet's normal: ζ from −t to 0 lies inside the box) */
+function panelM(cb,A,b){const M=m3mul(cb.R,A),p=[0,1,2].map(i=>cb.c[i]+cb.R[i][0]*b[0]+cb.R[i][1]*b[1]+cb.R[i][2]*b[2]);return [M[0][0],M[0][1],M[0][2],p[0],M[1][0],M[1][1],M[1][2],p[1],M[2][0],M[2][1],M[2][2],p[2]]}
+const rectR=(w,h)=>{const P=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];return [P.map((p,i)=>{const q=P[(i+1)%4];return {x1:p[0],y1:p[1],x2:q[0],y2:q[1]}})]};
+function unfoldFaces(){const t=BD.t;remember();OBJ=OBJ.filter(o=>!o.unf);
+  let bx=null;for(const o of OBJ){if(!shown(o))continue;const b=bboxOf(o);if(!b)continue;bx=bx?[Math.min(bx[0],b[0]),Math.min(bx[1],b[1]),Math.max(bx[2],b[2]),Math.max(bx[3],b[3])]:b}
+  let y=bx?bx[1]-20:0,made=0,area=0;SEL.clear();
+  for(const cb of SOL3.cubes){const P=boxPanels(cb,t);if(P.some(p=>!(p[1]>0&&p[2]>0))){forget();no(cb.name+': სისქე '+t+' ამ ყუთისთვის ძალიან დიდია')}
+    const hmax=Math.max(...P.map(p=>p[2]));let x=bx?bx[0]:0;y-=hmax/2;
+    for(const [nm,w,h] of P){x+=w/2;const o={kind:'SHAPE',name:nameNew(nm),x:rnd(x),y:rnd(y),rot:0,w:rnd(w),h:rnd(h),n:4,r:0,tool:false,host:null,sk:false,layer:firstFg(),unf:{m:'FACES',cube:cb.name,face:nm}};
+      OBJ.push(o);CREATED.push(o.name);SEL.add(o.name);x+=w/2+10;made++;area+=w*h}
+    y-=hmax/2+20}
+  SOL3.mode='FACES';SOL3.t=t;rel();tabOn='Bend';BD.view='BOTH';fit();
+  return 'Faces: '+made+' დეტალი, t '+rnd(t)+' მმ · ფართობი '+rnd(area/1e6*1000)/1000+' მ² — 3D-ში აწყობილი ჩანს'}
+def('UNFOLD','FACES|FINGERS|SHEET','3D დეტალის დაშლა თარგებად: FACES — გვერდებად (ყოველი გვერდი ცალკე, ერთმანეთის გვერდით); FINGERS და SHEET — შემდეგ ნაბიჯში',A=>{
+  const m=String(A[0]||'FACES').toUpperCase().trim();if(!SOL3||!SOL3.cubes.length)no('3D დეტალი არ არის — გახსენი 3D Snark ფაილი (File → Open ან ღრუბლიდან)');
+  if(m==='FACES')return unfoldFaces();if(m==='FINGERS'||m==='SHEET')no(m+' ჯერ არ არის — შემდეგ ნაბიჯში');no('UNFOLD(FACES), UNFOLD(FINGERS) ან UNFOLD(SHEET)')});
+def('UNFOLD CLEAR','','დაშლით შექმნილი 2D დეტალების მოხსნა (3D დეტალი რჩება)',()=>{if(!OBJ.some(o=>o.unf))no('დაშლილი დეტალი არ არის');remember();OBJ=OBJ.filter(o=>!o.unf);SEL.clear();if(SOL3)SOL3.mode=null;rel();return 'მოიხსნა'});
+def('SOLID REMOVE','','3D დეტალის მოხსნა Bend-ის 3D ფანჯრიდან',()=>{if(!SOL3)no('3D დეტალი არ არის');SOL3=null;return 'მოიხსნა'});
+/* the pieces Bend's 3D view shows for the 3D part: a box whole, or its panels put together */
+function sol3Pieces(){const out=[];if(!SOL3)return out;
+  for(const cb of SOL3.cubes){if(SOL3.mode==='FACES'&&OBJ.some(o=>o.unf&&o.unf.cube===cb.name)){boxPanels(cb,SOL3.t).forEach(([nm,w,h,A,b],i)=>{const M=panelM(cb,A,b);out.push({pieces:[{R:rectR(w,h),map:q=>({M,q}),cuts:[]}],t:SOL3.t,col:i>>1})})   /* a tint for each pair of faces: the joints show */}
+    else{const M=panelM(cb,[[1,0,0],[0,1,0],[0,0,1]],[0,0,cb.s[2]/2]);out.push({pieces:[{R:rectR(cb.s[0],cb.s[1]),map:q=>({M,q}),cuts:[]}],t:cb.s[2]})}}
+  return out}
+const B3H=30;   /* the strip above the 3D view: the ways to unfold */
+function bendHeader(){const [x,y,w]=VR3();let cx=x+86;const has=!!(SOL3&&SOL3.cubes.length);
+  for(const [k,lab] of UNF_W){const bw=k==='FINGERS'?74:60;el(cx,y+4,bw,22,drawBtn,{label:lab,bg:C.beige,on:has&&SOL3.mode===k,off:!has||k!=='FACES',act:'cmd',cmd:'UNFOLD('+k+')',lx:8});cx+=bw+4}
+  el(cx+8,y+4,60,22,drawBtn,{label:'Clear',bg:C.beige,off:!OBJ.some(o=>o.unf),act:'cmd',cmd:'UNFOLD CLEAR',lx:12})}
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
   catch(e){if(e&&e.name==='AbortError'){note2('შენახვა გაუქმდა','er');return}}dl(name,text,mime);note2('ამ ბრაუზერს „სად შევინახო" არ აქვს — ჩამოიწერა','er')}
 /* the scene file: everything the editor needs to go on working (objects, tools, parts, layers); results are recomputed */
 let FILEH=null,FILENAME='snark2d.s2d.json';
-function sceneText(){return JSON.stringify({format:'snark2d',version:1,objs:OBJ,count:COUNT,lay:{fg:[...LAY.fg],bg:[...LAY.bg]}},null,1)}
+function sceneText(){return JSON.stringify({format:'snark2d',version:1,objs:OBJ,count:COUNT,lay:{fg:[...LAY.fg],bg:[...LAY.bg]},...(SOL3?{sol3:SOL3}:{})},null,1)}
 function loadScene(text,name){let d;try{d=JSON.parse(text)}catch(e){no('ფაილი არ იკითხება (JSON არ არის)')}
+  if(d&&d.format==='snark3d-state'&&Array.isArray(d.objs))return load3D(d,name);   /* a 3D SNARK part: into Bend's 3D view, to be unfolded */
   if(!d||d.format!=='snark2d'||!Array.isArray(d.objs))no('ეს Snark-2D ფაილი არ არის');
   remember();OBJ=d.objs;SEL.clear();for(const k in COUNT)delete COUNT[k];Object.assign(COUNT,d.count||{});CREATED.length=0;
   if(d.lay){LAY.fg=new Set(d.lay.fg||[1]);LAY.bg=new Set(d.lay.bg||[])}if(!LAY.fg.size)LAY.fg.add(1);
-  if(name)FILENAME=name;rel();fit();draw();return OBJ.length}
+  SOL3=d.sol3||null;if(name)FILENAME=name;rel();fit();draw();return OBJ.length}
 const handy=()=>!navigator.userActivation||navigator.userActivation.isActive;   /* a picker opens only on a click or a key */
 async function saveScene(ask){const text=sceneText(),mime='application/json';
   if((ask||!FILEH)&&!handy()){dl(FILENAME,text,mime);note2('ხმით „სად შევინახო“ ვერ გაიხსნება — ჩამოიწერა: '+FILENAME);beep(true);return}
@@ -2103,10 +2155,10 @@ async function saveScene(ask){const text=sceneText(),mime='application/json';
   catch(e){if(e&&e.name==='AbortError'){note2('შენახვა გაუქმდა','er');return}FILEH=null}   /* the picker refused (no click, or no permission): the file is still kept — downloaded */
   dl(FILENAME,text,mime);note2('ამ ბრაუზერს „სად შევინახო" არ აქვს — ჩამოიწერა','er')}
 async function openScene(){if(!handy()){note2('გახსნა: დააჭირე Ctrl+O ან File → Open (ბრაუზერი ფაილს მხოლოდ ხელით აარჩევინებს)','er');beep(false);return}
-  try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({types:[{description:'Snark-2D',accept:{'application/json':['.json']}}]});
+  try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({types:[{description:'Snark (2D, 3D)',accept:{'application/json':['.json','.snark','.snark3d-state']}}]});
       const f=await h.getFile();const n=loadScene(await f.text(),f.name);if(h.createWritable)FILEH=h;note2('გაიხსნა: '+f.name+' ('+n+')');beep(true);return}}
   catch(e){if(e&&e.name==='AbortError'){note2('გახსნა გაუქმდა','er');return}note2(e&&(e.name==='SecurityError'||/activation|gesture/i.test(e.message||''))?'გახსნა: დააჭირე Ctrl+O ან File → Open (ბრაუზერი ფაილს მხოლოდ ხელით აარჩევინებს)':String(e&&e.message||e),'er');beep(false);return}
-  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,.snark,.snark3d-state,application/json';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const n=loadScene(await f.text(),f.name);FILEH=null;note2('გაიხსნა: '+f.name+' ('+n+')');beep(true)}catch(e){note2(String(e&&e.message||e),'er');beep(false)}};inp.click()}
 def('OPEN','','ფაილის გახსნა (Ctrl+O)',()=>{openScene();return 'რომელი ფაილი გავხსნა?'});
 def('SAVE','','შენახვა იმავე ფაილში; პირველად იკითხავს სად (Ctrl+S)',()=>{saveScene(false);return 'ვინახავ'});
@@ -2140,19 +2192,19 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
 }
 </script>
 <div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js?v=65" data-room="../workspace.html"></script>
+<script src="../personal-cabinet/cabinet.js?v=80" data-room="../workspace.html"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
