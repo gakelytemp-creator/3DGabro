@@ -2019,7 +2019,7 @@ function b3Load(){if(B3.T||B3.loading||B3.err)return;B3.loading=true;
 function b3Init(){const T=B3.T,c=document.createElement('canvas');c.style.cssText='position:fixed;pointer-events:none;display:none;z-index:2';document.body.appendChild(c);B3.cv=c;
   B3.ren=new T.WebGLRenderer({canvas:c,antialias:true});B3.ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
   B3.scene=new T.Scene();B3.scene.background=new T.Color(0xc8d2d2);B3.scene.add(new T.HemisphereLight(0xffffff,0x666677,1.0));B3.sun=new T.DirectionalLight(0xffffff,1.6);B3.scene.add(B3.sun);
-  B3.cam=new T.OrthographicCamera(-1,1,1,-1,-1e6,1e6);B3.cam.up.set(0,0,1);B3.root=new T.Group();B3.scene.add(B3.root);
+  B3.cam=new T.PerspectiveCamera(40,1,0.5,1e6);B3.cam.up.set(0,0,1);B3.root=new T.Group();B3.scene.add(B3.root);
   const l=document.createElement('div');l.style.cssText='position:fixed;pointer-events:none;display:none;z-index:3;font:13px Arial,sans-serif;color:#1c1c1c;white-space:pre;line-height:17px';document.body.appendChild(l);B3.lab=l}
 const rot3=(M,v)=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[4]*v[0]+M[5]*v[1]+M[6]*v[2],M[8]*v[0]+M[9]*v[1]+M[10]*v[2]];
 const mtr=(dx,dy)=>[1,0,0,dx,0,1,0,dy,0,0,1,0];
@@ -2073,9 +2073,10 @@ function bendDraw3D(){if(!bend3DOn()){if(B3.cv){B3.cv.style.display='none';B3.la
   if(!B3.T){b3Load();bendDraw3Dold();const [x,y]=VR3();g.font='bold 13px Arial';g.fillStyle=B3.err?'#c01010':'#1c1c1c';g.fillText(B3.err?'three.js ვერ ჩაიტვირთა (ინტერნეტი?) — მარტივი ხატვაა':'three.js იტვირთება…',x+8,y+40);return}
   const [x,y,w,h]=VR3(),r=cv.getBoundingClientRect();Object.assign(B3.cv.style,{display:'block',left:(r.left+x)+'px',top:(r.top+y)+'px',width:w+'px',height:h+'px'});B3.ren.setSize(w,h,false);
   const key=b3Key();if(key!==B3.key){B3.key=key;b3Build()}
-  const yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cp=Math.cos(pt),v=[-cp*Math.sin(yw),-cp*Math.cos(yw),Math.sin(pt)],c=B3.ctr,R=B3.rad*1.15/BD.zoom,a=w/h;
-  const cam=B3.cam;cam.position.set(c[0]+v[0]*B3.rad*4,c[1]+v[1]*B3.rad*4,c[2]+v[2]*B3.rad*4);cam.lookAt(c[0],c[1],c[2]);
-  if(a>=1){cam.left=-R*a;cam.right=R*a;cam.top=R;cam.bottom=-R}else{cam.left=-R;cam.right=R;cam.top=R/a;cam.bottom=-R/a}cam.updateProjectionMatrix();B3.sun.position.copy(cam.position);
+  const yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cp=Math.cos(pt),v=[-cp*Math.sin(yw),-cp*Math.cos(yw),Math.sin(pt)],c=B3.ctr,a=w/h;
+  /* perspective (fov 40°, as in the 3D SNARK editor): the distance that fits the part's sphere, nearer with the wheel */
+  const cam=B3.cam,f=Math.tan(20*Math.PI/180),D=B3.rad*1.12/(f*Math.min(1,a))/BD.zoom;cam.aspect=a;cam.near=Math.max(0.1,D/200);cam.far=D*20+B3.rad*4;
+  cam.position.set(c[0]+v[0]*D,c[1]+v[1]*D,c[2]+v[2]*D);cam.lookAt(c[0],c[1],c[2]);cam.updateProjectionMatrix();B3.sun.position.copy(cam.position);
   B3.ren.render(B3.scene,cam);
   let txt='3D · Fold '+rnd(BD.fold)+' % · drag — turn · wheel — zoom';
   if(B3.check.length){const e=Math.max(...B3.check.map(q=>Math.max(Math.abs(q.mc-q.dc),Math.abs(q.mp-q.dp))));txt+='\nშემოწმება — გარე ზომები 3D-ში / ნახაზზე'+(e<0.01?' ✓':' ✗ სხვაობა '+rnd(e)+' მმ');
