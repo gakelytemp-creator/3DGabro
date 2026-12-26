@@ -1040,7 +1040,7 @@ function drawLayer(g,w,h,o){const k=o.k,fg=LAY.fg.has(k)&&!(FL.label==='Layer '+
   if(OBJ.some(b=>b.kind!=='DIM'&&layOf(b)===k)){g.fillStyle='#000';g.beginPath();g.moveTo(3,3);g.lineTo(8,3);g.lineTo(3,8);g.closePath();g.fill()}}
 function flashOff(){if(FL.t)clearInterval(FL.t);FL.t=null;FL.label=FL.field=null;draw()}
 function flashOn(lab,field){if(FL.t)clearInterval(FL.t);FL.label=lab||null;FL.field=field||null;FL.vis=true;FL.t=setInterval(()=>{FL.vis=!FL.vis;draw()},350);draw()}
-const BTNMAP=[[/^BEND (LINE|ADD)/,'Bend Line','Bend'],[/^BEND DELETE/,'Delete line','Bend'],[/^BEND ANGLE/,{f:'bang'},'Bend'],[/^BEND UP/,'Up','Bend'],[/^BEND DOWN/,'Down','Bend'],[/^BEND FOLD/,{f:'bfold'},'Bend'],[/^BEND PLAY/,'Play','Bend'],[/^BEND VIEW\(2D/,'2D','Bend'],[/^BEND VIEW\(3D/,'3D','Bend'],[/^BEND VIEW/,'Both','Bend'],[/^BEND INFO/,'Flat','Bend'],[/^SHEET\(\*,\*/,{f:'bk'},'Bend'],[/^SHEET\(\*/,{f:'br'},'Bend'],[/^SHEET/,{f:'bt'},'Bend'],[/^MATERIAL\(I/,'Inox','Bend'],[/^MATERIAL\(A/,'Alu','Bend'],[/^MATERIAL/,'Steel','Bend'],[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
+const BTNMAP=[[/^SOLID OPEN/,'Open 3D','Bend'],[/^SOLID SAVE/,'Save 3D','Bend'],[/^UNFOLD\(F/,'Faces','Bend'],[/^UNFOLD CLEAR/,'Clear','Bend'],[/^BEND (LINE|ADD)/,'Bend Line','Bend'],[/^BEND DELETE/,'Delete line','Bend'],[/^BEND ANGLE/,{f:'bang'},'Bend'],[/^BEND UP/,'Up','Bend'],[/^BEND DOWN/,'Down','Bend'],[/^BEND FOLD/,{f:'bfold'},'Bend'],[/^BEND PLAY/,'Play','Bend'],[/^BEND VIEW\(2D/,'2D','Bend'],[/^BEND VIEW\(3D/,'3D','Bend'],[/^BEND VIEW/,'Both','Bend'],[/^BEND INFO/,'Flat','Bend'],[/^SHEET\(\*,\*/,{f:'bk'},'Bend'],[/^SHEET\(\*/,{f:'br'},'Bend'],[/^SHEET/,{f:'bt'},'Bend'],[/^MATERIAL\(I/,'Inox','Bend'],[/^MATERIAL\(A/,'Alu','Bend'],[/^MATERIAL/,'Steel','Bend'],[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
   [/^SIZE/,{f:'w'},'Objects'],[/^SIDES/,{f:'n'},'Objects'],[/^ROUND/,{f:'r'},'Objects'],[/^POSITION\(\*/,{f:'y'},'Objects'],[/^(POSITION|MOVE)/,{f:'x'},'Objects'],[/^CENTER/,'Center','Objects'],[/^ANGLE/,{f:'rot'},'Objects'],[/^MANIPULATOR/,'Manipulator','Objects'],
   [/^UNION/,'Union','Tools'],[/^SUBTRACT/,'Subtract','Tools'],[/^INTERSECT/,'Intersect','Tools'],[/^SKELETON ALL/,'Skeleton all','Tools'],[/^SKELETON/,'Skeleton','Objects'],[/^ARRAY MOVE\(Y/,'Move Y','Modify'],[/^ARRAY MOVE/,'Move','Modify'],[/^ARRAY ROTATE/,'Rotate','Modify'],[/^SCALE/,{f:'sm'},'Modify'],[/^ROTATE/,'Rotate','Modify'],[/^TOOL/,'Object ⇄ Tool','Modify'],[/^MERGE/,'Merge','Modify'],[/^DELETE/,'Delete','Modify'],
   [/^(DIMMODE|DIM AUTO|DIM\b|DIMG)/,'Dim','Print'],[/^DIMS /,'Show dims','Print'],[/^DIMSTEP/,{f:'dsf'},'Print'],[/^EXPORT(?: AS)?\(SVG/,'File',null],[/^EXPORT(?: AS)?\(DXF/,'File',null],[/^(OPEN|SAVE)/,'File',null],
@@ -2099,7 +2099,7 @@ function load3D(d,name){const cubes=[];let skip=0;
     const R3=o.q?qMat(o.q):[[1,0,0],[0,1,0],[0,0,1]],R=m3mul(m3mul(P3,R3),m3T(P3));
     cubes.push({name:o.name||('CUBE_'+(cubes.length+1)),s:[+o.size[0],+o.size[2],+o.size[1]],c:[+o.pos[0],+o.pos[2],+o.pos[1]],R,extra:!!(o.bool||o.feat||o.tool||o.rim)})}
   if(!cubes.length)no('ამ 3D ფაილში კუბი (ყუთი) არ არის — ჯერ მხოლოდ კუბს ვშლი'+(skip?' ('+skip+' სხვა სხეული გამოტოვდა)':''));
-  SOL3={name:name||'3D',cubes,skip,mode:null,t:BD.t};OBJ=OBJ.filter(o=>!o.unf);tabOn='Bend';BD.view='3D';BD.zoom=1;draw();
+  SOL3={name:name||'3D',cubes,skip,mode:null,t:BD.t,raw:d};OBJ=OBJ.filter(o=>!o.unf);tabOn='Bend';BD.view='3D';BD.zoom=1;draw();
   note2('3D: '+cubes.length+' კუბი'+(skip?' · '+skip+' სხვა სხეული ჯერ არ იშლება':'')+(cubes.some(c=>c.extra)?' · ხვრელები და მომრგვალება ჯერ არ ითვლება':'')+' — ზემოთ აირჩიე, როგორ დაიშალოს');
   return cubes.length}
 /* the panels of a box: 3D = outer sizes, the sheet inside; bottom and top whole, front and back between them, left and right between all */
@@ -2133,7 +2133,27 @@ function sol3Pieces(){const out=[];if(!SOL3)return out;
 const B3H=30;   /* the strip above the 3D view: the ways to unfold */
 function bendHeader(){const [x,y,w]=VR3();let cx=x+86;const has=!!(SOL3&&SOL3.cubes.length);
   for(const [k,lab] of UNF_W){const bw=k==='FINGERS'?74:60;el(cx,y+4,bw,22,drawBtn,{label:lab,bg:C.beige,on:has&&SOL3.mode===k,off:!has||k!=='FACES',act:'cmd',cmd:'UNFOLD('+k+')',lx:8});cx+=bw+4}
-  el(cx+8,y+4,60,22,drawBtn,{label:'Clear',bg:C.beige,off:!OBJ.some(o=>o.unf),act:'cmd',cmd:'UNFOLD CLEAR',lx:12})}
+  el(cx+8,y+4,60,22,drawBtn,{label:'Clear',bg:C.beige,off:!OBJ.some(o=>o.unf),act:'cmd',cmd:'UNFOLD CLEAR',lx:12});
+  el(x+w-170,y+4,80,22,drawBtn,{label:'Open 3D',bg:C.beige,act:'cmd',cmd:'SOLID OPEN',lx:8});el(x+w-86,y+4,80,22,drawBtn,{label:'Save 3D',bg:C.beige,off:!(SOL3&&SOL3.raw),act:'cmd',cmd:'SOLID SAVE',lx:8})}   /* on the right: the cloud */
+/* ===== the 3D part and the cloud (Snark2D_81): over Bend's 3D view, on the right — Open 3D and Save 3D =====
+   Open 3D lists the 3D SNARK files saved on the site (from the 3D editor's Save, or from here) and opens the chosen one;
+   Save 3D saves the 3D part as it came (snark3d-state), so the 3D editor opens it too. */
+function cloudOf(){const C=window.SNARKCabinet;if(!C)no('საიტზე არ ხარ — ღრუბელი მხოლოდ საიტიდან მუშაობს');if(C.isGuest&&C.isGuest()){C.requireAccount(()=>{});no('ჯერ შედი ანგარიშზე')}return C}
+let SOLDLG=null;
+function solidDialog(list){if(SOLDLG)SOLDLG.remove();const d=document.createElement('div');SOLDLG=d;
+  d.style.cssText='position:fixed;z-index:20;right:24px;top:90px;width:360px;max-height:70vh;overflow:auto;background:#d4d4d4;border:2px solid #555;border-radius:4px;font:15px Arial,sans-serif;color:#111;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+  const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#a9a9a9;font-weight:bold';head.textContent='3D ფაილები ღრუბელში';
+  const x=document.createElement('button');x.textContent='Close';x.style.cssText='font:14px Arial;background:#e8dcb5;border:1px solid #777;padding:2px 10px;cursor:pointer';x.onclick=()=>{d.remove();SOLDLG=null};head.append(x);d.append(head);
+  if(!list.length){const p=document.createElement('div');p.style.padding='12px';p.textContent='ჯერ 3D ფაილი არ არის შენახული. 3D რედაქტორში გააკეთე დეტალი და დააჭირე „შენახვა“.';d.append(p)}
+  for(const f of list){const r=document.createElement('div');r.style.cssText='padding:8px 10px;border-top:1px solid #aaa;cursor:pointer';r.onmouseenter=()=>r.style.background='#f3eccd';r.onmouseleave=()=>r.style.background='';
+    const t=document.createElement('div');t.style.fontWeight='bold';t.textContent=f.title;const m=document.createElement('div');m.style.cssText='font-size:12px;color:#444';m.textContent=f.updated+' · '+f.size+' ბაიტი';r.append(t,m);
+    r.onclick=async()=>{try{const g=await window.SNARKCabinet.call('drawing_get',{id:f.id});if(g.external||!g.content)throw Error('ეს ფაილი გარე საცავშია');loadScene(g.content,f.title);d.remove();SOLDLG=null}catch(e){note2(String(e.message||e),'er');beep(false)}};d.append(r)}
+  document.body.append(d)}
+def('SOLID OPEN','','3D ფაილის გამოძახება ღრუბლიდან (3D რედაქტორით შენახული) — Bend-ის 3D ფანჯარაში',()=>{const C=cloudOf();
+  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(e=>{note2(String(e.message||e),'er');beep(false)});tabOn='Bend';if(BD.view==='2D')BD.view='BOTH';return 'ღრუბლის 3D ფაილები…'});
+def('SOLID SAVE','name','3D დეტალის შენახვა ღრუბელში (snark3d-state — 3D რედაქტორიც გახსნის)',A=>{const C=cloudOf();if(!SOL3||!SOL3.raw)no('3D დეტალი არ არის');
+  const title=String(A[0]||'').trim()||String(SOL3.name||'3D').replace(/\.(snark3d-state|snark|json)$/i,'');
+  C.saveDrawing({title,format:'snark3d-state',content:JSON.stringify(SOL3.raw)}).then(r=>{if(r&&r.saved){note2('ღრუბელში შეინახა: '+title);beep(true)}else if(r&&r.reason)note2('არ შეინახა: '+r.reason,'er')}).catch(e=>{note2(String(e.message||e),'er');beep(false)});return 'ვინახავ: '+title});
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
