@@ -426,7 +426,7 @@ const C={bar:'#909090',col:'#a0a0a0',vp:'#808080',sep:'#9a9a9a',green:'#9ca89c',
 const F='15px Arial,Helvetica,sans-serif';
 let SW=innerWidth,SH=innerHeight;
 const HH=()=>SH-RAIL;                                   /* the screen above the terminal rail */
-const BD={view:'2D',draw:false,down:null,mv:null,fold:100,yaw:-35,pitch:32,zoom:1,pick:null,t:2,r:2,k:null,mat:'STEEL',ang:90,dir:1,rot:null};   /* Bend: the view, the line being drawn, the 3D turn, the next line's and sheet's values */
+const BD={view:'BOTH',draw:false,down:null,mv:null,fold:100,yaw:-35,pitch:32,zoom:1,pick:null,t:2,r:2,k:null,mat:'STEEL',ang:90,dir:1,rot:null};   /* Bend: the view, the line being drawn, the 3D turn, the next line's and sheet's values */
 let SOL3=null;   /* a 3D part opened from a 3D SNARK file: its bodies, and how it is unfolded */
 const VR0=()=>[COLW,TOPH,Math.max(10,SW-COLW),Math.max(10,HH()-BOTH-TOPH)];
 const bend3DOn=()=>tabOn==='Bend'&&BD.view!=='2D';
@@ -439,6 +439,11 @@ const inView=(sx,sy)=>{const [x,y,w,h]=VR();return sx>=x&&sx<x+w&&sy>=y&&sy<y+h}
 
 let OBJ=[],SEL=new Set(),UNDO=[],REDO=[];
 const GS={size:50,q:1,qOn:true,dims:true,sk:false,grid:true,names:false,gs:10,ruler:false};
+/* the editor's settings (Snark2D_83): what one changes is kept in this browser and comes back at every opening; Display → Defaults — back to the beginning */
+const SETK='snark2d.settings',BDK=['view','t','r','k','mat','ang','dir'],GS0=JSON.parse(JSON.stringify(GS)),BD0={};for(const k of BDK)BD0[k]=BD[k];
+const setNow=()=>JSON.stringify({gs:GS,bd:Object.fromEntries(BDK.map(k=>[k,BD[k]]))});
+try{const v=JSON.parse(localStorage.getItem(SETK)||'null');if(v){for(const k in GS0)if(v.gs&&k in v.gs&&typeof v.gs[k]===typeof GS0[k])GS[k]=v.gs[k];for(const k of BDK)if(v.bd&&k in v.bd)BD[k]=v.bd[k]}}catch(e){}
+let SETLAST=setNow();setInterval(()=>{const n=setNow();if(n!==SETLAST){SETLAST=n;try{localStorage.setItem(SETK,n)}catch(e){}}},1000);
 const DS={first:10,step:8};
 const GZ={show:true};
 let tabOn='Objects',DIMPICK=null,POP=null;
@@ -939,7 +944,7 @@ function colOf0(tab){const SL=selObjs().filter(q=>q.kind!=='DIM'),isTl=SL.length
       ['h','Font'],['font'],['wt'],['Library…',C.beige,{cmd:'FONT LIBRARY'}],['Load TTF…',C.beige,{cmd:'FONT LOAD'}],0,
       ['h','Layout'],['Straight',C.beige,{cmd:'TEXT STRAIGHT',on:!!tx&&!T.arc,off:!tx||!T.arc}],['On Arc',C.beige,{cmd:'TEXT ARC',on:!!(tx&&T.arc),off:!tx}],...(tx&&T.arc?[['tnum','R','tr'],['tnum','°','ta'],['side']]:[]),0,['h','Stencil'],['Bridges',C.beige,{off:true}],0,
       ['To Curve',C.beige,{cmd:'TO CURVE',off:!SL.some(q=>q.kind!=='CURVE')}],0]}
-  if(tab==='Display')return [['h','View'],['Fit',C.beige,{key:'A',cmd:'FIT'}],['Grid',C.beige,{cmd:GS.grid?'GRID OFF':'GRID ON',on:GS.grid}],['Names',C.beige,{cmd:GS.names?'NAMES OFF':'NAMES ON',on:GS.names}],0];
+  if(tab==='Display')return [['h','View'],['Fit',C.beige,{key:'A',cmd:'FIT'}],['Grid',C.beige,{cmd:GS.grid?'GRID OFF':'GRID ON',on:GS.grid}],['Names',C.beige,{cmd:GS.names?'NAMES OFF':'NAMES ON',on:GS.names}],0,['h','Settings'],['Defaults',C.beige,{cmd:'DEFAULTS'}],0];
   return []}
 const TABS=[['Objects',80],['Modify',74],['Tools',66],['Text',56],['Bend',58],['Print',58],['CNC Cut',82],['Display',84]];
 function buildUI(){const H=HH();
@@ -1041,7 +1046,7 @@ function drawLayer(g,w,h,o){const k=o.k,fg=LAY.fg.has(k)&&!(FL.label==='Layer '+
   if(OBJ.some(b=>b.kind!=='DIM'&&layOf(b)===k)){g.fillStyle='#000';g.beginPath();g.moveTo(3,3);g.lineTo(8,3);g.lineTo(3,8);g.closePath();g.fill()}}
 function flashOff(){if(FL.t)clearInterval(FL.t);FL.t=null;FL.label=FL.field=null;draw()}
 function flashOn(lab,field){if(FL.t)clearInterval(FL.t);FL.label=lab||null;FL.field=field||null;FL.vis=true;FL.t=setInterval(()=>{FL.vis=!FL.vis;draw()},350);draw()}
-const BTNMAP=[[/^SOLID OPEN/,'Open 3D','Bend'],[/^SOLID SAVE/,'Save 3D','Bend'],[/^UNFOLD\(F/,'Faces','Bend'],[/^UNFOLD CLEAR/,'Clear','Bend'],[/^BEND (LINE|ADD)/,'Bend Line','Bend'],[/^BEND DELETE/,'Delete line','Bend'],[/^BEND ANGLE/,{f:'bang'},'Bend'],[/^BEND UP/,'Up','Bend'],[/^BEND DOWN/,'Down','Bend'],[/^BEND FOLD/,{f:'bfold'},'Bend'],[/^BEND PLAY/,'Play','Bend'],[/^BEND VIEW\(2D/,'2D','Bend'],[/^BEND VIEW\(3D/,'3D','Bend'],[/^BEND VIEW/,'Both','Bend'],[/^BEND INFO/,'Flat','Bend'],[/^SHEET\(\*,\*/,{f:'bk'},'Bend'],[/^SHEET\(\*/,{f:'br'},'Bend'],[/^SHEET/,{f:'bt'},'Bend'],[/^MATERIAL\(I/,'Inox','Bend'],[/^MATERIAL\(A/,'Alu','Bend'],[/^MATERIAL/,'Steel','Bend'],[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
+const BTNMAP=[[/^DEFAULTS/,'Defaults','Display'],[/^SOLID OPEN/,'Open 3D','Bend'],[/^SOLID SAVE/,'Save 3D','Bend'],[/^UNFOLD\(F/,'Faces','Bend'],[/^UNFOLD CLEAR/,'Clear','Bend'],[/^BEND (LINE|ADD)/,'Bend Line','Bend'],[/^BEND DELETE/,'Delete line','Bend'],[/^BEND ANGLE/,{f:'bang'},'Bend'],[/^BEND UP/,'Up','Bend'],[/^BEND DOWN/,'Down','Bend'],[/^BEND FOLD/,{f:'bfold'},'Bend'],[/^BEND PLAY/,'Play','Bend'],[/^BEND VIEW\(2D/,'2D','Bend'],[/^BEND VIEW\(3D/,'3D','Bend'],[/^BEND VIEW/,'Both','Bend'],[/^BEND INFO/,'Flat','Bend'],[/^SHEET\(\*,\*/,{f:'bk'},'Bend'],[/^SHEET\(\*/,{f:'br'},'Bend'],[/^SHEET/,{f:'bt'},'Bend'],[/^MATERIAL\(I/,'Inox','Bend'],[/^MATERIAL\(A/,'Alu','Bend'],[/^MATERIAL/,'Steel','Bend'],[/^CURVE (CLOSE|OPEN)/,'Close ⇄ Open','Objects'],[/^TO CURVE/,'To Curve','Objects'],[/^CURVE/,'Curve','Objects'],[/^POINT\(\d+,\*/,{f:'py'},'Objects'],[/^POINT\(/,{f:'px'},'Objects'],[/^(POINT|CORNER)/,'Point','Objects'],[/^RECT/,'Rect','Objects'],[/^(CIRCLE|POLYGON|SHAPE)/,'Circle','Objects'],[/^WASHER/,'Washer','Objects'],[/^LASSO/,'Lasso','Objects'],[/^CREATE SIZE/,{f:'size'},'Objects'],
   [/^SIZE/,{f:'w'},'Objects'],[/^SIDES/,{f:'n'},'Objects'],[/^ROUND/,{f:'r'},'Objects'],[/^POSITION\(\*/,{f:'y'},'Objects'],[/^(POSITION|MOVE)/,{f:'x'},'Objects'],[/^CENTER/,'Center','Objects'],[/^ANGLE/,{f:'rot'},'Objects'],[/^MANIPULATOR/,'Manipulator','Objects'],
   [/^UNION/,'Union','Tools'],[/^SUBTRACT/,'Subtract','Tools'],[/^INTERSECT/,'Intersect','Tools'],[/^SKELETON ALL/,'Skeleton all','Tools'],[/^SKELETON/,'Skeleton','Objects'],[/^ARRAY MOVE\(Y/,'Move Y','Modify'],[/^ARRAY MOVE/,'Move','Modify'],[/^ARRAY ROTATE/,'Rotate','Modify'],[/^SCALE/,{f:'sm'},'Modify'],[/^ROTATE/,'Rotate','Modify'],[/^TOOL/,'Object ⇄ Tool','Modify'],[/^MERGE/,'Merge','Modify'],[/^DELETE/,'Delete','Modify'],
   [/^(DIMMODE|DIM AUTO|DIM\b|DIMG)/,'Dim','Print'],[/^DIMS /,'Show dims','Print'],[/^DIMSTEP/,{f:'dsf'},'Print'],[/^EXPORT(?: AS)?\(SVG/,'File',null],[/^EXPORT(?: AS)?\(DXF/,'File',null],[/^(OPEN|SAVE)/,'File',null],
@@ -2170,6 +2175,7 @@ function fileMenu2(){if(FMENU2){FMENU2.remove();FMENU2=null;draw();return}const 
   document.body.append(m);setTimeout(()=>addEventListener('pointerdown',function f(e){if(FMENU2&&!FMENU2.contains(e.target)){close();removeEventListener('pointerdown',f,true)}},true),0)}
 def('CLOUD OPEN','','ნახაზის გახსნა საიტიდან (ჩემი ფაილები: 2D და 3D)',()=>{const C=cloudOf();
   C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>['snark2d','snark3d-state'].includes((f.meta&&f.meta.format)||'')),'ჩემი ფაილები — 2D და 3D')).catch(cloudErr);return 'ჩემი ფაილები…'});
+def('DEFAULTS','','რედაქტორის პარამეტრები საწყისზე (ბადე, ზომა, ბიჯი, ჩვენება, Bend); ნახაზი არ იცვლება',()=>{Object.assign(GS,JSON.parse(JSON.stringify(GS0)));Object.assign(BD,BD0);try{localStorage.removeItem(SETK)}catch(e){}SETLAST=setNow();return 'პარამეტრები საწყისზეა'});
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
   try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext.toUpperCase(),accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(new Blob([text],{type:mime}));await w.close();note2('შენახულია: '+h.name);beep(true);return}}
