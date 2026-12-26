@@ -186,7 +186,7 @@ async function drawingsView(){
     el('div',{class:'bar'},button('გახსნა / ექსპორტი',async()=>{try{
       const f=await call('drawing_get',{id:d.id});
       if(f.external)throw Error('გარე საცავი: '+f.ref);
-      if(editor && typeof editor.deserialize==='function' && f.format===editor.format){
+      if(editor && typeof editor.deserialize==='function' && takes(f.format)){
         await editor.deserialize(f.content);close();return;
       }
       const blob=new Blob([f.content],{type:'application/octet-stream'});
@@ -237,6 +237,8 @@ async function saveCurrent(){
     else window.alert('SNARK-ში შენახულია: '+r.id);
   }catch(e){error(e);window.alert(e.message);}
 }
+/* the editor opens its own format, and those it says it accepts (the 2D editor opens 3D SNARK parts, to unfold them) */
+const takes=fmt=>!!editor&&(fmt===editor.format||(Array.isArray(editor.accepts)&&editor.accepts.includes(fmt)));
 function registerEditor(adapter){
   if(!adapter || typeof adapter.serialize!=='function' || !adapter.format)throw Error('Invalid SNARK editor adapter');
   editor=adapter;if(root)renderTop();
@@ -250,7 +252,7 @@ async function autoOpen(){
   try{if(!account)await refresh();if(!account)return;
     const f=await call('drawing_get',{id:+id});
     if(f.external||!f.content)return;
-    if((f.format||f.meta?.format)===editor.format)await editor.deserialize(f.content);
+    if(takes(f.format||f.meta?.format))await editor.deserialize(f.content);
   }catch(e){error(e);}
 }
 window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,getUser:()=>account,isGuest:()=>!account};
