@@ -925,7 +925,7 @@ case 'r2_check': {   // admins: is R2 connected? writes, reads and deletes one s
   if (!r2_on()) out(['ok'=>false,'why'=>'config.php has no R2 keys (r2_account, r2_bucket, r2_key, r2_secret)']);
   $k='u/check/'.bin2hex(random_bytes(6)).'.txt';$t0=microtime(true);$body='snark r2 check '.gmdate('c');
   try { r2_put($k,$body); $back=r2_get($k); r2_del($k); }
-  catch(Throwable $e){ out(['ok'=>false,'why'=>$e->getMessage()]); }
+  catch(Throwable $e){ out(['ok'=>false,'why'=>$e->getMessage().' · '.r2_shape()]); }
   out(['ok'=>$back===$body,'ms'=>(int)round((microtime(true)-$t0)*1000)]);
 }
 case 'admin_stats': {
