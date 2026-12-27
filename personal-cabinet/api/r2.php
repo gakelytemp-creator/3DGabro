@@ -61,14 +61,20 @@ function r2_req(string $method, string $objKey, string $body = '', string $ctype
   return [$code, $res];
 }
 
+// what R2 said, in a few words (its error code and message — never our keys), and the server's clock against R2's
+function r2_why(int $code, string $res): string {
+  $c = preg_match('#<Code>([^<]{1,80})</Code>#', $res, $m) ? $m[1] : '';
+  $t = preg_match('#<Message>([^<]{1,200})</Message>#', $res, $n) ? $n[1] : '';
+  return 'R2 ' . $code . ($c !== '' ? ' ' . $c : '') . ($t !== '' ? ': ' . $t : '') . ' (server time ' . gmdate('H:i:s') . ' UTC)';
+}
 function r2_put(string $objKey, string $body): void {
   [$code, $res] = r2_req('PUT', $objKey, $body);
-  if ($code !== 200) { error_log("R2 PUT $code: " . substr($res, 0, 300)); throw new RuntimeException('storage failed'); }
+  if ($code !== 200) { $w = r2_why($code, $res); error_log($w); throw new RuntimeException($w); }
 }
 function r2_get(string $objKey): ?string {
   [$code, $res] = r2_req('GET', $objKey);
   if ($code === 404) return null;
-  if ($code !== 200) { error_log("R2 GET $code: " . substr($res, 0, 300)); throw new RuntimeException('storage unavailable'); }
+  if ($code !== 200) { $w = r2_why($code, $res); error_log($w); throw new RuntimeException($w); }
   return $res;
 }
 function r2_del(string $objKey): void {
