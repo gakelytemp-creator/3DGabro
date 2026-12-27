@@ -94,8 +94,9 @@
 	function icons(file, size) {
 		const w0 = size === "big" ? 64 : 20;
 		if (file.type === "folder") return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><path d='M4 14a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z' fill='#f6c453' stroke='#c9962a' stroke-width='3'/></svg>`);
+		if (!file.fmt) return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><rect x='12' y='6' width='40' height='52' rx='5' fill='#f2f4f7' stroke='#9aa4b2' stroke-width='3'/><path d='M20 22h24M20 32h24M20 42h16' stroke='#9aa4b2' stroke-width='3'/></svg>`);   /* no file chosen */
 		const t = kindOf(file.fmt), big = size === "big", w = big ? 64 : 20;
-		const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${w}' viewBox='0 0 64 64'><rect x='8' y='4' width='48' height='56' rx='5' fill='${t === "3D" ? "#e9f0fb" : "#eef6ea"}' stroke='${t === "3D" ? "#2b62b8" : "#3d8a2a"}' stroke-width='3'/><text x='32' y='41' text-anchor='middle' font-family='Arial' font-weight='bold' font-size='${t.length > 2 ? 13 : 20}' fill='${t === "3D" ? "#2b62b8" : "#3d8a2a"}'>${t}</text></svg>`;
+		const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${w}' viewBox='0 0 64 64'><rect x='8' y='4' width='48' height='56' rx='5' fill='${t === "3D" ? "#e9f0fb" : "#eef6ea"}' stroke='${t === "3D" ? "#2b62b8" : "#3d8a2a"}' stroke-width='3'/><text x='32' y='41' text-anchor='middle' font-family='Arial' font-weight='bold' font-size='${t.length > 2 ? 10 : 20}' fill='${t === "3D" ? "#2b62b8" : "#3d8a2a"}'>${t}</text></svg>`;
 		return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 	}
 </script>
@@ -106,6 +107,8 @@
 			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
 		</Locale>
 	{:else}
-		<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
+		<Locale words={{ filemanager: { "Unknown file": "Snark drawing" } }}>
+			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
+		</Locale>
 	{/if}
 </Willow>
