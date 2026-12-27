@@ -3,7 +3,8 @@
 // One entry point: POST api.php?a=<action>, JSON body, JSON answer.
 // Identity comes ONLY from the session; CSRF token in the X-CSRF header on every action but me/login.
 require __DIR__ . '/lib.php';
-require __DIR__ . '/r2.php';   // Cloudflare R2: the drawings' content, when config.php has the R2 keys
+require __DIR__ . '/r2.php';
+require __DIR__ . '/fs.php';   // folders and files for the file window   // Cloudflare R2: the drawings' content, when config.php has the R2 keys
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -762,67 +763,86 @@ case 'drawing_save': {
   $format=str_in($in,'format',40,true);
   $content=$in['content']??null;
   if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
-  if (r2_on()) {   // the content goes to R2: u/<account>/<random>.snark; the record stays here
-    $key=r2_dir((string)$uid).'/'.bin2hex(random_bytes(20)).'.snark';
-    try { r2_put($key,$content); } catch(Throwable $e){ fail('storage failed',503); }
-    try {
-      $id=tx(function() use ($uid,$title,$format,$key,$content){
-        q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json)
-          VALUES(?,?,'r2',?,?,?)",[$uid,$title,$key,strlen($content),json_encode(['format'=>$format],JSON_UNESCAPED_UNICODE)]);
-        return (int)db()->lastInsertId();
-      });
-    } catch(Throwable $e){ r2_del($key); throw $e; }
-    out(['ok'=>true,'id'=>$id]);
-  }
-  $dir=$c['drawing_dir']??null;
-  if (!is_string($dir)||!is_dir($dir)||!is_writable($dir)) fail('private drawing directory not configured',503);
-  $key=bin2hex(random_bytes(20)).'.snark';
-  $tmp=tempnam($dir,'snk_');
-  if ($tmp===false) fail('storage unavailable',503);
-  if (file_put_contents($tmp,$content,LOCK_EX)!==strlen($content)) {unlink($tmp);fail('storage failed',503);}
-  chmod($tmp,0600);
-  if (!rename($tmp,$dir.DIRECTORY_SEPARATOR.$key)) {unlink($tmp);fail('storage failed',503);}
-  try {
-    $id=tx(function() use ($uid,$title,$format,$key,$content){
-      q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json)
-        VALUES(?,?,'snark',?,?,?)",[$uid,$title,$key,strlen($content),json_encode(['format'=>$format],JSON_UNESCAPED_UNICODE)]);
-      return (int)db()->lastInsertId();
-    });
-  } catch(Throwable $e){unlink($dir.DIRECTORY_SEPARATOR.$key);throw $e;}
-  out(['ok'=>true,'id'=>$id]);
+  $folder=isset($in['folder'])?fs_path($in['folder']):'/';
+  if ($folder!=='/') tx(function() use ($uid,$folder){ [$rid,$list]=fs_folders($uid,true); if(!in_array($folder,$list,true)) fs_folders_put($uid,$rid,fs_with_parents($list,$folder)); });
+  out(['ok'=>true,'id'=>dw_store((string)$uid,$title,$format,$content,$folder)]);
 }
 case 'drawing_get': {
   $id=id_in($in,'id');
   $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
   if (!$r) fail('drawing not found',404);
-  $meta=json_decode($r['meta_json'],true);
-  if ($r['storage_kind']==='r2') {
-    if (!preg_match(R2_KEY_RE,$r['storage_ref'])) fail('invalid storage reference',500);
-    try { $content=r2_get($r['storage_ref']); } catch(Throwable $e){ fail('drawing file unavailable',503); }
-    if ($content===null) fail('drawing file unavailable',404);
-    out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>$content]);
-  }
-  if ($r['storage_kind']!=='snark') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
-  if (!preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) fail('invalid storage reference',500);
-  $file=rtrim($c['drawing_dir']??'','/\\').DIRECTORY_SEPARATOR.$r['storage_ref'];
-  if (!is_file($file)) fail('drawing file unavailable',404);
-  $content=file_get_contents($file);
-  if ($content===false) fail('drawing file unavailable',503);
-  out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>$content]);
+  $meta=dw_meta($r);
+  if ($r['storage_kind']!=='snark'&&$r['storage_kind']!=='r2') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
+  out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>dw_content($r)]);
 }
 case 'drawing_delete': {
   $id=id_in($in,'id');
-  $r=tx(function() use ($uid,$id){
-    $row=q('SELECT storage_kind,storage_ref FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE',[$id,$uid])->fetch();
-    if (!$row) fail('drawing not found',404);
-    q('DELETE FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid]);
-    return $row;
+  if (!q('SELECT 1 FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch()) fail('drawing not found',404);
+  dw_remove((string)$uid,$id);
+  out(['ok'=>true]);
+}
+
+// ---------- the file window: folders (in the database only) and files ----------
+case 'fs_list': {
+  [,$list]=fs_folders((string)$uid);
+  $rows=q('SELECT id,title,size_bytes,meta_json,updated_at FROM account_drawings WHERE owner_id=? ORDER BY title LIMIT 2000',[$uid])->fetchAll();
+  $files=[];
+  foreach($rows as $r){ $f=dw_folder($r); if($f!=='/') $list=fs_with_parents($list,$f);
+    $files[]=['id'=>(int)$r['id'],'title'=>$r['title'],'folder'=>$f,'size'=>(int)$r['size_bytes'],'format'=>dw_meta($r)['format']??'snark','updated'=>$r['updated_at']]; }
+  $list=array_values(array_unique($list));sort($list,SORT_STRING);
+  out(['folders'=>$list,'files'=>$files]);
+}
+case 'fs_mkdir': {
+  $p=fs_path($in['path']??null); if($p==='/') fail('bad folder',400);
+  tx(function() use ($uid,$p){ [$rid,$list]=fs_folders((string)$uid,true); if(in_array($p,$list,true)) fail('folder exists',409); fs_folders_put((string)$uid,$rid,fs_with_parents($list,$p)); });
+  out(['ok'=>true]);
+}
+case 'fs_rename_file': {
+  $id=id_in($in,'id'); $t=str_in($in,'title',255,true);
+  q('UPDATE account_drawings SET title=? WHERE id=? AND owner_id=?',[$t,$id,$uid]);
+  out(['ok'=>true]);
+}
+case 'fs_move': {   // files into a folder
+  $ids=ids_in($in,'ids'); $to=fs_path($in['folder']??'/');
+  tx(function() use ($uid,$ids,$to){
+    [$rid,$list]=fs_folders((string)$uid,true); if($to!=='/'&&!in_array($to,$list,true)) fs_folders_put((string)$uid,$rid,fs_with_parents($list,$to));
+    foreach($ids as $id){ $r=q('SELECT meta_json FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE',[$id,$uid])->fetch(); if(!$r) continue;
+      $m=dw_meta($r); if($to==='/') unset($m['folder']); else $m['folder']=$to;
+      q('UPDATE account_drawings SET meta_json=? WHERE id=? AND owner_id=?',[json_encode($m,JSON_UNESCAPED_UNICODE),$id,$uid]); }
   });
-  if ($r['storage_kind']==='r2' && preg_match(R2_KEY_RE,$r['storage_ref'])) { if (r2_on()) r2_del($r['storage_ref']); }
-  if ($r['storage_kind']==='snark' && preg_match('/^[a-f0-9]{40}\\.snark$/D',$r['storage_ref'])) {
-    $dir=$c['drawing_dir']??'';
-    if ($dir!=='') @unlink(rtrim($dir,'/\\').DIRECTORY_SEPARATOR.$r['storage_ref']);
+  out(['ok'=>true]);
+}
+case 'fs_copy': {   // files into a folder, as new drawings
+  $ids=ids_in($in,'ids',50); $to=fs_path($in['folder']??'/'); $new=[];
+  foreach($ids as $id){ $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch(); if(!$r) continue;
+    $content=dw_content($r);
+    $new[]=dw_store((string)$uid,$r['title'],dw_meta($r)['format']??'snark',$content,$to); }
+  if($to!=='/') tx(function() use ($uid,$to){ [$rid,$list]=fs_folders((string)$uid,true); if(!in_array($to,$list,true)) fs_folders_put((string)$uid,$rid,fs_with_parents($list,$to)); });
+  out(['ok'=>true,'ids'=>$new]);
+}
+case 'fs_folder_move': {   // rename a folder, or move it into another one, with everything inside
+  $from=fs_path($in['path']??null); $to=fs_path($in['to']??null);
+  if($from==='/'||$to==='/') fail('bad folder',400);
+  if(fs_inside($to,$from)) fail('a folder cannot go into itself',400);
+  tx(function() use ($uid,$from,$to){
+    [$rid,$list]=fs_folders((string)$uid,true);
+    if(in_array($to,$list,true)) fail('folder exists',409);
+    $re=fn($p)=>$to.substr($p,strlen($from));
+    $list=array_map(fn($p)=>fs_inside($p,$from)?$re($p):$p,$list); $list=fs_with_parents($list,$to);
+    fs_folders_put((string)$uid,$rid,$list);
+    foreach(q('SELECT id,meta_json FROM account_drawings WHERE owner_id=? FOR UPDATE',[$uid])->fetchAll() as $r){ $f=dw_folder($r);
+      if(fs_inside($f,$from)&&$f!=='/'){ $m=dw_meta($r); $m['folder']=$re($f); q('UPDATE account_drawings SET meta_json=? WHERE id=?',[json_encode($m,JSON_UNESCAPED_UNICODE),$r['id']]); } }
+  });
+  out(['ok'=>true]);
+}
+case 'fs_delete': {   // files and folders (with everything inside)
+  $ids=isset($in['ids'])&&$in['ids']?ids_in($in,'ids'):[]; $dirs=[];
+  foreach(($in['folders']??[]) as $p){ $p=fs_path($p); if($p!=='/') $dirs[]=$p; }
+  if($dirs){
+    foreach(q('SELECT id,meta_json FROM account_drawings WHERE owner_id=?',[$uid])->fetchAll() as $r){ $f=dw_folder($r); foreach($dirs as $d) if($f!=='/'&&fs_inside($f,$d)){ $ids[]=(int)$r['id']; break; } }
+    tx(function() use ($uid,$dirs){ [$rid,$list]=fs_folders((string)$uid,true); fs_folders_put((string)$uid,$rid,array_filter($list,function($p) use ($dirs){ foreach($dirs as $d) if(fs_inside($p,$d)) return false; return true; })); });
   }
+  foreach(array_unique($ids) as $id) dw_remove((string)$uid,(int)$id);
   out(['ok'=>true]);
 }
 
@@ -907,6 +927,7 @@ case 'account_delete': {
     foreach (q("SELECT id FROM records WHERE owner_id=? AND kind='thread' FOR UPDATE", [$uid])->fetchAll(PDO::FETCH_COLUMN) as $tid) thread_purge($tid);
     q('DELETE FROM records WHERE owner_id=?', [$uid]);
     q("DELETE FROM records WHERE owner_id=? AND kind='stats'", ['st:' . $uid]);   // the year's counters go too
+    q("DELETE FROM records WHERE owner_id=? AND kind='folders'", ['fs:' . $uid]);   // and the list of folders
     q("DELETE FROM records WHERE kind IN ('remember','google_link') AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.uid'))=?", [$uid]);
     q('DELETE FROM login_accounts WHERE id=?', [$uid]);
     if (frame_ready()) q('DELETE FROM account_seen WHERE account_id=?', [$uid]);
@@ -915,6 +936,7 @@ case 'account_delete': {
   });
   $dir = rtrim(cfg()['drawing_dir'] ?? '', '/\\');
   foreach ($files as $f) if ($dir !== '' && $f['storage_kind'] === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $f['storage_ref'])) @unlink($dir . DIRECTORY_SEPARATOR . $f['storage_ref']);
+  if (r2_on()) foreach ($files as $f) if ($f['storage_kind'] === 'r2' && preg_match(R2_KEY_RE, $f['storage_ref'])) r2_del($f['storage_ref']);   // and their content in R2
   remember_forget(); $_SESSION = []; session_destroy();
   out(['ok' => true]);
 }

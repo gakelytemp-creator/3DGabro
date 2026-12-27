@@ -14,3 +14,11 @@
 5. **ფოლდერები** — მხოლოდ ბაზაში (გადატანა/სახელი მყისიერია, R2-ს არ ეხება); ცარიელი ფოლდერების სია — ანგარიშის ერთ ჩანაწერში.
 6. **ნაგავი — 3 დღე** — წაშლა = წაშლის თარიღი; `cleanup.php` (საათობრივი cron) 3 დღეზე ძველს შლის R2-იდანაც (DeleteObject უფასოა) და ბაზიდანაც. Restore / Delete forever.
 7. **ლიმიტი ანგარიშზე** (რომ ერთმა მთელი 10 GB არ დაიკავოს); Save — იმავე ფაილზე, Save As — ახალი.
+
+## The file window (SVAR File Manager) — first version, test page
+
+- `plesk-3D/files-test.html` — the window on its own page; `plesk-3D/files/files.js` + `files.css` are built from `plesk-3D/files/src` (Svelte 5, `npm i @svar-ui/svelte-filemanager svelte vite @sveltejs/vite-plugin-svelte`, then `npx vite build`).
+- Folders live only in the database (record owner `fs:<uid>`, kind `folders`, `data.list` of paths); a drawing's folder is `meta.folder` (none = the root). Nothing in R2 moves when a folder is renamed or a file is moved.
+- API: `fs_list`, `fs_mkdir`, `fs_rename_file`, `fs_move`, `fs_copy` (a copy is a new drawing), `fs_folder_move` (rename / move with everything inside), `fs_delete` (files and folders with everything inside). `drawing_save` takes an optional `folder`.
+- No SVAR CDN: our own file signs (2D / 3D) and folder picture, the small signs as plain characters (`icons.css`), Georgian words (`ka.js`).
+- Not yet: new file / upload (a drawing is made in an editor), copying a whole folder, the trash, thumbnails.
