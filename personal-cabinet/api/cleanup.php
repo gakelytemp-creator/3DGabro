@@ -5,6 +5,8 @@
 // Spaces, profiles, contacts, drawings and balances are never touched.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib.php';
+require __DIR__ . '/r2.php';
+require __DIR__ . '/fs.php';
 
 $days = (int) ($argv[1] ?? 30);
 $ids = q("SELECT id FROM records WHERE kind='thread' AND updated_at < NOW(6) - INTERVAL ? DAY", [$days])->fetchAll(PDO::FETCH_COLUMN);
@@ -27,4 +29,13 @@ foreach ($ids as $tid) {
 q("DELETE FROM records WHERE kind IN ('login_fail','register_try','reset_try','reset_fail','verify_try','ai_use','remote_try','remote','feedback_try') AND created_at < NOW(6) - INTERVAL 1 DAY");   // old counters
 q("DELETE FROM records WHERE kind IN ('reset','verify','newmail') AND created_at < NOW(6) - INTERVAL 3 DAY");   // e-mail links: at most 2 days valid
 q("DELETE FROM records WHERE kind='remember' AND created_at < NOW(6) - INTERVAL 31 DAY");   // expired remember-me
+// the drawings' trash: 3 days after deleting, the record and the content (R2 or the private folder) go for good
+$binned = 0;
+foreach (q("SELECT id,owner_id,meta_json FROM account_drawings WHERE meta_json LIKE '%\"deleted\"%'")->fetchAll() as $r) {
+  $d = dw_meta($r)['deleted'] ?? null;
+  if (!is_int($d) || $d > time() - FS_TRASH_DAYS * 86400) continue;
+  try { dw_remove((string) $r['owner_id'], (int) $r['id']); $binned++; }
+  catch (Throwable $e) { error_log('cabinet cleanup: drawing ' . $r['id'] . ': ' . $e->getMessage()); }
+}
+echo "trash: $binned drawings deleted for good\n";
 echo "cleanup: $gone deleted, $kept became active again, $later left for the next run\n";

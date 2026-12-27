@@ -12,7 +12,7 @@ function fs_path($s): string {
   if (count($parts) > FS_MAX_DEPTH) fail('folders too deep', 400);
   foreach ($parts as $p) {
     $p2 = trim($p);
-    if ($p2 === '' || $p2 === '.' || $p2 === '..' || mb_strlen($p2) > FS_MAX_NAME || preg_match('/[\x00-\x1F\x7F]/u', $p2) || !mb_check_encoding($p2, 'UTF-8')) fail('bad folder name', 400);
+    if ($p2 === '' || $p2 === '.' || $p2 === '..' || mb_strlen($p2) > FS_MAX_NAME || preg_match('/[\x00-\x1F\x7F\x{00A0}]/u', $p2) || !mb_check_encoding($p2, 'UTF-8')) fail('bad folder name', 400);
   }
   return '/' . implode('/', array_map('trim', $parts));
 }
@@ -113,6 +113,18 @@ function dw_remove(string $uid, int $id): void {
     return $row;
   });
   if ($r) dw_drop($r['storage_kind'], $r['storage_ref']);
+}
+// the trash: a deleted drawing keeps its record and its content for 3 days (meta 'deleted' = when); its folder stays in meta 'folder'
+const FS_TRASH_DAYS = 3;
+function dw_trashed(array $row): bool { return isset(dw_meta($row)['deleted']); }
+function dw_trash(string $uid, int $id): void {
+  tx(function () use ($uid, $id) {
+    $r = q('SELECT meta_json FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE', [$id, $uid])->fetch();
+    if (!$r) return;
+    $m = dw_meta($r); if (isset($m['deleted'])) return;
+    $m['deleted'] = time();
+    q('UPDATE account_drawings SET meta_json=? WHERE id=? AND owner_id=?', [json_encode($m, JSON_UNESCAPED_UNICODE), $id, $uid]);
+  });
 }
 function ids_in(array $in, string $k, int $max = 200): array {
   $v = $in[$k] ?? null;

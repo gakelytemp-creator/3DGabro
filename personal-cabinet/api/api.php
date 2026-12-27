@@ -755,6 +755,7 @@ case 'notifications_read': {             // ids: a list, or "all"
 
 case 'drawing_list': {
   $rows = q('SELECT id,title,storage_kind,size_bytes,meta_json,updated_at FROM account_drawings WHERE owner_id=? ORDER BY updated_at DESC LIMIT 200',[$uid])->fetchAll();
+  $rows=array_values(array_filter($rows,fn($r)=>!dw_trashed($r)));   // the trash is seen only in the file window
   out(['drawings'=>array_map(fn($r)=>['id'=>(int)$r['id'],'title'=>$r['title'],'storage'=>$r['storage_kind'],
     'size'=>(int)$r['size_bytes'],'meta'=>json_decode($r['meta_json'],true),'updated'=>$r['updated_at']],$rows)]);
 }
@@ -778,7 +779,7 @@ case 'drawing_update': {   // "Save" over a drawing that exists
 case 'drawing_get': {
   $id=id_in($in,'id');
   $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
-  if (!$r) fail('drawing not found',404);
+  if (!$r || dw_trashed($r)) fail('drawing not found',404);
   $meta=dw_meta($r);
   if ($r['storage_kind']!=='snark'&&$r['storage_kind']!=='r2') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
   out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>dw_content($r)]);
@@ -786,7 +787,7 @@ case 'drawing_get': {
 case 'drawing_delete': {
   $id=id_in($in,'id');
   if (!q('SELECT 1 FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch()) fail('drawing not found',404);
-  dw_remove((string)$uid,$id);
+  dw_trash((string)$uid,$id);   // into the trash: 3 days, then cleanup.php removes it
   out(['ok'=>true]);
 }
 
@@ -795,10 +796,14 @@ case 'fs_list': {
   [,$list]=fs_folders((string)$uid);
   $rows=q('SELECT id,title,size_bytes,meta_json,updated_at FROM account_drawings WHERE owner_id=? ORDER BY title LIMIT 2000',[$uid])->fetchAll();
   $files=[];
-  foreach($rows as $r){ $f=dw_folder($r); if($f!=='/') $list=fs_with_parents($list,$f);
-    $files[]=['id'=>(int)$r['id'],'title'=>$r['title'],'folder'=>$f,'size'=>(int)$r['size_bytes'],'format'=>dw_meta($r)['format']??'snark','updated'=>$r['updated_at']]; }
+  $trash=[];
+  foreach($rows as $r){ $f=dw_folder($r); $m=dw_meta($r);
+    $one=['id'=>(int)$r['id'],'title'=>$r['title'],'folder'=>$f,'size'=>(int)$r['size_bytes'],'format'=>$m['format']??'snark','updated'=>$r['updated_at']];
+    if(isset($m['deleted'])){ $one['deleted']=(int)$m['deleted']; $one['purge']=(int)$m['deleted']+FS_TRASH_DAYS*86400; $trash[]=$one; continue; }
+    if($f!=='/') $list=fs_with_parents($list,$f);
+    $files[]=$one; }
   $list=array_values(array_unique($list));sort($list,SORT_STRING);
-  out(['folders'=>$list,'files'=>$files]);
+  out(['folders'=>$list,'files'=>$files,'trash'=>$trash,'now'=>time()]);
 }
 case 'fs_mkdir': {
   $p=fs_path($in['path']??null); if($p==='/') fail('bad folder',400);
@@ -850,8 +855,26 @@ case 'fs_delete': {   // files and folders (with everything inside)
     foreach(q('SELECT id,meta_json FROM account_drawings WHERE owner_id=?',[$uid])->fetchAll() as $r){ $f=dw_folder($r); foreach($dirs as $d) if($f!=='/'&&fs_inside($f,$d)){ $ids[]=(int)$r['id']; break; } }
     tx(function() use ($uid,$dirs){ [$rid,$list]=fs_folders((string)$uid,true); fs_folders_put((string)$uid,$rid,array_filter($list,function($p) use ($dirs){ foreach($dirs as $d) if(fs_inside($p,$d)) return false; return true; })); });
   }
-  foreach(array_unique($ids) as $id) dw_remove((string)$uid,(int)$id);
+  foreach(array_unique($ids) as $id) dw_trash((string)$uid,(int)$id);   // into the trash, not gone
   out(['ok'=>true]);
+}
+case 'fs_restore': {   // out of the trash, back into its folder (made again if it is gone)
+  $ids=ids_in($in,'ids');
+  tx(function() use ($uid,$ids){
+    [$rid,$list]=fs_folders((string)$uid,true); $add=$list;
+    foreach($ids as $id){ $r=q('SELECT meta_json FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE',[$id,$uid])->fetch(); if(!$r) continue;
+      $m=dw_meta($r); if(!isset($m['deleted'])) continue; unset($m['deleted']);
+      $f=dw_folder($r); if($f!=='/') $add=fs_with_parents($add,$f);
+      q('UPDATE account_drawings SET meta_json=? WHERE id=? AND owner_id=?',[json_encode($m,JSON_UNESCAPED_UNICODE),$id,$uid]); }
+    if($add!==$list) fs_folders_put((string)$uid,$rid,$add);
+  });
+  out(['ok'=>true]);
+}
+case 'fs_purge': {   // delete forever: the chosen ones from the trash, or all of the trash
+  $all=!empty($in['all']); $ids=$all?[]:ids_in($in,'ids');
+  $rows=q('SELECT id,meta_json FROM account_drawings WHERE owner_id=?',[$uid])->fetchAll(); $n=0;
+  foreach($rows as $r) if(dw_trashed($r)&&($all||in_array((int)$r['id'],$ids,true))){ dw_remove((string)$uid,(int)$r['id']); $n++; }
+  out(['ok'=>true,'purged'=>$n]);
 }
 
 // ---------- paying for an operation ----------

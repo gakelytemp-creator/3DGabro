@@ -22,6 +22,7 @@
 - API: `fs_list`, `fs_mkdir`, `fs_rename_file`, `fs_move`, `fs_copy` (a copy is a new drawing), `fs_folder_move` (rename / move with everything inside), `fs_delete` (files and folders with everything inside). `drawing_save` takes an optional `folder`.
 - No SVAR CDN: our own file signs (2D / 3D) and folder picture, the small signs as plain characters (`icons.css`), Georgian words (`ka.js`).
 - The window is now the workspace's "My files" panel (workspace.html loads files/files.js the first time the panel opens).
-- **TO DO: delete `plesk-3D/files-test.html` (and `httpdocs/3D/files-test.html` on the server) when the window work is finished — the user does not keep test files in the working project.**
+- `files-test.html` was removed from the repo (delete `httpdocs/3D/files-test.html` on the server too).
 - Inside the editors (Snark2D_85, Snark_relis_82): `SnarkFiles.dialog({mode:'open'|'save'})` over the editor; Save writes over the open cloud drawing (`drawing_update`: new object first, old one removed after), Save As / first save through the window. Files an editor cannot open are grey.
-- Not yet: new file / upload (a drawing is made in an editor), copying a whole folder, the trash, thumbnails.
+- **Trash (3 days):** delete = meta `deleted` (time); the record and content stay. In the workspace window the trash is a folder ("ნაგავი" + a no-break space, which folder names may not contain): Restore (back into its folder, made again if gone), Delete forever, Empty the trash. Not shown in the editors' Open/Save, not in `drawing_list`, `drawing_get` refuses. `cleanup.php` (hourly cron) removes trash older than 3 days for good (R2 too). API: `fs_restore`, `fs_purge {ids|all}`.
+- Not yet: new file / upload (a drawing is made in an editor), copying a whole folder, the thumbnails.
