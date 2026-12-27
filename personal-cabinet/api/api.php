@@ -767,6 +767,14 @@ case 'drawing_save': {
   if ($folder!=='/') tx(function() use ($uid,$folder){ [$rid,$list]=fs_folders($uid,true); if(!in_array($folder,$list,true)) fs_folders_put($uid,$rid,fs_with_parents($list,$folder)); });
   out(['ok'=>true,'id'=>dw_store((string)$uid,$title,$format,$content,$folder)]);
 }
+case 'drawing_update': {   // "Save" over a drawing that exists
+  $id=id_in($in,'id');
+  $format=str_in($in,'format',40,true);
+  $content=$in['content']??null;
+  if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
+  if (!dw_overwrite((string)$uid,$id,$format,$content)) fail('drawing not found',404);
+  out(['ok'=>true,'id'=>$id]);
+}
 case 'drawing_get': {
   $id=id_in($in,'id');
   $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();

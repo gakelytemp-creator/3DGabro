@@ -57,7 +57,7 @@ function renderTop(){
    bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),go));bar.append(button(account?'🏠 სამუშაო ოთახი':'👤 შესვლა',go));}
  else{bar.append(button('🔔'+(activeUser?.unread?' '+activeUser.unread:''),()=>show('notifications')));
  bar.append(button('👤 კაბინეტი',()=>show(account?'home':'login')));}
- if(editor)bar.append(button('☁ შენახვა',saveCurrent));
+ if(editor)bar.append(button('☁ შენახვა',()=>saveCurrent().catch(e=>{error(e);window.alert(e.message)})));
 }
 function clear(){content.replaceChildren();status.textContent='';status.className='warn';}
 function open(){overlay.hidden=false;}
@@ -223,20 +223,51 @@ function mount(target){
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close();});
  refresh();
 }
-async function saveCurrent(){
-  if(!editor)return;
-  if(!account){requireAccount(()=>saveCurrent());return;}
-  try{
-    const value=await editor.serialize();
-    const content=typeof value==='string'?value:JSON.stringify(value);
-    const name=window.prompt('ნახაზის სახელი','Untitled');
-    if(name===null)return;
-    if(!name.trim())throw Error('ნახაზის სახელი აუცილებელია');
-    const r=await call('drawing_save',{title:name.trim(),format:editor.format,content});
-    if(!overlay.hidden)show('drawings');
-    else window.alert('SNARK-ში შენახულია: '+r.id);
-  }catch(e){error(e);window.alert(e.message);}
+/* the file window (files/files.js, SVAR File Manager) inside the editor: Open and Save go through it.
+   cur = the cloud drawing this editor has open (only one of its own format): "Save" writes over it, "Save As" makes a new one */
+let cur=null;
+const filesBase=new URL('../files/',selfScript.src).href;
+function filesLoad(){return filesLoad.p||(filesLoad.p=new Promise((ok,no)=>{
+  const l=document.createElement('link');l.rel='stylesheet';l.href=filesBase+'files.css?v=6';document.head.append(l);
+  const sc=document.createElement('script');sc.src=filesBase+'files.js?v=6';sc.onload=ok;sc.onerror=()=>{filesLoad.p=null;no(Error('ფაილების ფანჯარა ვერ ჩაიტვირთა'))};document.head.append(sc);}))}
+async function signedIn(){if(!account)await refresh();if(!account){await new Promise(r=>requireAccount(r));if(!account)throw Error('შესვლა საჭიროა');}}
+async function filesDialog(o){await signedIn();await filesLoad();return window.SnarkFiles.dialog({call,lang:'ka',...o});}
+/* Open from Cloud: the window, then the chosen drawing into the editor */
+async function openCloud(o={}){
+  if(!editor)return null;
+  const pick=await filesDialog({mode:'open',accept:o.accept||[editor.format,...(editor.accepts||[])]});
+  if(!pick)return null;
+  const f=await call('drawing_get',{id:pick.id});
+  if(f.external||!f.content)throw Error('ეს ფაილი გარე საცავშია');
+  await editor.deserialize(f.content,pick.name);
+  cur=(f.format===editor.format)?{id:pick.id,title:pick.name}:null;   /* a 3D part opened in 2D is not overwritten by a 2D drawing */
+  return {id:pick.id,title:pick.name,format:f.format};
 }
+/* Save to Cloud: over the open cloud drawing; the first time (or Save As) through the window */
+async function saveCurrent(as){
+  if(!editor)return null;
+  await signedIn();
+  const value=await editor.serialize();
+  const content=typeof value==='string'?value:JSON.stringify(value);
+  if(cur&&!as){await call('drawing_update',{id:cur.id,format:editor.format,content});return {saved:true,id:cur.id,title:cur.title,over:true};}
+  const pick=await filesDialog({mode:'save',accept:[editor.format],name:cur?cur.title:(editor.title?editor.title():'')});
+  if(!pick)return null;
+  let id;
+  if(pick.existing){await call('drawing_update',{id:pick.existing,format:editor.format,content});id=pick.existing;}
+  else id=(await call('drawing_save',{title:pick.name,format:editor.format,content,folder:pick.folder})).id;
+  cur={id,title:pick.name};
+  return {saved:true,id,title:pick.name,folder:pick.folder};
+}
+const saveCurrentAs=()=>saveCurrent(true);
+/* other content than the editor's drawing (the 2D editor's 3D part): through the window, the open drawing stays as it is */
+async function saveContent({format,content,name}){
+  const pick=await filesDialog({mode:'save',accept:[format],name:name||''});
+  if(!pick)return null;
+  if(pick.existing){await call('drawing_update',{id:pick.existing,format,content});return {saved:true,id:pick.existing,title:pick.name};}
+  const r=await call('drawing_save',{title:pick.name,format,content,folder:pick.folder});
+  return {saved:true,id:r.id,title:pick.name,folder:pick.folder};
+}
+const forgetCloud=()=>{cur=null};   /* New, or a file opened from the disk: the next Save asks again */
 /* the editor opens its own format, and those it says it accepts (the 2D editor opens 3D SNARK parts, to unfold them) */
 const takes=fmt=>!!editor&&(fmt===editor.format||(Array.isArray(editor.accepts)&&editor.accepts.includes(fmt)));
 function registerEditor(adapter){
@@ -252,8 +283,8 @@ async function autoOpen(){
   try{if(!account)await refresh();if(!account)return;
     const f=await call('drawing_get',{id:+id});
     if(f.external||!f.content)return;
-    if(takes(f.format||f.meta?.format))await editor.deserialize(f.content);
+    if(takes(f.format||f.meta?.format)){await editor.deserialize(f.content);cur=(f.format===editor.format)?{id:+id,title:f.title}:null;}
   }catch(e){error(e);}
 }
-window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,getUser:()=>account,isGuest:()=>!account};
+window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,saveCurrentAs,saveContent,openCloud,forgetCloud,cloudFile:()=>cur,getUser:()=>account,isGuest:()=>!account};
 })();

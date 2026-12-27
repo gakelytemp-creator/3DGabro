@@ -1726,7 +1726,10 @@ def('TEXT START','a','სად დგას ტექსტი რკალზ�
 def('TEXT SIDE','OUT|IN|FLIP','ასოები წრის გარეთ (OUT) ან შიგნით (IN); FLIP — მეორე მხარეს',A=>{const v=String(A[0]||'FLIP').toUpperCase();return arcEach(a=>{a.side=v==='IN'?'in':v==='OUT'?'out':a.side==='in'?'out':'in';a.a=v==='FLIP'?(a.a+180)%360:a.a},'მხარე შეიცვალა')});
 def('DEMO BACK','','ჩვენების ფენიდან შენს ნამუშევარზე დაბრუნება (მაგალითი თავის ფენაზე რჩება)',()=>{const k=DEMO&&DEMO.k;if(!demoBack())no('ჩვენების ფენაზე არ ხარ');return 'დაბრუნდი; მაგალითი ფენა '+k+'-ზეა'});
 def('DEMO CLEAR','','ჩვენების მაგალითის წაშლა და დაბრუნება',()=>{if(!DEMO)no('ჩვენება არ არის');const k=DEMO.k;remember();OBJ=OBJ.filter(o=>layOf(o)!==k);demoBack();rel();settle();return 'მაგალითი წაიშალა'});
-def('CLOUD SAVE','','ნახაზის შენახვა საიტზე (ჩემი ფაილები)',()=>{const C=window.SNARKCabinet;if(!C)no('საიტზე არ ხარ');C.saveCurrent();return 'ინახება საიტზე…'});
+def('CLOUD SAVE','','ნახაზის შენახვა საიტზე: ღრუბლიდან გახსნილი ნახაზი იმავე ფაილში ინახება, ახალი — ფაილების ფანჯრით',()=>{const C=cloudOf();
+  const f=C.cloudFile&&C.cloudFile();C.saveCurrent().then(r=>cloudDone(r,'ღრუბელში შეინახა')).catch(cloudErr);return f?'ვინახავ: '+f.title:'ფაილების ფანჯარა…'});
+def('CLOUD SAVE AS','','ნახაზის შენახვა საიტზე ახალ ფაილად: ფაილების ფანჯარა (საქაღალდე და სახელი)',()=>{const C=cloudOf();
+  C.saveCurrentAs().then(r=>cloudDone(r,'ღრუბელში შეინახა')).catch(cloudErr);return 'ფაილების ფანჯარა…'});
 def('WORKSPACE','','სამუშაო ოთახში გადასვლა (საიტი)',()=>{const C=window.SNARKCabinet;if(!C)no('საიტზე არ ხარ');location.href=C.isGuest()?'../index.html?next=workspace.html':'../workspace.html';return 'სამუშაო ოთახი'});
 def('PHONE','','ტელეფონი პულტად: QR კოდი; მიერთებულზე — გათიშვა',()=>{const R=window.SnarkRemote;if(!R)no('ტელეფონი მხოლოდ საიტიდან');if(R.state().joined){R.stop();return 'ტელეფონი გაითიშა'}R.open();return 'დაასკანერე QR კოდი ტელეფონით'});
 def('NOTIFICATIONS','','შეტყობინებები (სამუშაო ოთახში)',()=>SC.WORKSPACE([]));
@@ -1841,7 +1844,7 @@ def('PASTE','','ბუფერიდან ჩასმა იმავე ა�
   OBJ.push(...L);for(const d of L)if(d.kind!=='DIM')CREATED.push(d.name);SEL.clear();for(const r of roots)if(M[r])SEL.add(M[r]);settle();return 'Paste: '+L.length+' ობიექტი, ფენა '+k});
 def('LAYER','k','ეს ფენა (1–10) წინა პლანზე, მხოლოდ ის',A=>{const k=Math.round(num(A[0],'ფენა'));if(!(k>=1&&k<=10))no('1–10');layerClick(k,true,false);return 'ფენა '+k});
 def('LAYER BG','k','ეს ფენა უკანა პლანზე (ჩანს, არ ირჩევა)',A=>{const k=Math.round(num(A[0],'ფენა'));if(!(k>=1&&k<=10))no('1–10');layerClick(k,false,false);return 'უკანა ფენა '+k});
-def('NEW','','ცარიელი სცენა',()=>{remember();CM=null;PT=null;OBJ=[];FILEH=null;FILENAME='snark2d.s2d.json';SEL.clear();for(const k in COUNT)delete COUNT[k];CREATED.length=0;rel();return 'სცენა ცარიელია'});
+def('NEW','','ცარიელი სცენა',()=>{window.SNARKCabinet&&SNARKCabinet.forgetCloud&&SNARKCabinet.forgetCloud();remember();CM=null;PT=null;OBJ=[];FILEH=null;FILENAME='snark2d.s2d.json';SEL.clear();for(const k in COUNT)delete COUNT[k];CREATED.length=0;rel();return 'სცენა ცარიელია'});
 def('UNDO','','უკან',()=>{if(TE)teEnd();if(!UNDO.length)no('არაფერია');REDO.push(JSON.stringify(OBJ));restore(UNDO.pop());return 'ok'});
 def('REDO','','წინ',()=>{if(!REDO.length)no('არაფერია');UNDO.push(JSON.stringify(OBJ));restore(REDO.pop());return 'ok'});
 def('QUANTIZE','mm','ჩოჩების ბიჯი, მმ',A=>{const v=num(A[0],'მმ');if(!(v>0))no('0-ზე მეტი');GS.q=v;GS.qOn=true;return 'Quantize '+v+' მმ'});
@@ -2146,21 +2149,13 @@ function bendHeader(){const [x,y,w]=VR3();let cx=x+86;const has=!!(SOL3&&SOL3.cu
    Save 3D saves the 3D part as it came (snark3d-state), so the 3D editor opens it too. */
 function cloudOf(){const C=window.SNARKCabinet;if(!C||!location.protocol.startsWith('http'))no('საიტზე არ ხარ — ღრუბელი მხოლოდ საიტიდან მუშაობს');return C}   /* not signed in: the site answers so, and then the sign-in opens */
 const cloudErr=e=>{const C=window.SNARKCabinet;note2(String(e.message||e),'er');beep(false);if(C&&C.isGuest&&C.isGuest())C.refresh().then(m=>{if(!m||!m.user)C.requireAccount(()=>{})}).catch(()=>C.requireAccount(()=>{}))};
-let SOLDLG=null;
-function solidDialog(list,title){if(SOLDLG)SOLDLG.remove();const d=document.createElement('div');SOLDLG=d;
-  d.style.cssText='position:fixed;z-index:20;right:24px;top:90px;width:360px;max-height:70vh;overflow:auto;background:#d4d4d4;border:2px solid #555;border-radius:4px;font:15px Arial,sans-serif;color:#111;box-shadow:0 6px 24px rgba(0,0,0,.35)';
-  const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#a9a9a9;font-weight:bold';head.textContent=title||'3D ფაილები ღრუბელში';
-  const x=document.createElement('button');x.textContent='Close';x.style.cssText='font:14px Arial;background:#e8dcb5;border:1px solid #777;padding:2px 10px;cursor:pointer';x.onclick=()=>{d.remove();SOLDLG=null};head.append(x);d.append(head);
-  if(!list.length){const p=document.createElement('div');p.style.padding='12px';p.textContent='ჯერ 3D ფაილი არ არის შენახული. 3D რედაქტორში გააკეთე დეტალი და დააჭირე „შენახვა“.';d.append(p)}
-  for(const f of list){const r=document.createElement('div');r.style.cssText='padding:8px 10px;border-top:1px solid #aaa;cursor:pointer';r.onmouseenter=()=>r.style.background='#f3eccd';r.onmouseleave=()=>r.style.background='';
-    const t=document.createElement('div');t.style.fontWeight='bold';t.textContent=f.title+(title?'  ·  '+(((f.meta&&f.meta.format)==='snark2d')?'2D':'3D'):'');const m=document.createElement('div');m.style.cssText='font-size:12px;color:#444';m.textContent=f.updated+' · '+f.size+' ბაიტი';r.append(t,m);
-    r.onclick=async()=>{try{const g=await window.SNARKCabinet.call('drawing_get',{id:f.id});if(g.external||!g.content)throw Error('ეს ფაილი გარე საცავშია');loadScene(g.content,f.title);d.remove();SOLDLG=null}catch(e){note2(String(e.message||e),'er');beep(false)}};d.append(r)}
-  document.body.append(d)}
+/* the cloud through the file window (Snark2D_85): the window of the workspace's My files opens over the editor; Cancel or Open/Save closes it */
+const cloudDone=(r,what)=>{if(r){note2(what+': '+r.title);beep(true)}};
 def('SOLID OPEN','','3D ფაილის გამოძახება ღრუბლიდან (3D რედაქტორით შენახული) — Bend-ის 3D ფანჯარაში',()=>{const C=cloudOf();
-  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>((f.meta&&f.meta.format)||'')==='snark3d-state'))).catch(cloudErr);return 'ღრუბლის 3D ფაილები…'});
+  C.openCloud({accept:['snark3d-state']}).then(r=>cloudDone(r,'გაიხსნა')).catch(cloudErr);return 'ფაილების ფანჯარა…'});
 def('SOLID SAVE','name','3D დეტალის შენახვა ღრუბელში (snark3d-state — 3D რედაქტორიც გახსნის)',A=>{const C=cloudOf();if(!SOL3||!SOL3.raw)no('3D დეტალი არ არის');
   const title=String(A[0]||'').trim()||String(SOL3.name||'3D').replace(/\.(snark3d-state|snark|json)$/i,'');
-  C.saveDrawing({title,format:'snark3d-state',content:JSON.stringify(SOL3.raw)}).then(r=>{if(r&&r.saved){note2('ღრუბელში შეინახა: '+title);beep(true)}else if(r&&r.reason)note2('არ შეინახა: '+r.reason,'er')}).catch(cloudErr);return 'ვინახავ: '+title});
+  C.saveContent({format:'snark3d-state',content:JSON.stringify(SOL3.raw),name:title}).then(r=>cloudDone(r,'ღრუბელში შეინახა')).catch(cloudErr);return 'ფაილების ფანჯარა…'});
 /* File (Snark2D_82): an HTML list, the same look as the 3D editor's File; the shortcuts on the right */
 let FMENU2=null;
 function fileMenu2(){if(FMENU2){FMENU2.remove();FMENU2=null;draw();return}const web=!!window.SNARKCabinet&&location.protocol.startsWith('http'),m=document.createElement('div'),r=cv.getBoundingClientRect();FMENU2=m;
@@ -2170,11 +2165,11 @@ function fileMenu2(){if(FMENU2){FMENU2.remove();FMENU2=null;draw();return}const 
     if(!off){d.onmouseenter=()=>d.style.background='#f3eccd';d.onmouseleave=()=>d.style.background='';d.onclick=()=>{close();exec(cmd)}}m.append(d)};
   item('New','','NEW');item('Open…','Ctrl+O','OPEN');item('Save','Ctrl+S','SAVE');item('Save As…','','SAVE AS');
   item('Export SVG','','EXPORT AS(SVG)',false,true);item('Export DXF','','EXPORT AS(DXF)');
-  item('Save to Cloud','','CLOUD SAVE',!web,true);item('Open from Cloud…','','CLOUD OPEN',!web);item('Workspace','','WORKSPACE',!web);
+  item('Save to Cloud','','CLOUD SAVE',!web,true);item('Save to Cloud As…','','CLOUD SAVE AS',!web);item('Open from Cloud…','','CLOUD OPEN',!web);item('Workspace','','WORKSPACE',!web);
   item(window.SnarkRemote&&SnarkRemote.state().joined?'Phone: disconnect':'Phone…','','PHONE',!(web&&window.SnarkRemote));
   document.body.append(m);setTimeout(()=>addEventListener('pointerdown',function f(e){if(FMENU2&&!FMENU2.contains(e.target)){close();removeEventListener('pointerdown',f,true)}},true),0)}
-def('CLOUD OPEN','','ნახაზის გახსნა საიტიდან (ჩემი ფაილები: 2D და 3D)',()=>{const C=cloudOf();
-  C.call('drawing_list').then(r=>solidDialog(r.drawings.filter(f=>['snark2d','snark3d-state'].includes((f.meta&&f.meta.format)||'')),'ჩემი ფაილები — 2D და 3D')).catch(cloudErr);return 'ჩემი ფაილები…'});
+def('CLOUD OPEN','','ნახაზის გახსნა საიტიდან: ფაილების ფანჯარა (2D და 3D; რასაც ეს რედაქტორი ვერ გახსნის, ნაცრისფერია)',()=>{const C=cloudOf();
+  C.openCloud().then(r=>cloudDone(r,'გაიხსნა')).catch(cloudErr);return 'ფაილების ფანჯარა…'});
 def('DEFAULTS','','რედაქტორის პარამეტრები საწყისზე (ბადე, ზომა, ბიჯი, ჩვენება, Bend); ნახაზი არ იცვლება',()=>{Object.assign(GS,JSON.parse(JSON.stringify(GS0)));Object.assign(BD,BD0);try{localStorage.removeItem(SETK)}catch(e){}SETLAST=setNow();return 'პარამეტრები საწყისზეა'});
 def('TAB','name','ჩანართის გახსნა: Objects, Modify, Tools, Text, Bend, Print, CNC Cut, Display',A=>{const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===String(A[0]||'').toUpperCase());if(!T)no('ასეთი ჩანართი არ არის');tabOn=T;return T});
 async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2('ჩამოიწერა: '+name);beep(true);return}
@@ -2183,7 +2178,7 @@ async function saveAs(name,text,mime,ext){if(!handy()){dl(name,text,mime);note2(
 /* the scene file: everything the editor needs to go on working (objects, tools, parts, layers); results are recomputed */
 let FILEH=null,FILENAME='snark2d.s2d.json';
 function sceneText(){return JSON.stringify({format:'snark2d',version:1,objs:OBJ,count:COUNT,lay:{fg:[...LAY.fg],bg:[...LAY.bg]},...(SOL3?{sol3:SOL3}:{})},null,1)}
-function loadScene(text,name){let d;try{d=JSON.parse(text)}catch(e){no('ფაილი არ იკითხება (JSON არ არის)')}
+function loadScene(text,name){window.SNARKCabinet&&SNARKCabinet.forgetCloud&&SNARKCabinet.forgetCloud();let d;try{d=JSON.parse(text)}catch(e){no('ფაილი არ იკითხება (JSON არ არის)')}
   if(d&&d.format==='snark3d-state'&&Array.isArray(d.objs))return load3D(d,name);   /* a 3D SNARK part: into Bend's 3D view, to be unfolded */
   if(!d||d.format!=='snark2d'||!Array.isArray(d.objs))no('ეს Snark-2D ფაილი არ არის');
   remember();OBJ=d.objs;SEL.clear();for(const k in COUNT)delete COUNT[k];Object.assign(COUNT,d.count||{});CREATED.length=0;
@@ -2234,19 +2229,19 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
 }
 </script>
 <div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js?v=80" data-room="../workspace.html"></script>
+<script src="../personal-cabinet/cabinet.js?v=85" data-room="../workspace.html"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:raw=>SNARK_SCENE._debug.loadScene(raw)});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName()});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */

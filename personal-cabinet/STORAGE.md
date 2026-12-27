@@ -23,4 +23,5 @@
 - No SVAR CDN: our own file signs (2D / 3D) and folder picture, the small signs as plain characters (`icons.css`), Georgian words (`ka.js`).
 - The window is now the workspace's "My files" panel (workspace.html loads files/files.js the first time the panel opens).
 - **TO DO: delete `plesk-3D/files-test.html` (and `httpdocs/3D/files-test.html` on the server) when the window work is finished — the user does not keep test files in the working project.**
+- Inside the editors (Snark2D_85, Snark_relis_82): `SnarkFiles.dialog({mode:'open'|'save'})` over the editor; Save writes over the open cloud drawing (`drawing_update`: new object first, old one removed after), Save As / first save through the window. Files an editor cannot open are grey.
 - Not yet: new file / upload (a drawing is made in an editor), copying a whole folder, the trash, thumbnails.

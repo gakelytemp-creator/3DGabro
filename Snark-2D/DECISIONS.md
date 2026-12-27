@@ -637,3 +637,11 @@
 - (12) ნაწილის გადატანისას გარედან შემოვლილი ობიექტიც თან მიჰყვება, რომ ჭრილის ფორმა არ დაირღვეს. ის ცალკე თუ გადაიწია, ნაწილი მას ერგება. **დადასტურდა (2026-12-18):** გარედან შემოვლილი ობიექტი ჩაზნექილ ადგილს აყალიბებს. ვისაც მისი შეცვლა უნდა, ჩონჩხს ჩართავს და შეცვლის.
 - **8. ბულის ოპერაციები 2D-ში.** გაკეთდა Snark2D_28-ში (იხ. ზემოთ). წესები გაკელის დასადასტურებელია.
 
+
+## Snark2D_85 — the cloud through the file window
+
+- File → **Open from Cloud…**, **Save to Cloud**, **Save to Cloud As…** open the workspace's file window (SVAR File Manager, `files/files.js`) over the editor, not a separate page: the drawing, undo, tab and view stay as they are. Cancel / Esc closes it.
+- Open: folders and all files; what this editor cannot open is grey and refused. Double-click or Open.
+- Save: the drawing opened from the cloud (of this editor's own format) is written over in place, without the window (`drawing_update`); the first save and Save As open the window (folder + name; a name that is already in the folder asks to replace). New, or a file opened from disk, makes the next Save ask again.
+- Bend's Open 3D / Save 3D use the same window (Open 3D shows only 3D files as openable).
+- The logic is in `personal-cabinet/cabinet.js` (`openCloud`, `saveCurrent`, `saveCurrentAs`, `saveContent`), shared with the 3D editor (Snark_relis_82).

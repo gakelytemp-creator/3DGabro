@@ -1,12 +1,14 @@
 <script>
 	/* the file window of googuly (SVAR File Manager, MIT): our drawings as files, folders only in our database.
 	   Every change is made on the screen at once and sent to the site; if the site refuses, the list is read again. */
-	import { Filemanager, Willow, getMenuOptions } from "@svar-ui/svelte-filemanager";
+	import { Filemanager, Willow, WillowDark, getMenuOptions } from "@svar-ui/svelte-filemanager";
 	import { Locale } from "@svar-ui/svelte-core";
 	import ka from "./ka.js";
 	import "./icons.css";   /* the small signs of the window, without the SVAR icon font from its CDN */
 
-	let { call, onopen, onerror, lang = "ka" } = $props();
+	/* pick: none (manage), "open" or "save" (the window inside an editor); accept: the formats that editor can take — the others are grey */
+	let { call, onopen, onerror, onselect, lang = "ka", dark = false, pick = null, accept = null, startPath = "/" } = $props();
+	const ok = f => !accept || accept.includes(f.fmt);
 	let data = $state([]);
 	let fmApi = null;
 
@@ -22,16 +24,38 @@
 			let name = f.title.replace(/\//g, "∕"), id = base + name, k = 2;
 			while (used.has(id)) id = base + name + " (" + k++ + ")";   /* two drawings with one name: the second gets (2) */
 			used.add(id);
-			out.push({ id, type: "file", size: f.size, date: new Date(f.updated.replace(" ", "T")), dbid: f.id, fmt: f.format });
+			out.push({ id, type: "file", size: f.size, date: new Date(f.updated.replace(" ", "T")), dbid: f.id, fmt: f.format, title: f.title, folder: f.folder });
 		}
 		return out;
 	}
 	export async function reload() {
-		try { data = build(await call("fs_list", {})); }
+		try {
+			const keep = fmApi ? fmApi.getState().panels[fmApi.getState().activePanel || 0].path : startPath;
+			data = build(await call("fs_list", {}));
+			setTimeout(() => { if (fmApi && keep && keep !== "/" && fmApi.getFile(keep)) fmApi.exec("set-path", { id: keep }); grey(); }, 0);
+		}
 		catch (e) { onerror && onerror(e); }
 	}
 	reload();
 
+	/* where the window stands and what is chosen (for the editor's Open / Save buttons) */
+	export function where() {
+		if (!fmApi) return { path: "/", file: null, files: [] };
+		const st = fmApi.getState(), pn = st.panels[st.activePanel || 0];
+		const f = pn.selected.length === 1 ? fmApi.getFile(pn.selected[0]) : null;
+		const here = (fmApi.getFile(pn.path)?.data || []).filter(x => x.type !== "folder");
+		return { path: pn.path, file: f && f.type !== "folder" ? f : null, files: here, ok: f ? ok(f) : false };
+	}
+	/* the files this editor cannot take: grey rows (the table marks each row with data-id) */
+	let host;
+	function grey() {
+		if (!host || !accept) return;
+		host.querySelectorAll("[data-id]").forEach(el => {
+			const raw = el.getAttribute("data-id") || "", f = fmApi && fmApi.getFile(raw.startsWith(":") ? raw.slice(1) : raw);   /* SVAR writes text ids as ":id" */
+			el.classList.toggle("snk-na", !!(f && f.type !== "folder" && !ok(f)));
+		});
+	}
+	$effect(() => { if (!host || !accept) return; const mo = new MutationObserver(() => grey()); mo.observe(host, { childList: true, subtree: true }); return () => mo.disconnect(); });
 	const pathOf = id => id;                                        /* folder ids are their paths */
 	const join = (parent, name) => (parent === "/" ? "" : parent) + "/" + name;
 	const fail = e => { onerror && onerror(e); reload(); };
@@ -73,7 +97,12 @@
 			if (ev.file.type !== "folder") { onerror && onerror(new Error("ახალი ნახაზი რედაქტორში იქმნება")); return false; }
 			send("fs_mkdir", { path: join(ev.parent, ev.file.name) });
 		});
-		api.intercept("open-file", ev => { const f = api.getFile(ev.id); if (f && f.type !== "folder") { onopen && onopen({ id: f.dbid, name: f.name, format: f.fmt }); return false; } });
+		api.intercept("open-file", ev => {
+			const f = api.getFile(ev.id); if (!f || f.type === "folder") return;
+			if (!ok(f)) { onerror && onerror(new Error(lang === "ka" ? "ეს რედაქტორი ამ ფაილს ვერ გახსნის" : "This editor cannot open this file")); return false; }
+			onopen && onopen({ id: f.dbid, name: f.title || f.name, format: f.fmt, folder: f.folder }); return false;
+		});
+		api.on("select-file", () => { const s = where(); onselect && onselect(s); });
 		api.intercept("download-file", ev => {
 			const f = api.getFile(ev.id); if (!f) return false;
 			call("drawing_get", { id: f.dbid }).then(r => {
@@ -101,7 +130,8 @@
 	}
 </script>
 
-<Willow fonts={false}>
+<div class="snk-fm" bind:this={host}>
+{#snippet body()}
 	{#if lang === "ka"}
 		<Locale words={ka}>
 			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
@@ -111,4 +141,12 @@
 			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
 		</Locale>
 	{/if}
-</Willow>
+{/snippet}
+{#if dark}<WillowDark fonts={false}>{@render body()}</WillowDark>{:else}<Willow fonts={false}>{@render body()}</Willow>{/if}
+</div>
+
+<style>
+	.snk-fm { height: 100%; }
+	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) { height: 100%; }
+	.snk-fm :global(.snk-na) { opacity: .38; }
+</style>
