@@ -18,6 +18,8 @@
 .say svg{width:18px;height:18px}.say.on{background:#0b63d1;color:#fff;border-color:#0b63d1}
 .card h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sk b{display:flex;align-items:center;gap:8px}.sk .say{width:28px;height:28px}.sk .say svg{width:15px;height:15px}
+.trashbtn{margin-left:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid #c9d0da;background:#fff;color:#5d6675;font:600 15px 'Noto Sans Georgian',sans-serif;cursor:pointer;border-radius:7px}
+.trashbtn svg{width:20px;height:20px}.trashbtn:hover{color:#0b63d1;border-color:#0b63d1}body.night .trashbtn{background:#0f1726;border-color:#33445e;color:#c9d6ea}
 .fmbox{height:calc(100vh - 300px);min-height:400px;border:1px solid #d7dde5;background:#fff}.fmbox>.wx-willow-theme{height:100%}
 .files{display:flex;flex-direction:column;gap:8px;max-width:1000px;margin:0 auto}
 .file{display:flex;align-items:center;gap:14px;padding:12px 14px;background:#fff;border:1px solid #c9d0da}
@@ -73,8 +75,8 @@ const api=(a,b)=>GGSite.api(a,b);
 let lang=GGSite.lang();
 // ---- workspace ----
 const CATALOG='tools.json';   // stage 2: the gg_tools address; same JSON shape, nothing else changes
-const W={ka:{p_tools:'ინსტრუმენტები',p_files:'ჩემი ფაილები',p_search:'3D ძებნა',p_gallery:'გალერეა',g_tools:'ინსტრუმენტები. აქ არის ყველა რედაქტორი. „გახსნა“ ხსნის რედაქტორს, „სკინები“ აჩვენებს მის სხვადასხვა გარემოს. დინამიკის ნიშანზე დაჭერით თითოეული აგიხსნით, რა არის.',g_files:'ჩემი ფაილები. აქ არის ყველა ნახაზი, რომელიც ღრუბელში შეინახეთ. „გახსნა“ მას შესაბამის რედაქტორში ხსნის.',g_search:'3D ძებნა. აქ მოძებნით მზა 3D მოდელებს და დეტალებს. ეს განყოფილება მზადდება.',g_gallery:'გალერეა. აქ იქნება ნამუშევრები, რომლებსაც მომხმარებლები აჩვენებენ. ეს განყოფილება მზადდება.',soonp:'ეს განყოფილება კეთდება.',p_remote:'რემოუთი',g_remote:'რემოუთი. აქ ტელეფონს აერთებთ ამ გვერდის პულტად: კურსორი, დაჭერა და ხმა. მერე აქვე დაემატება სხვა რამეებიც.',rmore:'კეთდება: ტელეფონის დახრით მიმართვა, პროექტორის რეჟიმი, Bluetooth-ით მიერთება.',nofiles:'ჯერ არაფერია შენახული. რედაქტორში ღრუბლის ღილაკით შეინახეთ ნახაზი და აქ გამოჩნდება.',del:'წაშლა',delq:'წავშალოთ ეს ნახაზი?',other:'სხვა ფორმატი',listen:'მოსმენა',novoice:'ამ ბრაუზერში ამ ენის ხმა არ არის დაყენებული.',def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
- en:{p_tools:'Tools',p_files:'My files',p_search:'3D search',p_gallery:'Gallery',g_tools:'Tools. Here are all the editors. Open starts an editor, Skins shows its different environments. Press the speaker next to each one to hear what it is.',g_files:'My files. Here are all the drawings you saved to the cloud. Open loads one into its editor.',g_search:'3D search. Here you will find ready 3D models and parts. This section is being prepared.',g_gallery:'Gallery. Work that users show will be here. This section is being prepared.',soonp:'This section is being built.',p_remote:'Remote',g_remote:'Remote. Here you connect the phone as the remote of this page: cursor, clicks and voice. More things will be added here later.',rmore:'Being built: pointing by tilting the phone, projector mode, connecting by Bluetooth.',nofiles:'Nothing saved yet. Save a drawing with the cloud button in an editor and it appears here.',del:'Delete',delq:'Delete this drawing?',other:'other format',listen:'Listen',novoice:'This browser has no voice installed for this language.',def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
+const W={ka:{p_tools:'ინსტრუმენტები',p_files:'ჩემი ფაილები',p_search:'3D ძებნა',p_gallery:'გალერეა',g_tools:'ინსტრუმენტები. აქ არის ყველა რედაქტორი. „გახსნა“ ხსნის რედაქტორს, „სკინები“ აჩვენებს მის სხვადასხვა გარემოს. დინამიკის ნიშანზე დაჭერით თითოეული აგიხსნით, რა არის.',g_files:'ჩემი ფაილები. აქ არის ყველა ნახაზი, რომელიც ღრუბელში შეინახეთ. „გახსნა“ მას შესაბამის რედაქტორში ხსნის.',g_search:'3D ძებნა. აქ მოძებნით მზა 3D მოდელებს და დეტალებს. ეს განყოფილება მზადდება.',g_gallery:'გალერეა. აქ იქნება ნამუშევრები, რომლებსაც მომხმარებლები აჩვენებენ. ეს განყოფილება მზადდება.',soonp:'ეს განყოფილება კეთდება.',p_remote:'რემოუთი',g_remote:'რემოუთი. აქ ტელეფონს აერთებთ ამ გვერდის პულტად: კურსორი, დაჭერა და ხმა. მერე აქვე დაემატება სხვა რამეებიც.',rmore:'კეთდება: ტელეფონის დახრით მიმართვა, პროექტორის რეჟიმი, Bluetooth-ით მიერთება.',nofiles:'ჯერ არაფერია შენახული. რედაქტორში ღრუბლის ღილაკით შეინახეთ ნახაზი და აქ გამოჩნდება.',trash:'ნაგავი',del:'წაშლა',delq:'წავშალოთ ეს ნახაზი?',other:'სხვა ფორმატი',listen:'მოსმენა',novoice:'ამ ბრაუზერში ამ ენის ხმა არ არის დაყენებული.',def:'ნაგულისხმევი',title:'სამუშაო ოთახი',open:'გახსნა →',skins:'⚙ სკინები',list:'სკინები — ნაგულისხმევი',skin:'სკინი:',win:'ახალ ფანჯარაში ↗',soon:'მალე',err:'კატალოგი ვერ ჩაიტვირთა.'},
+ en:{p_tools:'Tools',p_files:'My files',p_search:'3D search',p_gallery:'Gallery',g_tools:'Tools. Here are all the editors. Open starts an editor, Skins shows its different environments. Press the speaker next to each one to hear what it is.',g_files:'My files. Here are all the drawings you saved to the cloud. Open loads one into its editor.',g_search:'3D search. Here you will find ready 3D models and parts. This section is being prepared.',g_gallery:'Gallery. Work that users show will be here. This section is being prepared.',soonp:'This section is being built.',p_remote:'Remote',g_remote:'Remote. Here you connect the phone as the remote of this page: cursor, clicks and voice. More things will be added here later.',rmore:'Being built: pointing by tilting the phone, projector mode, connecting by Bluetooth.',nofiles:'Nothing saved yet. Save a drawing with the cloud button in an editor and it appears here.',trash:'Trash',del:'Delete',delq:'Delete this drawing?',other:'other format',listen:'Listen',novoice:'This browser has no voice installed for this language.',def:'Default',title:'Workspace',open:'Open →',skins:'⚙ Skins',list:'Skins — default',skin:'Skin:',win:'New window ↗',soon:'Soon',err:'The catalog could not be loaded.'}};
 const w=k=>(W[lang]||W.en)[k];
 const tr=o=>typeof o==='string'?o:(o&&(o[lang]||o.en||Object.values(o)[0]))||'';
 const safeEntry=e=>typeof e==='string'&&!e.includes('..')&&/^(\/3D\/)?[\w-]+(\/[\w.-]+)*\.html(\?[\w=&.-]*)?$/.test(e);   // our folder, or our /3D/ site
@@ -111,6 +113,7 @@ function sayBtn(getText){if(!('speechSynthesis' in window)&&!window.SnarkVoice)r
   b.addEventListener('click',e=>{e.stopPropagation();say(getText(),b)});return b}
 // ---- menu of panels ----
 const PANELS=['tools','files','search','gallery','remote'];
+const TRASHSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14l-1.2 13H6.2z"/><path d="M3.5 7h17M9.5 7V4h5v3M10 11v6M14 11v6"/></svg>';
 let cur=PANELS.includes(location.hash.slice(1))?location.hash.slice(1):'tools';
 function go(p){if(!PANELS.includes(p))return false;cur=p;history.replaceState(null,'','#'+p);try{speechSynthesis.cancel()}catch(e){}renderWs();return true}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PANELS.includes(h)&&h!==cur)GGSite.tab(h)});
@@ -120,8 +123,8 @@ function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).
 /* My files: the file window (SVAR File Manager, files/files.js), loaded the first time this panel opens and kept between panels */
 let fmBox=null,fmApp=null,fmLang='';
 function fmLoad(){return fmLoad.p||(fmLoad.p=new Promise((ok,no)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=10';document.head.append(l);
-  const sc=document.createElement('script');sc.src='files/files.js?v=10';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
+  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=11';document.head.append(l);
+  const sc=document.createElement('script');sc.src='files/files.js?v=11';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
 function fmOpen(f){const ed=editorFor(f.format||''),sk=ed&&defSkin(ed);if(!sk){toast(w('other'));return}
   location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}
 function renderFiles(box){
@@ -137,6 +140,7 @@ function renderFiles(box){
   }).catch(()=>{fmBox.textContent='';fmBox.append(E('p',{class:'wserr',text:w('err')}))})}
 function renderWs(){
   const pt=$('.ptitle');pt.textContent='';pt.append(E('h2',{id:'wstitle',text:w('p_'+cur)}),sayBtn(()=>w('g_'+cur)));
+  if(cur==='files'&&GGSite.me){const tb=E('button',{type:'button',class:'trashbtn',title:w('trash'),onclick:()=>{if(fmApp)fmApp.openTrash()}});tb.innerHTML=TRASHSVG;tb.append(E('span',{text:w('trash')}));pt.append(tb)}   /* the trash: out of the way, on the right; the window opens it */
   const panel=$('#panel');panel.textContent='';
   if(cur==='files')return renderFiles(panel);
   if(cur==='remote'){const r=E('div');panel.append(r,E('p',{class:'rmore',text:w('rmore')}));if(window.SnarkRemote&&SnarkRemote.panel)SnarkRemote.panel(r);return}

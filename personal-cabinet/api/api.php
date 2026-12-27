@@ -858,6 +858,23 @@ case 'fs_delete': {   // files and folders (with everything inside)
   foreach(array_unique($ids) as $id) dw_trash((string)$uid,(int)$id);   // into the trash, not gone
   out(['ok'=>true]);
 }
+case 'fs_info': {   // the details of one drawing (the ⚙ panel of the file window): dates, author, what is inside
+  $id=id_in($in,'id');
+  $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
+  if(!$r) fail('drawing not found',404);
+  $m=dw_meta($r); $parts=null; $count=null; $kinds=[];
+  if(!isset($m['deleted'])&&in_array($r['storage_kind'],['snark','r2'],true)){
+    try{ $d=json_decode(dw_content($r),true);
+      if(is_array($d)){
+        if(is_array($d['objs']??null)){ $count=count($d['objs']);
+          foreach($d['objs'] as $o){ if(!is_array($o)) continue; foreach(['kind','type','t','shape'] as $k) if(is_string($o[$k]??null)&&strlen($o[$k])<=24){ $kinds[$o[$k]]=($kinds[$o[$k]]??0)+1; break; } } }
+        if(is_array($d['sol3']??null)) $parts='2D + 3D';
+      } }catch(Throwable $e){}
+  }
+  arsort($kinds);
+  out(['id'=>$id,'title'=>$r['title'],'format'=>$m['format']??'snark','folder'=>dw_folder($r),'size'=>(int)$r['size_bytes'],
+    'created'=>$r['created_at'],'updated'=>$r['updated_at'],'author'=>(function($u){ $p=profile_of($u); $f=trim(($p['name']??'').' '.($p['surname']??'')); return $f!==''?$f:(email_of($u)??''); })($uid),'objects'=>$count,'kinds'=>array_slice($kinds,0,8,true),'parts'=>$parts]);
+}
 case 'fs_restore': {   // out of the trash, back into its folder (made again if it is gone)
   $ids=ids_in($in,'ids');
   tx(function() use ($uid,$ids){

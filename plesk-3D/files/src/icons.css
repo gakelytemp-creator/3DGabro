@@ -9,7 +9,7 @@
 .wxi-view-sequential::before{content:"☰"}.wxi-view-grid::before{content:"▦"}.wxi-view-column::before{content:"◫"}
 .wxi-dots-v::before{content:"⋮"}.wxi-dots-h::before{content:"⋯"}
 .wxi-check::before{content:"✓"}.wxi-search::before{content:"⌕"}.wxi-alert::before{content:"!"}
-.wxi-eye::before{content:"◉"}.wxi-calendar::before{content:"▤"}.wxi-clock::before{content:"◷"}
+.wxi-eye::before{content:"⚙";font-size:1.35em}.wxi-calendar::before{content:"▤"}.wxi-clock::before{content:"◷"}
 .wxi-undo::before{content:"↶"}.wxi-redo::before{content:"↷"}.wxi-drag::before{content:"⠿"}
 .wxi-folder::before{content:"";width:1.1em;height:.85em;background:#f6c453;border:1px solid #c9962a;border-radius:2px}
 .wxi-empty::before{content:""}
