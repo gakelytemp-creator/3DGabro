@@ -65,13 +65,17 @@
 	/* the files this editor cannot take: grey rows (the table marks each row with data-id) */
 	let host;
 	function grey() {
-		if (!host || !accept) return;
+		if (!host) return;
 		host.querySelectorAll("[data-id]").forEach(el => {
-			const raw = el.getAttribute("data-id") || "", f = fmApi && fmApi.getFile(raw.startsWith(":") ? raw.slice(1) : raw);   /* SVAR writes text ids as ":id" */
-			el.classList.toggle("snk-na", !!(f && f.type !== "folder" && !ok(f)));
+			const raw = el.getAttribute("data-id") || "", id = raw.startsWith(":") ? raw.slice(1) : raw, f = fmApi && fmApi.getFile(id);   /* SVAR writes text ids as ":id" */
+			if (accept) el.classList.toggle("snk-na", !!(f && f.type !== "folder" && !ok(f)));
+			el.classList.toggle("snk-hide", id === TRASH && !!el.closest(".wx-row, li.wx-folder, .wx-item") && !el.closest(".wx-breadcrumbs, .wx-crumbs"));   /* the trash is opened by its own button, not from the list */
 		});
 	}
-	$effect(() => { if (!host || !accept) return; const mo = new MutationObserver(() => grey()); mo.observe(host, { childList: true, subtree: true }); return () => mo.disconnect(); });
+	/* the trash button of the page (next to the title) */
+	export function openTrash() { if (fmApi && fmApi.getFile(TRASH)) fmApi.exec("set-path", { id: TRASH }); }
+	export function inTrashNow() { return fmApi ? inTrash(where().path) : false; }
+	$effect(() => { if (!host) return; const mo = new MutationObserver(() => grey()); mo.observe(host, { childList: true, subtree: true }); return () => mo.disconnect(); });
 	const pathOf = id => id;                                        /* folder ids are their paths */
 	const join = (parent, name) => (parent === "/" ? "" : parent) + "/" + name;
 	const fail = e => { onerror && onerror(e); reload(); };
@@ -144,6 +148,30 @@
 	}
 
 	/* the menus without "new file" and "upload": a drawing is made in an editor */
+	/* ⚙: the details of the chosen drawing, from the site (dates, author, what is inside) */
+	const infoCache = new Map();
+	const fmtDate = s => { if (!s) return ""; const d = new Date(String(s).replace(" ", "T")); return isNaN(d) ? s : d.toLocaleString(lang === "ka" ? "ka-GE" : "en-GB", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
+	const I = lang === "ka"
+		? { kind: "ნახაზი", k2: "2D ნახაზი", k3: "3D დეტალი", created: "შეიქმნა", updated: "შეიცვალა", author: "ავტორი", folder: "საქაღალდე", root: "ზედა დონე", inside: "შიგნით", objs: n => n + " ობიექტი", parts: "ნაწილები", trashed: "ნაგავშია", restoreIn: "დაბრუნდება" }
+		: { kind: "Drawing", k2: "2D drawing", k3: "3D part", created: "Created", updated: "Changed", author: "Author", folder: "Folder", root: "top level", inside: "Inside", objs: n => n + " objects", parts: "Parts", trashed: "In the trash", restoreIn: "Goes back to" };
+	async function extraInfo(item) {
+		if (!item || item.type === "folder" || !item.dbid) return null;
+		const key = item.dbid + "|" + (item.date ? +item.date : "");
+		if (!infoCache.has(key)) infoCache.set(key, call("fs_info", { id: item.dbid }).catch(() => null));
+		const r = await infoCache.get(key); if (!r) return null;
+		const o = {};
+		o[I.kind] = r.format === "snark3d-state" ? I.k3 : r.format === "snark2d" ? I.k2 : r.format;
+		if (r.parts) o[I.parts] = r.parts;
+		if (r.objects !== null && r.objects !== undefined) {
+			const k = Object.entries(r.kinds || {}).map(([a, n]) => a + " " + n).join(", ");
+			o[I.inside] = I.objs(r.objects) + (k ? " (" + k + ")" : "");
+		}
+		o[item.trashed ? I.restoreIn : I.folder] = r.folder === "/" ? I.root : r.folder.slice(1).replace(/\//g, " › ");
+		o[I.created] = fmtDate(r.created);
+		o[I.updated] = fmtDate(r.updated);
+		if (r.author) o[I.author] = r.author;
+		return o;
+	}
 	const restore = () => { const ids = where().sel.filter(f => f.trashed).map(f => f.dbid); if (ids.length) call("fs_restore", { ids }).then(reload).catch(fail); };
 	const empty = () => { if (confirm(L.emptyq)) call("fs_purge", { all: true }).then(reload).catch(fail); };
 	const menu = (mode, item) => {
@@ -173,11 +201,11 @@
 {#snippet body()}
 	{#if lang === "ka"}
 		<Locale words={ka}>
-			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
+			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} {extraInfo} />
 		</Locale>
 	{:else}
 		<Locale words={{ filemanager: { "Unknown file": "Snark drawing" } }}>
-			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} />
+			<Filemanager {data} mode="table" {init} {icons} menuOptions={menu} {extraInfo} />
 		</Locale>
 	{/if}
 {/snippet}
@@ -188,6 +216,11 @@
 	.snk-fm { height: 100%; }
 	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) { height: 100%; }
 	.snk-fm :global(.snk-na) { opacity: .38; }
+	.snk-fm :global(.snk-hide) { display: none !important; }
+	/* ⚙ panel: a smaller picture, the details below it scroll */
+	.snk-fm :global(.wx-wrapper) { display: flex; flex-direction: column; }
+	.snk-fm :global(.wx-wrapper > .wx-preview) { height: 34%; min-height: 140px; flex: none; }
+	.snk-fm :global(.wx-wrapper > .wx-info-panel) { flex: 1; min-height: 0; overflow: auto; }
 	/* the chosen file: its name light violet, the rest of the row grey; the folder one is in — light violet in the tree */
 	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) {
 		--wx-table-select-background: #d6d6d6;

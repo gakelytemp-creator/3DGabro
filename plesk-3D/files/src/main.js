@@ -28,7 +28,7 @@ function noAutofill(el) {
 export function mountFiles(el, opts) {
 	const app = mount(App, { target: el, props: opts });   /* the manager (the workspace's My files) */
 	const mo = noAutofill(el);
-	return { reload: () => app.reload(), destroy: () => { mo.disconnect(); unmount(app); } };
+	return { reload: () => app.reload(), openTrash: () => app.openTrash(), destroy: () => { mo.disconnect(); unmount(app); } };
 }
 
 /* the window inside an editor: Open or Save, over the editor; the editor stays as it is underneath.
