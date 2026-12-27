@@ -8,6 +8,17 @@ function noAutofill(el) {
 		i.setAttribute("name", "fm-" + Math.random().toString(36).slice(2));
 		if (i.type === "text") i.type = "search";
 		i.setAttribute("data-lpignore", "true"); i.setAttribute("data-1p-ignore", "true");
+		/* Chrome fills saved e-mails even with autocomplete=off; a read-only field it leaves alone. Writable once the person clicks it */
+		if (i.type !== "file") {
+			i.readOnly = true;
+			const on = () => { i.readOnly = false; };
+			i.addEventListener("focus", on); i.addEventListener("pointerdown", on);
+			i.addEventListener("blur", () => { if (!i.value) i.readOnly = true; });
+			/* and if something was put there before anyone typed, take it away */
+			let typed = false; i.addEventListener("keydown", () => { typed = true; });
+			const clean = () => { if (!typed && i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); } };
+			[300, 1000, 2500].forEach(t => setTimeout(clean, t));
+		}
 	});
 	fix();
 	const mo = new MutationObserver(fix); mo.observe(el, { childList: true, subtree: true });
