@@ -51,7 +51,7 @@ export default {
 		used: "დაკავებულია",
 		"Select file or folder to view details": "აირჩიე ფაილი ან საქაღალდე დეტალების სანახავად",
 		"Looks like nothing is here": "აქ ჯერ არაფერია",
-		"Unknown file": "უცნობი ფაილი",
+		"Unknown file": "Snark ნახაზი",
 		"A miniature file preview": "ფაილის მინიატურა",
 	},
 };
