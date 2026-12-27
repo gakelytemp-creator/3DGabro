@@ -12,6 +12,12 @@
 	let data = $state([]);
 	let fmApi = null;
 
+	/* the trash: a folder of the window only (its name ends with a no-break space, which the site refuses in folder names) */
+	const TRASH = "/" + (lang === "ka" ? "ნაგავი" : "Trash") + "\u00a0";
+	const inTrash = id => typeof id === "string" && (id === TRASH || id.startsWith(TRASH + "/"));
+	const L = lang === "ka"
+		? { restore: "აღდგენა", purge: "საბოლოოდ წაშლა", empty: "ნაგვის გასუფთავება", emptyq: "ნაგავში რაც არის, საბოლოოდ წავშალო?", left: n => n <= 0 ? "დღეს წაიშლება" : "დარჩა " + n + " დღე", first: "ჯერ აღადგინე", no: "ნაგავში ეს არ შეიძლება" }
+		: { restore: "Restore", purge: "Delete forever", empty: "Empty the trash", emptyq: "Delete everything in the trash for good?", left: n => n <= 0 ? "goes today" : n + " days left", first: "Restore it first", no: "Not in the trash" };
 	const kinds = { snark2d: "2D", "snark3d-state": "3D" };
 	const kindOf = f => kinds[f] || "SNARK";
 
@@ -25,6 +31,16 @@
 			while (used.has(id)) id = base + name + " (" + k++ + ")";   /* two drawings with one name: the second gets (2) */
 			used.add(id);
 			out.push({ id, type: "file", size: f.size, date: new Date(f.updated.replace(" ", "T")), dbid: f.id, fmt: f.format, title: f.title, folder: f.folder });
+		}
+		if (!pick) {   /* the trash is seen only in the workspace, not in the editors' Open / Save */
+			out.push({ id: TRASH, type: "folder" });
+			for (const f of r.trash || []) {
+				const days = Math.ceil((f.purge - r.now) / 86400);
+				let id = TRASH + "/" + f.title.replace(/\//g, "∕") + " · " + L.left(days), k = 2;
+				while (used.has(id)) id = TRASH + "/" + f.title.replace(/\//g, "∕") + " (" + k++ + ") · " + L.left(days);
+				used.add(id);
+				out.push({ id, type: "file", size: f.size, date: new Date(f.deleted * 1000), dbid: f.id, fmt: f.format, title: f.title, folder: f.folder, trashed: true });
+			}
 		}
 		return out;
 	}
@@ -44,7 +60,7 @@
 		const st = fmApi.getState(), pn = st.panels[st.activePanel || 0];
 		const f = pn.selected.length === 1 ? fmApi.getFile(pn.selected[0]) : null;
 		const here = (fmApi.getFile(pn.path)?.data || []).filter(x => x.type !== "folder");
-		return { path: pn.path, file: f && f.type !== "folder" ? f : null, files: here, ok: f ? ok(f) : false };
+		return { path: pn.path, file: f && f.type !== "folder" ? f : null, files: here, ok: f ? ok(f) : false, sel: pn.selected.map(id => fmApi.getFile(id)).filter(Boolean) };
 	}
 	/* the files this editor cannot take: grey rows (the table marks each row with data-id) */
 	let host;
@@ -65,10 +81,22 @@
 		fmApi = api;
 		/* what was there before a change (after it, the old ids are gone) */
 		api.intercept("delete-files", ev => {
-			const files = [], folders = [];
-			for (const id of ev.ids) { const f = api.getFile(id); if (!f) continue; f.type === "folder" ? folders.push(pathOf(id)) : files.push(f.dbid); }
-			send("fs_delete", { ids: files, folders });
+			const files = [], folders = [], gone = [];
+			for (const id of ev.ids) {
+				const f = api.getFile(id); if (!f) continue;
+				if (id === TRASH) { onerror && onerror(new Error(L.no)); return false; }
+				if (f.trashed) gone.push(f.dbid);                       /* in the trash: forever */
+				else f.type === "folder" ? folders.push(pathOf(id)) : files.push(f.dbid);   /* elsewhere: into the trash */
+			}
+			if (gone.length) call("fs_purge", { ids: gone }).then(reload).catch(fail);
+			if (files.length || folders.length) call("fs_delete", { ids: files, folders }).then(reload).catch(fail);
 		});
+		/* nothing goes into the trash or out of it by moving, copying or renaming: Delete and Restore do that */
+		const guard = (ids, target) => { if (inTrash(target) || ids.some(inTrash)) { onerror && onerror(new Error(L.no)); return true; } return false; };
+		api.intercept("move-files", ev => guard(ev.ids, ev.target) ? false : undefined);
+		api.intercept("copy-files", ev => guard(ev.ids, ev.target) ? false : undefined);
+		api.intercept("rename-file", ev => inTrash(ev.id) ? (onerror && onerror(new Error(L.no)), false) : undefined);
+		api.intercept("create-file", ev => inTrash(ev.parent) ? (onerror && onerror(new Error(L.no)), false) : undefined);
 		api.intercept("rename-file", ev => {
 			const f = api.getFile(ev.id); if (!f || f.name === ev.name) return;
 			if (f.type === "folder") send("fs_folder_move", { path: f.id, to: join(f.parent, ev.name) });
@@ -99,6 +127,7 @@
 		});
 		api.intercept("open-file", ev => {
 			const f = api.getFile(ev.id); if (!f || f.type === "folder") return;
+			if (f.trashed) { onerror && onerror(new Error(L.first)); return false; }
 			if (!ok(f)) { onerror && onerror(new Error(lang === "ka" ? "ეს რედაქტორი ამ ფაილს ვერ გახსნის" : "This editor cannot open this file")); return false; }
 			onopen && onopen({ id: f.dbid, name: f.title || f.name, format: f.fmt, folder: f.folder }); return false;
 		});
@@ -115,13 +144,23 @@
 	}
 
 	/* the menus without "new file" and "upload": a drawing is made in an editor */
+	const restore = () => { const ids = where().sel.filter(f => f.trashed).map(f => f.dbid); if (ids.length) call("fs_restore", { ids }).then(reload).catch(fail); };
+	const empty = () => { if (confirm(L.emptyq)) call("fs_purge", { all: true }).then(reload).catch(fail); };
 	const menu = (mode, item) => {
+		const here = fmApi ? where().path : "/";
+		if (item && item.id === TRASH) return mode === "add" ? null : [{ id: "empty-trash", text: L.empty, handler: empty }];
+		if (inTrash(here) || (item && item.trashed)) {
+			if (mode === "add") return null;
+			if (mode === "body") return [{ id: "empty-trash", text: L.empty, handler: empty }];
+			return [{ id: "restore", text: L.restore, handler: restore }, { comp: "separator" }, { id: "delete", text: L.purge, hotkey: "Delete" }];
+		}
 		const o = getMenuOptions(mode, item);
 		return o ? o.filter(x => x.id !== "add-file" && x.id !== "upload") : o;
 	};
 	/* a file is shown by what it holds (2D / 3D), not by a picture of a file type */
 	function icons(file, size) {
 		const w0 = size === "big" ? 64 : 20;
+		if (file.id === TRASH) return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><path d='M14 18h36l-3 40H17z' fill='#dfe3e8' stroke='#6b7380' stroke-width='3'/><path d='M10 14h44M26 14V8h12v6M26 26v24M38 26v24' stroke='#6b7380' stroke-width='3' fill='none'/></svg>`);
 		if (file.type === "folder") return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><path d='M4 14a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z' fill='#f6c453' stroke='#c9962a' stroke-width='3'/></svg>`);
 		if (!file.fmt) return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><rect x='12' y='6' width='40' height='52' rx='5' fill='#f2f4f7' stroke='#9aa4b2' stroke-width='3'/><path d='M20 22h24M20 32h24M20 42h16' stroke='#9aa4b2' stroke-width='3'/></svg>`);   /* no file chosen */
 		const t = kindOf(file.fmt), big = size === "big", w = big ? 64 : 20;

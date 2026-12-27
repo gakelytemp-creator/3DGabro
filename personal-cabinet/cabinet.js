@@ -228,8 +228,8 @@ function mount(target){
 let cur=null;
 const filesBase=new URL('../files/',selfScript.src).href;
 function filesLoad(){return filesLoad.p||(filesLoad.p=new Promise((ok,no)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=filesBase+'files.css?v=6';document.head.append(l);
-  const sc=document.createElement('script');sc.src=filesBase+'files.js?v=6';sc.onload=ok;sc.onerror=()=>{filesLoad.p=null;no(Error('ფაილების ფანჯარა ვერ ჩაიტვირთა'))};document.head.append(sc);}))}
+  const l=document.createElement('link');l.rel='stylesheet';l.href=filesBase+'files.css?v=7';document.head.append(l);
+  const sc=document.createElement('script');sc.src=filesBase+'files.js?v=7';sc.onload=ok;sc.onerror=()=>{filesLoad.p=null;no(Error('ფაილების ფანჯარა ვერ ჩაიტვირთა'))};document.head.append(sc);}))}
 async function signedIn(){if(!account)await refresh();if(!account){await new Promise(r=>requireAccount(r));if(!account)throw Error('შესვლა საჭიროა');}}
 async function filesDialog(o){await signedIn();await filesLoad();return window.SnarkFiles.dialog({call,lang:'ka',...o});}
 /* Open from Cloud: the window, then the chosen drawing into the editor */
