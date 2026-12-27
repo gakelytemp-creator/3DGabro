@@ -7,6 +7,20 @@
 function r2_dir(string $uid): string { return 'u/' . substr(hash('sha256', $uid), 0, 16); }
 const R2_KEY_RE = '#^u/[a-f0-9]{16}/[a-f0-9]{40}\\.snark$#D';
 
+// the S3 secret: Cloudflare shows it as 64 hex characters; it is the SHA-256 of the token's own value —
+// so if config.php holds the token value instead (any other form), its SHA-256 is the secret
+function r2_secret(): string {
+  $s = trim((string) (cfg()['r2_secret'] ?? ''));
+  return preg_match('/^[a-f0-9]{64}$/D', $s) ? $s : hash('sha256', $s);
+}
+// what config.php holds, by shape only (lengths, never the values) — for the admin's check
+function r2_shape(): string {
+  $c = cfg(); $k = trim((string) ($c['r2_key'] ?? '')); $s = trim((string) ($c['r2_secret'] ?? ''));
+  return 'key ' . strlen($k) . (preg_match('/^[a-f0-9]{32}$/D', $k) ? ' hex ✓' : ' (expected 32 hex)') .
+         ', secret ' . strlen($s) . (preg_match('/^[a-f0-9]{64}$/D', $s) ? ' hex ✓' : ' → used as the token value (SHA-256)') .
+         ((string) ($c['r2_key'] ?? '') !== $k || (string) ($c['r2_secret'] ?? '') !== $s ? ', spaces trimmed' : '');
+}
+
 function r2_on(): bool {
   $c = cfg();
   foreach (['r2_account','r2_bucket','r2_key','r2_secret'] as $k) if (empty($c[$k]) || !is_string($c[$k])) return false;
@@ -46,7 +60,7 @@ function r2_req(string $method, string $objKey, string $body = '', string $ctype
   $hash = hash('sha256', $body);
   $hdr = ['x-amz-content-sha256' => $hash, 'x-amz-date' => $amzdate];
   if ($method === 'PUT') $hdr['content-type'] = $ctype;
-  $auth = sigv4_auth($method, $host, $path, '', $hdr, $hash, 'auto', 's3', $c['r2_key'], $c['r2_secret'], $amzdate);
+  $auth = sigv4_auth($method, $host, $path, '', $hdr, $hash, 'auto', 's3', trim($c['r2_key']), r2_secret(), $amzdate);
   $send = ['Authorization: ' . $auth];
   foreach ($hdr as $k => $v) $send[] = $k . ': ' . $v;
   $ch = curl_init($base . $path);
