@@ -120,8 +120,8 @@ function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).
 /* My files: the file window (SVAR File Manager, files/files.js), loaded the first time this panel opens and kept between panels */
 let fmBox=null,fmApp=null,fmLang='';
 function fmLoad(){return fmLoad.p||(fmLoad.p=new Promise((ok,no)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=8';document.head.append(l);
-  const sc=document.createElement('script');sc.src='files/files.js?v=8';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
+  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=9';document.head.append(l);
+  const sc=document.createElement('script');sc.src='files/files.js?v=9';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
 function fmOpen(f){const ed=editorFor(f.format||''),sk=ed&&defSkin(ed);if(!sk){toast(w('other'));return}
   location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}
 function renderFiles(box){
