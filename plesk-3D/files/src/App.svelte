@@ -198,6 +198,8 @@
 	.snk-fm :global(.wx-row.wx-selected .wx-cell:first-child) { background: #e2d8f7; }
 	.snk-fm :global(.wx-item.wx-selected) { outline: 2px solid #9b86d6 !important; background: #d6d6d6; }
 	.snk-fm :global(.wx-item.wx-selected .wx-info) { background: #e2d8f7; }
+	/* only the list and the cards: the two-panel view is not offered */
+	.snk-fm :global(button:has(.wxi-view-column)) { display: none !important; }
 	/* no "My files" line in the tree: the folders and the trash stand at the top themselves */
 	.snk-fm :global(li.wx-folder[data-id=":/"]) { display: none; }
 	.snk-fm :global(li.wx-folder:not([data-id=":/"])) { margin-left: -20px; width: calc(100% + 20px); }
