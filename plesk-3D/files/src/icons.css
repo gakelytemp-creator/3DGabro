@@ -1,0 +1,16 @@
+/* SVAR's own icon font comes from cdn.svar.dev; here the few signs it uses are plain characters instead */
+[class^="wxi-"],[class*=" wxi-"]{font-family:Arial,"DejaVu Sans",sans-serif!important;font-style:normal;font-weight:normal;display:inline-flex;align-items:center;justify-content:center;line-height:1;speak:never}
+.wxi-close::before{content:"×";font-size:1.25em}
+.wxi-angle-down::before{content:"▾"}.wxi-angle-up::before{content:"▴"}
+.wxi-angle-right::before{content:"▸"}.wxi-angle-left::before{content:"◂"}
+.wxi-angle-dbl-right::before{content:"»"}.wxi-angle-dbl-left::before{content:"«"}
+.wxi-arrow-left::before{content:"←"}.wxi-arrow-right::before{content:"→"}.wxi-arrow-up::before{content:"↑"}.wxi-arrow-down::before{content:"↓"}
+.wxi-content-paste::before,.wxi-content-cut::before,.wxi-content-copy::before,.wxi-edit::before,.wxi-delete::before,.wxi-delete-outline::before,.wxi-download::before,.wxi-plus::before{content:""}
+.wxi-view-sequential::before{content:"☰"}.wxi-view-grid::before{content:"▦"}.wxi-view-column::before{content:"◫"}
+.wxi-dots-v::before{content:"⋮"}.wxi-dots-h::before{content:"⋯"}
+.wxi-check::before{content:"✓"}.wxi-search::before{content:"⌕"}.wxi-alert::before{content:"!"}
+.wxi-eye::before{content:"◉"}.wxi-calendar::before{content:"▤"}.wxi-clock::before{content:"◷"}
+.wxi-undo::before{content:"↶"}.wxi-redo::before{content:"↷"}.wxi-drag::before{content:"⠿"}
+.wxi-folder::before{content:"";width:1.1em;height:.85em;background:#f6c453;border:1px solid #c9962a;border-radius:2px}
+.wxi-empty::before{content:""}
+.wxi-loading::before,.wxi-spin::before{content:"◌"}
