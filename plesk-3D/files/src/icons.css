@@ -14,3 +14,5 @@
 .wxi-folder::before{content:"";width:1.1em;height:.85em;background:#f6c453;border:1px solid #c9962a;border-radius:2px}
 .wxi-empty::before{content:""}
 .wxi-loading::before,.wxi-spin::before{content:"◌"}
+/* the window's menus open over everything: the assistant's bar, and the editors' Open/Save window */
+.wx-menu{z-index:2147483100!important}
