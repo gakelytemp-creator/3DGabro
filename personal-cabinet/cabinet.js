@@ -187,10 +187,10 @@ async function drawingsView(){
       const f=await call('drawing_get',{id:d.id});
       if(f.external)throw Error('გარე საცავი: '+f.ref);
       if(editor && typeof editor.deserialize==='function' && takes(f.format)){
-        await editor.deserialize(f.content);close();return;
+        const u=await unpacked(f);await editor.deserialize(u.text,f.title);close();return;
       }
-      const blob=new Blob([f.content],{type:'application/octet-stream'});
-      const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=f.title+'.'+(f.format||'snark');a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      const blob=new Blob([f.content_b64?(await filesLoad(),window.SnarkFiles.bytes(f.content_b64)):f.content],{type:'application/octet-stream'});
+      const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=f.title+(f.content_b64?'.snark':'.'+(f.format||'snark'));a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }catch(e){error(e);}}),button('წაშლა',async()=>{if(!confirm('წავშალოთ ეს ნახაზი?'))return;try{await call('drawing_delete',{id:d.id});show('drawings');}catch(e){error(e);}}))));
  }catch(e){error(e);}
 }
@@ -228,19 +228,42 @@ function mount(target){
 let cur=null;
 const filesBase=new URL('../files/',selfScript.src).href;
 function filesLoad(){return filesLoad.p||(filesLoad.p=new Promise((ok,no)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=filesBase+'files.css?v=12';document.head.append(l);
-  const sc=document.createElement('script');sc.src=filesBase+'files.js?v=12';sc.onload=ok;sc.onerror=()=>{filesLoad.p=null;no(Error('ფაილების ფანჯარა ვერ ჩაიტვირთა'))};document.head.append(sc);}))}
+  const l=document.createElement('link');l.rel='stylesheet';l.href=filesBase+'files.css?v=13';document.head.append(l);
+  const sc=document.createElement('script');sc.src=filesBase+'files.js?v=13';sc.onload=ok;sc.onerror=()=>{filesLoad.p=null;no(Error('ფაილების ფანჯარა ვერ ჩაიტვირთა'))};document.head.append(sc);}))}
 async function signedIn(){if(!account)await refresh();if(!account){await new Promise(r=>requireAccount(r));if(!account)throw Error('შესვლა საჭიროა');}}
-async function filesDialog(o){await signedIn();await filesLoad();return window.SnarkFiles.dialog({call,lang:'ka',...o});}
+async function filesDialog(o){await signedIn();await filesLoad();return window.SnarkFiles.dialog({call,lang:'ka',thumbBase:apiUrl,...o});}
+/* the Snark container: the drawing goes to the site as a ZIP — manifest.json (the passport), the part, thumb.webp (drawn by the editor, unseen) */
+const partName=fmt=>fmt==='snark3d-state'?'3d.json':fmt==='snark2d'?'2d.json':'part.json';
+function summaryOf(text){try{const d=JSON.parse(text),k={};if(!Array.isArray(d.objs))return null;
+  for(const o of d.objs){if(!o||typeof o!=='object')continue;const nm=typeof o.name==='string'&&/^([A-Za-z]+)_\d+$/.exec(o.name);   /* RECT_1, HOLE_2 → RECT, HOLE */
+    if(nm){k[nm[1]]=(k[nm[1]]||0)+1;continue}for(const f of ['kind','type','t','shape'])if(typeof o[f]==='string'&&o[f].length<=24){k[o[f]]=(k[o[f]]||0)+1;break}}
+  return {objects:d.objs.length,kinds:k}}catch(e){return null}}
+function authorName(){const p=activeUser&&activeUser.profile||{},n=((p.name||'')+' '+(p.surname||'')).trim();return n||(account&&account.email)||''}
+async function packed(format,text,{title='',thumb=null,created=null}={}){
+  await filesLoad();
+  const now=new Date().toISOString(),part=partName(format);
+  const manifest={format:'snark',version:1,kind:format==='snark3d-state'?'3d':format==='snark2d'?'2d':'other',editor:(editor&&editor.name)||format,
+    title,author:authorName(),units:'mm',created:created||now,modified:now,parts:[{name:part,type:format}],thumb:thumb?'thumb.webp':null,summary:summaryOf(text)};
+  return window.SnarkFiles.pack({manifest,parts:{[part]:text},thumb});
+}
+/* what the site gave back → the text of the part (old files: the text itself) and the passport */
+async function unpacked(f){
+  if(!f.content_b64)return {text:f.content,manifest:null};
+  await filesLoad();const u=window.SnarkFiles.unpack(f.content_b64),names=Object.keys(u.parts);
+  const want=u.manifest&&Array.isArray(u.manifest.parts)&&u.manifest.parts[0]&&u.manifest.parts[0].name;
+  return {text:u.parts[want]||u.parts[names[0]]||'',manifest:u.manifest};
+}
+async function thumbOf(){try{return editor&&typeof editor.thumb==='function'?await editor.thumb():null}catch(e){return null}}   /* no picture is no reason not to save */
 /* Open from Cloud: the window, then the chosen drawing into the editor */
 async function openCloud(o={}){
   if(!editor)return null;
   const pick=await filesDialog({mode:'open',accept:o.accept||[editor.format,...(editor.accepts||[])]});
   if(!pick)return null;
   const f=await call('drawing_get',{id:pick.id});
-  if(f.external||!f.content)throw Error('ეს ფაილი გარე საცავშია');
-  await editor.deserialize(f.content,pick.name);
-  cur=(f.format===editor.format)?{id:pick.id,title:pick.name}:null;   /* a 3D part opened in 2D is not overwritten by a 2D drawing */
+  if(f.external||(!f.content&&!f.content_b64))throw Error('ეს ფაილი გარე საცავშია');
+  const u=await unpacked(f);
+  await editor.deserialize(u.text,pick.name);
+  cur=(f.format===editor.format)?{id:pick.id,title:pick.name,created:u.manifest&&u.manifest.created||null}:null;   /* a 3D part opened in 2D is not overwritten by a 2D drawing */
   return {id:pick.id,title:pick.name,format:f.format};
 }
 /* Save to Cloud: over the open cloud drawing; the first time (or Save As) through the window */
@@ -249,13 +272,15 @@ async function saveCurrent(as){
   await signedIn();
   const value=await editor.serialize();
   const content=typeof value==='string'?value:JSON.stringify(value);
-  if(cur&&!as){await call('drawing_update',{id:cur.id,format:editor.format,content});return {saved:true,id:cur.id,title:cur.title,over:true};}
+  const thumb=await thumbOf();
+  if(cur&&!as){const b=await packed(editor.format,content,{title:cur.title,thumb,created:cur.created});await call('drawing_update',{id:cur.id,format:editor.format,content_b64:b});return {saved:true,id:cur.id,title:cur.title,over:true};}
   const pick=await filesDialog({mode:'save',accept:[editor.format],name:cur?cur.title:(editor.title?editor.title():'')});
   if(!pick)return null;
+  const b=await packed(editor.format,content,{title:pick.name,thumb});
   let id;
-  if(pick.existing){await call('drawing_update',{id:pick.existing,format:editor.format,content});id=pick.existing;}
-  else id=(await call('drawing_save',{title:pick.name,format:editor.format,content,folder:pick.folder})).id;
-  cur={id,title:pick.name};
+  if(pick.existing){await call('drawing_update',{id:pick.existing,format:editor.format,content_b64:b});id=pick.existing;}
+  else id=(await call('drawing_save',{title:pick.name,format:editor.format,content_b64:b,folder:pick.folder})).id;
+  cur={id,title:pick.name,created:new Date().toISOString()};
   return {saved:true,id,title:pick.name,folder:pick.folder};
 }
 const saveCurrentAs=()=>saveCurrent(true);
@@ -263,8 +288,9 @@ const saveCurrentAs=()=>saveCurrent(true);
 async function saveContent({format,content,name}){
   const pick=await filesDialog({mode:'save',accept:[format],name:name||''});
   if(!pick)return null;
-  if(pick.existing){await call('drawing_update',{id:pick.existing,format,content});return {saved:true,id:pick.existing,title:pick.name};}
-  const r=await call('drawing_save',{title:pick.name,format,content,folder:pick.folder});
+  const b=await packed(format,content,{title:pick.name});
+  if(pick.existing){await call('drawing_update',{id:pick.existing,format,content_b64:b});return {saved:true,id:pick.existing,title:pick.name};}
+  const r=await call('drawing_save',{title:pick.name,format,content_b64:b,folder:pick.folder});
   return {saved:true,id:r.id,title:pick.name,folder:pick.folder};
 }
 const forgetCloud=()=>{cur=null};   /* New, or a file opened from the disk: the next Save asks again */
@@ -282,8 +308,8 @@ async function autoOpen(){
   history.replaceState(null,'',location.pathname);
   try{if(!account)await refresh();if(!account)return;
     const f=await call('drawing_get',{id:+id});
-    if(f.external||!f.content)return;
-    if(takes(f.format||f.meta?.format)){await editor.deserialize(f.content);cur=(f.format===editor.format)?{id:+id,title:f.title}:null;}
+    if(f.external||(!f.content&&!f.content_b64))return;
+    if(takes(f.format||f.meta?.format)){const u=await unpacked(f);await editor.deserialize(u.text,f.title);cur=(f.format===editor.format)?{id:+id,title:f.title,created:u.manifest&&u.manifest.created||null}:null;}
   }catch(e){error(e);}
 }
 window.SNARKCabinet={mount,refresh,requireAccount,saveDrawing,show,call,registerEditor,saveCurrent,saveCurrentAs,saveContent,openCloud,forgetCloud,cloudFile:()=>cur,getUser:()=>account,isGuest:()=>!account};

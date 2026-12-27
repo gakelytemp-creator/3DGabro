@@ -7,7 +7,7 @@
 	import "./icons.css";   /* the small signs of the window, without the SVAR icon font from its CDN */
 
 	/* pick: none (manage), "open" or "save" (the window inside an editor); accept: the formats that editor can take — the others are grey */
-	let { call, onopen, onerror, onselect, lang = "ka", dark = false, pick = null, accept = null, startPath = "/" } = $props();
+	let { call, onopen, onerror, onselect, lang = "ka", dark = false, pick = null, accept = null, startPath = "/", thumbBase = null } = $props();
 	const ok = f => !accept || accept.includes(f.fmt);
 	let data = $state([]);
 	let fmApi = null;
@@ -30,7 +30,7 @@
 			let name = f.title.replace(/\//g, "∕"), id = base + name, k = 2;
 			while (used.has(id)) id = base + name + " (" + k++ + ")";   /* two drawings with one name: the second gets (2) */
 			used.add(id);
-			out.push({ id, type: "file", size: f.size, date: new Date(f.updated.replace(" ", "T")), dbid: f.id, fmt: f.format, title: f.title, folder: f.folder });
+			out.push({ id, type: "file", size: f.size, date: new Date(f.updated.replace(" ", "T")), dbid: f.id, fmt: f.format, title: f.title, folder: f.folder, thumbUrl: f.thumb && thumbBase ? thumbBase + "?a=thumb&id=" + f.id + "&v=" + encodeURIComponent(f.updated) : null });
 		}
 		if (!pick) {   /* the trash is seen only in the workspace, not in the editors' Open / Save */
 			out.push({ id: TRASH, type: "folder" });
@@ -140,7 +140,8 @@
 			const f = api.getFile(ev.id); if (!f) return false;
 			call("drawing_get", { id: f.dbid }).then(r => {
 				const a = document.createElement("a");
-				a.href = URL.createObjectURL(new Blob([r.content], { type: "application/octet-stream" }));
+				let raw = r.content; if (r.content_b64) { const t = atob(r.content_b64), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); raw = u; }   /* a container comes as base64 */
+				a.href = URL.createObjectURL(new Blob([raw], { type: "application/octet-stream" }));
 				a.download = f.name + ".snark"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 			}).catch(fail);
 			return false;
@@ -161,7 +162,7 @@
 		const r = await infoCache.get(key); if (!r) return null;
 		const o = {};
 		o[I.kind] = r.format === "snark3d-state" ? I.k3 : r.format === "snark2d" ? I.k2 : r.format;
-		if (r.parts) o[I.parts] = r.parts;
+		if (r.parts) o[I.parts] = String(r.parts).replace(/snark3d-state/g, "3D").replace(/snark2d/g, "2D");
 		if (r.objects !== null && r.objects !== undefined) {
 			const k = Object.entries(r.kinds || {}).map(([a, n]) => a + " " + n).join(", ");
 			o[I.inside] = I.objs(r.objects) + (k ? " (" + k + ")" : "");
@@ -188,6 +189,7 @@
 	/* a file is shown by what it holds (2D / 3D), not by a picture of a file type */
 	function icons(file, size) {
 		const w0 = size === "big" ? 64 : 20;
+		if (file.thumbUrl && size === "big") return file.thumbUrl;   /* the drawing's own picture, from inside its file */
 		if (file.id === TRASH) return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><path d='M14 18h36l-3 40H17z' fill='#dfe3e8' stroke='#6b7380' stroke-width='3'/><path d='M10 14h44M26 14V8h12v6M26 26v24M38 26v24' stroke='#6b7380' stroke-width='3' fill='none'/></svg>`);
 		if (file.type === "folder") return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><path d='M4 14a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z' fill='#f6c453' stroke='#c9962a' stroke-width='3'/></svg>`);
 		if (!file.fmt) return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w0}' height='${w0}' viewBox='0 0 64 64'><rect x='12' y='6' width='40' height='52' rx='5' fill='#f2f4f7' stroke='#9aa4b2' stroke-width='3'/><path d='M20 22h24M20 32h24M20 42h16' stroke='#9aa4b2' stroke-width='3'/></svg>`);   /* no file chosen */
@@ -217,6 +219,8 @@
 	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) { height: 100%; }
 	.snk-fm :global(.snk-na) { opacity: .38; }
 	.snk-fm :global(.snk-hide) { display: none !important; }
+	/* a drawing's own picture on its card: larger than the sign */
+	.snk-fm :global(img.wx-card-preview[src*="a=thumb"]) { width: 150px !important; height: 150px !important; object-fit: contain; }
 	/* ⚙ panel: a smaller picture, the details below it scroll */
 	.snk-fm :global(.wx-wrapper) { display: flex; flex-direction: column; }
 	.snk-fm :global(.wx-wrapper > .wx-preview) { height: 34%; min-height: 140px; flex: none; }
