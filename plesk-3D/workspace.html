@@ -18,6 +18,7 @@
 .say svg{width:18px;height:18px}.say.on{background:#0b63d1;color:#fff;border-color:#0b63d1}
 .card h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sk b{display:flex;align-items:center;gap:8px}.sk .say{width:28px;height:28px}.sk .say svg{width:15px;height:15px}
+.fmbox{height:calc(100vh - 300px);min-height:400px;border:1px solid #d7dde5;background:#fff}.fmbox>.wx-willow-theme{height:100%}
 .files{display:flex;flex-direction:column;gap:8px;max-width:1000px;margin:0 auto}
 .file{display:flex;align-items:center;gap:14px;padding:12px 14px;background:#fff;border:1px solid #c9d0da}
 .file div{flex:1}.file b{display:block}.file small{color:var(--muted)}
@@ -114,18 +115,26 @@ let cur=PANELS.includes(location.hash.slice(1))?location.hash.slice(1):'tools';
 function go(p){if(!PANELS.includes(p))return false;cur=p;history.replaceState(null,'','#'+p);try{speechSynthesis.cancel()}catch(e){}renderWs();return true}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PANELS.includes(h)&&h!==cur)GGSite.tab(h)});
 let files=null;
-async function loadFiles(){try{files=(await api('drawing_list')).drawings}catch(e){files=[]}if(cur==='files')renderWs()}
+async function loadFiles(){try{files=(await api('drawing_list')).drawings}catch(e){files=[]}}   /* for the assistant; the window reads its own list */
 function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).includes(fmt))}
+/* My files: the file window (SVAR File Manager, files/files.js), loaded the first time this panel opens and kept between panels */
+let fmBox=null,fmApp=null,fmLang='';
+function fmLoad(){return fmLoad.p||(fmLoad.p=new Promise((ok,no)=>{
+  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=2';document.head.append(l);
+  const sc=document.createElement('script');sc.src='files/files.js?v=2';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
+function fmOpen(f){const ed=editorFor(f.format||''),sk=ed&&defSkin(ed);if(!sk){toast(w('other'));return}
+  location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}
 function renderFiles(box){
-  if(files===null){box.append(E('p',{text:'…'}));if(GGSite.me&&!loadFiles.busy){loadFiles.busy=1;loadFiles().finally(()=>loadFiles.busy=0)}return}
-  if(!files.length){box.append(E('div',{class:'soonp',text:w('nofiles')}));return}
-  const list=E('div',{class:'files'});
-  for(const f of files){const fmt=(f.meta&&f.meta.format)||'',ed=editorFor(fmt),sk=ed&&defSkin(ed);
-    const row=E('div',{class:'file'},E('div',{},E('b',{text:f.title}),E('small',{text:(ed?tr(ed.name):w('other'))+' · '+String(f.updated||'').slice(0,16)+' · '+Math.ceil((f.size||0)/1024)+' KB'})));
-    if(sk)row.append(E('a',{class:'btn login',href:sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id,text:w('open')}));
-    row.append(E('button',{type:'button',class:'btn browse',text:w('del'),onclick:async()=>{if(!confirm(w('delq')))return;try{await api('drawing_delete',{id:f.id})}catch(e){}files=null;renderWs()}}));
-    list.append(row)}
-  box.append(list)}
+  if(!GGSite.me){box.append(E('div',{class:'soonp',text:w('nofiles')}));return}
+  if(!fmBox)fmBox=E('div',{class:'fmbox'});
+  box.append(fmBox);
+  loadFiles.busy||(loadFiles.busy=1,api('drawing_list').then(r=>{files=r.drawings}).catch(()=>{}).finally(()=>loadFiles.busy=0));   /* the list the assistant reads */
+  fmLoad().then(()=>{
+    if(fmApp&&fmLang!==lang){fmApp.destroy();fmApp=null;fmBox.textContent=''}
+    if(fmApp){fmApp.reload();return}
+    fmLang=lang;
+    fmApp=SnarkFiles.mountFiles(fmBox,{call:(a,b)=>api(a,b),lang,onopen:fmOpen,onerror:e=>toast((lang==='ka'?'ვერ მოხერხდა: ':'Failed: ')+(e.message||e))});
+  }).catch(()=>{fmBox.textContent='';fmBox.append(E('p',{class:'wserr',text:w('err')}))})}
 function renderWs(){
   const pt=$('.ptitle');pt.textContent='';pt.append(E('h2',{id:'wstitle',text:w('p_'+cur)}),sayBtn(()=>w('g_'+cur)));
   const panel=$('#panel');panel.textContent='';
