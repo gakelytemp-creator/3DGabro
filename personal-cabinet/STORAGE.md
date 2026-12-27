@@ -21,4 +21,6 @@
 - Folders live only in the database (record owner `fs:<uid>`, kind `folders`, `data.list` of paths); a drawing's folder is `meta.folder` (none = the root). Nothing in R2 moves when a folder is renamed or a file is moved.
 - API: `fs_list`, `fs_mkdir`, `fs_rename_file`, `fs_move`, `fs_copy` (a copy is a new drawing), `fs_folder_move` (rename / move with everything inside), `fs_delete` (files and folders with everything inside). `drawing_save` takes an optional `folder`.
 - No SVAR CDN: our own file signs (2D / 3D) and folder picture, the small signs as plain characters (`icons.css`), Georgian words (`ka.js`).
+- The window is now the workspace's "My files" panel (workspace.html loads files/files.js the first time the panel opens).
+- **TO DO: delete `plesk-3D/files-test.html` (and `httpdocs/3D/files-test.html` on the server) when the window work is finished — the user does not keep test files in the working project.**
 - Not yet: new file / upload (a drawing is made in an editor), copying a whole folder, the trash, thumbnails.
