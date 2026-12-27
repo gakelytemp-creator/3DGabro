@@ -34,7 +34,8 @@ $in = json_decode(file_get_contents('php://input') ?: '{}', true);
 if (!is_array($in)) fail('bad JSON');
 
 $open = ['me', 'login_google', 'login_dev', 'register', 'login_password', 'reset_request', 'reset_password', 'email_verify', 'prices'];
-if (!in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
+$getThumb = $a === 'thumb' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';   // a picture for <img>: read only, own drawings only
+if (!$getThumb && !in_array($a, $open, true) && !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF'] ?? '')) fail('csrf', 403);
 
 function str_in($in, $k, $max, $need = false) {
   $v = $in[$k] ?? '';
@@ -762,18 +763,16 @@ case 'drawing_list': {
 case 'drawing_save': {
   $title=str_in($in,'title',255,true);
   $format=str_in($in,'format',40,true);
-  $content=$in['content']??null;
-  if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
+  [$content,$extra,$thumb]=dw_input($in);   // text (old files) or the Snark container (ZIP)
   $folder=isset($in['folder'])?fs_path($in['folder']):'/';
   if ($folder!=='/') tx(function() use ($uid,$folder){ [$rid,$list]=fs_folders($uid,true); if(!in_array($folder,$list,true)) fs_folders_put($uid,$rid,fs_with_parents($list,$folder)); });
-  out(['ok'=>true,'id'=>dw_store((string)$uid,$title,$format,$content,$folder)]);
+  out(['ok'=>true,'id'=>dw_store((string)$uid,$title,$format,$content,$folder,$extra,$thumb)]);
 }
 case 'drawing_update': {   // "Save" over a drawing that exists
   $id=id_in($in,'id');
   $format=str_in($in,'format',40,true);
-  $content=$in['content']??null;
-  if (!is_string($content) || strlen($content)>($c['max_drawing_bytes']??2097152)) fail('drawing too large; use external storage',413);
-  if (!dw_overwrite((string)$uid,$id,$format,$content)) fail('drawing not found',404);
+  [$content,$extra,$thumb]=dw_input($in);
+  if (!dw_overwrite((string)$uid,$id,$format,$content,$extra,$thumb)) fail('drawing not found',404);
   out(['ok'=>true,'id'=>$id]);
 }
 case 'drawing_get': {
@@ -782,7 +781,7 @@ case 'drawing_get': {
   if (!$r || dw_trashed($r)) fail('drawing not found',404);
   $meta=dw_meta($r);
   if ($r['storage_kind']!=='snark'&&$r['storage_kind']!=='r2') out(['id'=>$id,'title'=>$r['title'],'external'=>true,'ref'=>$r['storage_ref'],'meta'=>$meta]);
-  out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark','content'=>dw_content($r)]);
+  out(['id'=>$id,'title'=>$r['title'],'format'=>$meta['format']??'snark']+dw_out($r));
 }
 case 'drawing_delete': {
   $id=id_in($in,'id');
@@ -798,7 +797,7 @@ case 'fs_list': {
   $files=[];
   $trash=[];
   foreach($rows as $r){ $f=dw_folder($r); $m=dw_meta($r);
-    $one=['id'=>(int)$r['id'],'title'=>$r['title'],'folder'=>$f,'size'=>(int)$r['size_bytes'],'format'=>$m['format']??'snark','updated'=>$r['updated_at']];
+    $one=['id'=>(int)$r['id'],'title'=>$r['title'],'folder'=>$f,'size'=>(int)$r['size_bytes'],'format'=>$m['format']??'snark','updated'=>$r['updated_at']]+(!empty($m['thumb'])?['thumb'=>1]:[]);
     if(isset($m['deleted'])){ $one['deleted']=(int)$m['deleted']; $one['purge']=(int)$m['deleted']+FS_TRASH_DAYS*86400; $trash[]=$one; continue; }
     if($f!=='/') $list=fs_with_parents($list,$f);
     $files[]=$one; }
@@ -828,8 +827,8 @@ case 'fs_move': {   // files into a folder
 case 'fs_copy': {   // files into a folder, as new drawings
   $ids=ids_in($in,'ids',50); $to=fs_path($in['folder']??'/'); $new=[];
   foreach($ids as $id){ $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch(); if(!$r) continue;
-    $content=dw_content($r);
-    $new[]=dw_store((string)$uid,$r['title'],dw_meta($r)['format']??'snark',$content,$to); }
+    $content=dw_content($r); $m=dw_meta($r); $t=null; try{ $t=dw_thumb_get($r); }catch(Throwable $e){}
+    $new[]=dw_store((string)$uid,$r['title'],$m['format']??'snark',$content,$to,array_intersect_key($m,['zip'=>1,'sum'=>1]),dw_thumb_ok($t)?$t:null); }
   if($to!=='/') tx(function() use ($uid,$to){ [$rid,$list]=fs_folders((string)$uid,true); if(!in_array($to,$list,true)) fs_folders_put((string)$uid,$rid,fs_with_parents($list,$to)); });
   out(['ok'=>true,'ids'=>$new]);
 }
@@ -858,22 +857,31 @@ case 'fs_delete': {   // files and folders (with everything inside)
   foreach(array_unique($ids) as $id) dw_trash((string)$uid,(int)$id);   // into the trash, not gone
   out(['ok'=>true]);
 }
+case 'thumb': {   // GET: the thumbnail of one of one's own drawings (for <img> in the file window)
+  $id=(int)($_GET['id']??0);
+  $r=$id>0?q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch():null;
+  $t=null; if($r){ try{ $t=dw_thumb_get($r); }catch(Throwable $e){} }
+  if(!dw_thumb_ok($t)){ http_response_code(404); exit; }
+  header('Content-Type: image/webp'); header('Cache-Control: private, max-age=604800'); header('X-Content-Type-Options: nosniff');
+  echo $t; exit;
+}
 case 'fs_info': {   // the details of one drawing (the ⚙ panel of the file window): dates, author, what is inside
   $id=id_in($in,'id');
   $r=q('SELECT * FROM account_drawings WHERE id=? AND owner_id=?',[$id,$uid])->fetch();
   if(!$r) fail('drawing not found',404);
   $m=dw_meta($r); $parts=null; $count=null; $kinds=[];
-  if(!isset($m['deleted'])&&in_array($r['storage_kind'],['snark','r2'],true)){
+  if(is_array($m['sum']??null)){ $sm=$m['sum']; $count=$sm['objects']??null; $kinds=$sm['kinds']??[]; if(!empty($sm['parts'])) $parts=implode(' + ',$sm['parts']); }
+  elseif(!isset($m['deleted'])&&in_array($r['storage_kind'],['snark','r2'],true)){
     try{ $d=json_decode(dw_content($r),true);
       if(is_array($d)){
         if(is_array($d['objs']??null)){ $count=count($d['objs']);
-          foreach($d['objs'] as $o){ if(!is_array($o)) continue; foreach(['kind','type','t','shape'] as $k) if(is_string($o[$k]??null)&&strlen($o[$k])<=24){ $kinds[$o[$k]]=($kinds[$o[$k]]??0)+1; break; } } }
+          foreach($d['objs'] as $o){ if(!is_array($o)) continue; if(is_string($o['name']??null)&&preg_match('/^([A-Za-z]+)_\d+$/D',$o['name'],$mm)){ $kinds[$mm[1]]=($kinds[$mm[1]]??0)+1; continue; } foreach(['kind','type','t','shape'] as $k) if(is_string($o[$k]??null)&&strlen($o[$k])<=24){ $kinds[$o[$k]]=($kinds[$o[$k]]??0)+1; break; } } }
         if(is_array($d['sol3']??null)) $parts='2D + 3D';
       } }catch(Throwable $e){}
   }
   arsort($kinds);
-  out(['id'=>$id,'title'=>$r['title'],'format'=>$m['format']??'snark','folder'=>dw_folder($r),'size'=>(int)$r['size_bytes'],
-    'created'=>$r['created_at'],'updated'=>$r['updated_at'],'author'=>(function($u){ $p=profile_of($u); $f=trim(($p['name']??'').' '.($p['surname']??'')); return $f!==''?$f:(email_of($u)??''); })($uid),'objects'=>$count,'kinds'=>array_slice($kinds,0,8,true),'parts'=>$parts]);
+  out(array_merge(['id'=>$id,'title'=>$r['title'],'format'=>$m['format']??'snark','folder'=>dw_folder($r),'size'=>(int)$r['size_bytes'],
+    'created'=>$r['created_at'],'updated'=>$r['updated_at'],'author'=>(function($u){ $p=profile_of($u); $f=trim(($p['name']??'').' '.($p['surname']??'')); return $f!==''?$f:(email_of($u)??''); })($uid),'objects'=>$count,'kinds'=>array_slice($kinds,0,8,true),'parts'=>$parts,'container'=>!empty($m['zip']),'editor'=>$m['sum']['editor']??null],!empty($m['sum']['author'])?['author'=>$m['sum']['author']]:[]));   // the passport's author, when the file has one
 }
 case 'fs_restore': {   // out of the trash, back into its folder (made again if it is gone)
   $ids=ids_in($in,'ids');

@@ -123,8 +123,8 @@ function editorFor(fmt){return tools.find(t=>t.type==='editor'&&(t.formats||[]).
 /* My files: the file window (SVAR File Manager, files/files.js), loaded the first time this panel opens and kept between panels */
 let fmBox=null,fmApp=null,fmLang='';
 function fmLoad(){return fmLoad.p||(fmLoad.p=new Promise((ok,no)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=12';document.head.append(l);
-  const sc=document.createElement('script');sc.src='files/files.js?v=12';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
+  const l=document.createElement('link');l.rel='stylesheet';l.href='files/files.css?v=13';document.head.append(l);
+  const sc=document.createElement('script');sc.src='files/files.js?v=13';sc.onload=ok;sc.onerror=()=>{fmLoad.p=null;no()};document.head.append(sc)}))}
 function fmOpen(f){const ed=editorFor(f.format||''),sk=ed&&defSkin(ed);if(!sk){toast(w('other'));return}
   location.href=sk.entry+(sk.entry.includes('?')?'&':'?')+'open='+f.id}
 function renderFiles(box){
@@ -136,7 +136,7 @@ function renderFiles(box){
     if(fmApp&&fmLang!==lang){fmApp.destroy();fmApp=null;fmBox.textContent=''}
     if(fmApp){fmApp.reload();return}
     fmLang=lang;
-    fmApp=SnarkFiles.mountFiles(fmBox,{call:(a,b)=>api(a,b),lang,onopen:fmOpen,onerror:e=>toast((lang==='ka'?'ვერ მოხერხდა: ':'Failed: ')+(e.message||e))});
+    fmApp=SnarkFiles.mountFiles(fmBox,{call:(a,b)=>api(a,b),lang,thumbBase:'personal-cabinet/api/api.php',onopen:fmOpen,onerror:e=>toast((lang==='ka'?'ვერ მოხერხდა: ':'Failed: ')+(e.message||e))});
   }).catch(()=>{fmBox.textContent='';fmBox.append(E('p',{class:'wserr',text:w('err')}))})}
 function renderWs(){
   const pt=$('.ptitle');pt.textContent='';pt.append(E('h2',{id:'wstitle',text:w('p_'+cur)}),sayBtn(()=>w('g_'+cur)));

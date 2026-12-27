@@ -1354,6 +1354,13 @@ function expSVG(){const LL=loopsAll(),OL=openAll();let lo=[1e18,1e18],hi=[-1e18,
       else{if(first){d+='M'+rnd(e.x1)+' '+rnd(-e.y1);first=0}else if(Math.hypot(e.x1-cur[0],e.y1-cur[1])>1e-6)d+='L'+rnd(e.x1)+' '+rnd(-e.y1);d+='L'+rnd(e.x2)+' '+rnd(-e.y2)}cur=e.a?[e.cx+e.r*Math.cos(e.t1),e.cy+e.r*Math.sin(e.t1)]:[e.x2,e.y2]}   /* no zero-length steps */
     if(!first&&!L.open)d+='Z'}
   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+rnd(W)+'mm" height="'+rnd(H)+'mm" viewBox="'+rnd(lo[0]-m)+' '+rnd(-hi[1]-m)+' '+rnd(W)+' '+rnd(H)+'"><path d="'+d+'" fill="none" stroke="black" stroke-width="0.2"/></svg>'}
+/* the drawing's picture for the cloud (Snark2D_86): drawn unseen from the SVG export — the screen, the view and the zoom stay as they are.
+   192×192 WebP, the shapes filled light and outlined, on white; an empty drawing has no picture */
+function thumbPic(){const svg=expSVG();if(!/ d="[^"]/.test(svg))return Promise.resolve(null);
+  const S=192,src=svg.replace(/width="[^"]*" height="[^"]*"/,'width="'+S+'" height="'+S+'" preserveAspectRatio="xMidYMid meet"')
+    .replace('fill="none" stroke="black" stroke-width="0.2"','fill="#dce6f4" fill-rule="evenodd" stroke="#1d3d6b" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"');
+  return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,S,S);g.drawImage(im,0,0,S,S);
+      c.toBlob(b=>ok(b&&b.type==='image/webp'?b:null),'image/webp',0.82)};im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)})}
 const r6=v=>+(+v).toFixed(6),a9=v=>+(+v).toFixed(9);   /* DXF: an arc of a large radius needs fine angles, or its ends drift apart */
 function expDXF(){const E=[];
   for(const L of [...loopsAll(),...openAll()])for(const e of L){
@@ -2229,19 +2236,19 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
 }
 </script>
 <div id="snark-cabinet-block" style="position:fixed;top:34px;right:10px;z-index:1000"></div>
-<script src="../personal-cabinet/cabinet.js?v=85" data-room="../workspace.html"></script>
+<script src="../personal-cabinet/cabinet.js?v=86" data-room="../workspace.html"></script>
 <script>
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName()});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_86'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */

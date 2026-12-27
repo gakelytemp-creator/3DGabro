@@ -70,16 +70,78 @@ function dw_put(string $uid, string $content): array {
 }
 // the content of one stored object goes away (R2 or the private folder)
 function dw_drop(string $kind, string $key): void {
-  if ($kind === 'r2' && preg_match(R2_KEY_RE, $key)) { if (r2_on()) r2_del($key); return; }
+  if ($kind === 'r2' && preg_match(R2_KEY_RE, $key)) { if (r2_on()) { r2_del($key); r2_del($key . '.webp'); } return; }   // and its thumbnail, if it has one
   if ($kind === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $key)) {
     $dir = cfg()['drawing_dir'] ?? '';
-    if ($dir !== '') @unlink(rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $key);
+    if ($dir !== '') { $f = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $key; @unlink($f); @unlink($f . '.webp'); }
   }
 }
+/* ---------- the Snark container: a ZIP with manifest.json (the passport), the parts (2d.json / 3d.json) and thumb.webp ----------
+   The site keeps the file as it came; at saving it takes out the thumbnail (kept beside the file, for the file window)
+   and a short summary of the passport (kept in meta, for the details panel). */
+const DW_THUMB_MAX = 98304;
+function dw_thumb_ok(?string $b): bool { return is_string($b) && strlen($b) > 12 && strlen($b) <= DW_THUMB_MAX && substr($b, 0, 4) === 'RIFF' && substr($b, 8, 4) === 'WEBP'; }
+function dw_thumb_put(string $kind, string $key, string $bytes): void {
+  if ($kind === 'r2') { r2_put($key . '.webp', $bytes); return; }
+  $dir = rtrim(cfg()['drawing_dir'] ?? '', '/\\'); if ($dir === '') return;
+  file_put_contents($dir . DIRECTORY_SEPARATOR . $key . '.webp', $bytes, LOCK_EX); @chmod($dir . DIRECTORY_SEPARATOR . $key . '.webp', 0600);
+}
+function dw_thumb_get(array $r): ?string {
+  if (empty(dw_meta($r)['thumb'])) return null;
+  if ($r['storage_kind'] === 'r2' && preg_match(R2_KEY_RE, $r['storage_ref'])) return r2_get($r['storage_ref'] . '.webp');
+  if ($r['storage_kind'] === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $r['storage_ref'])) {
+    $f = rtrim(cfg()['drawing_dir'] ?? '', '/\\') . DIRECTORY_SEPARATOR . $r['storage_ref'] . '.webp';
+    return is_file($f) ? file_get_contents($f) : null;
+  }
+  return null;
+}
+/* what came in: plain text (the old JSON files) or a container (base64 of the ZIP) → [bytes, extra meta, thumbnail or null] */
+function dw_input(array $in): array {
+  $max = cfg()['max_drawing_bytes'] ?? 2097152;
+  if (isset($in['content_b64'])) {
+    $b = is_string($in['content_b64']) ? base64_decode($in['content_b64'], true) : false;
+    if ($b === false || $b === '') fail('bad container', 400);
+    if (strlen($b) > $max) fail('drawing too large; use external storage', 413);
+    if (substr($b, 0, 4) !== "PK\x03\x04") fail('not a Snark container', 400);
+    $extra = ['zip' => 1]; $thumb = null;
+    if (class_exists('ZipArchive')) {
+      $tmp = tempnam(sys_get_temp_dir(), 'snz'); file_put_contents($tmp, $b);
+      $z = new ZipArchive();
+      if ($z->open($tmp) === true) {
+        $st = $z->statName('manifest.json');
+        if ($st && $st['size'] <= 65536) {
+          $m = json_decode((string) $z->getFromName('manifest.json'), true);
+          if (is_array($m)) {
+            $sum = [];
+            foreach (['author' => 120, 'created' => 40, 'editor' => 40, 'kind' => 8] as $k => $len) if (is_string($m[$k] ?? null)) $sum[$k] = mb_substr($m[$k], 0, $len);
+            if (is_int($m['summary']['objects'] ?? null)) $sum['objects'] = $m['summary']['objects'];
+            if (is_array($m['summary']['kinds'] ?? null)) { $k8 = []; foreach ($m['summary']['kinds'] as $k => $n) if (is_string($k) && is_int($n) && count($k8) < 8) $k8[mb_substr($k, 0, 24)] = $n; $sum['kinds'] = $k8; }
+            if (is_array($m['parts'] ?? null)) $sum['parts'] = array_values(array_filter(array_map(fn($p) => is_array($p) && is_string($p['type'] ?? null) ? mb_substr($p['type'], 0, 24) : null, $m['parts'])));
+            $extra['sum'] = $sum;
+          }
+        }
+        $st = $z->statName('thumb.webp');
+        if ($st && $st['size'] <= DW_THUMB_MAX) { $t = $z->getFromName('thumb.webp'); if (dw_thumb_ok($t)) $thumb = $t; }
+        $z->close();
+      }
+      @unlink($tmp);
+    }
+    return [$b, $extra, $thumb];
+  }
+  $content = $in['content'] ?? null;
+  if (!is_string($content) || strlen($content) > $max) fail('drawing too large; use external storage', 413);
+  return [$content, [], null];
+}
+/* the content for the editor: text as it is, a container as base64 */
+function dw_out(array $r): array {
+  $b = dw_content($r);
+  return substr($b, 0, 4) === "PK\x03\x04" ? ['content_b64' => base64_encode($b), 'container' => 'zip'] : ['content' => $b];
+}
 // a new drawing
-function dw_store(string $uid, string $title, string $format, string $content, string $folder = '/'): int {
-  $meta = json_encode($folder === '/' ? ['format' => $format] : ['format' => $format, 'folder' => $folder], JSON_UNESCAPED_UNICODE);
+function dw_store(string $uid, string $title, string $format, string $content, string $folder = '/', array $extra = [], ?string $thumb = null): int {
   [$kind, $key] = dw_put($uid, $content);
+  if ($thumb !== null) { try { dw_thumb_put($kind, $key, $thumb); $extra['thumb'] = 1; } catch (Throwable $e) { error_log('thumb: ' . $e->getMessage()); } }   // no thumbnail is no reason to lose the drawing
+  $meta = json_encode(($folder === '/' ? ['format' => $format] : ['format' => $format, 'folder' => $folder]) + $extra, JSON_UNESCAPED_UNICODE);
   try {
     return tx(function () use ($uid, $title, $kind, $key, $content, $meta) {
       q('INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json) VALUES(?,?,?,?,?,?)', [$uid, $title, $kind, $key, strlen($content), $meta]);
@@ -88,13 +150,14 @@ function dw_store(string $uid, string $title, string $format, string $content, s
   } catch (Throwable $e) { dw_drop($kind, $key); throw $e; }
 }
 // "Save": new content for a drawing that exists; its name and folder stay. The new content is written first, the old one removed after
-function dw_overwrite(string $uid, int $id, string $format, string $content): bool {
+function dw_overwrite(string $uid, int $id, string $format, string $content, array $extra = [], ?string $thumb = null): bool {
   [$kind, $key] = dw_put($uid, $content);
+  if ($thumb !== null) { try { dw_thumb_put($kind, $key, $thumb); $extra['thumb'] = 1; } catch (Throwable $e) { error_log('thumb: ' . $e->getMessage()); } }
   try {
-    $old = tx(function () use ($uid, $id, $format, $kind, $key, $content) {
+    $old = tx(function () use ($uid, $id, $format, $kind, $key, $content, $extra) {
       $r = q('SELECT storage_kind,storage_ref,meta_json FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE', [$id, $uid])->fetch();
       if (!$r) return null;
-      $m = dw_meta($r); $m['format'] = $format;
+      $m = dw_meta($r); unset($m['zip'], $m['sum'], $m['thumb']); $m = array_merge($m, $extra); $m['format'] = $format;
       q('UPDATE account_drawings SET storage_kind=?,storage_ref=?,size_bytes=?,meta_json=?,updated_at=CURRENT_TIMESTAMP(6) WHERE id=? AND owner_id=?',
         [$kind, $key, strlen($content), json_encode($m, JSON_UNESCAPED_UNICODE), $id, $uid]);
       return $r;

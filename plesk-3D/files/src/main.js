@@ -78,7 +78,7 @@ export function dialog(o) {
 		addEventListener("keydown", esc, true);
 		const pickOpen = f => { if (!o.accept || o.accept.includes(f.format)) finish(f); else say(t.cant); };
 		fm = mount(App, { target: mid, props: {
-			call: o.call, lang: o.lang || "ka", dark: !!o.dark, pick: o.mode, accept: o.accept || null, startPath: start,
+			call: o.call, lang: o.lang || "ka", dark: !!o.dark, pick: o.mode, accept: o.accept || null, startPath: start, thumbBase: o.thumbBase || null,
 			onerror: e => say(String(e && e.message || e)),
 			onopen: f => { if (save) { if (input) input.value = f.name; } else pickOpen(f); },
 			onselect: s => { say(""); if (save && s.file && s.ok && input) input.value = s.file.title || s.file.name; },
@@ -96,3 +96,26 @@ export function dialog(o) {
 		if (input) { input.addEventListener("keydown", e => { if (e.key === "Enter") bOk.click(); }); setTimeout(() => { input.focus(); input.select(); }, 50); }
 	});
 }
+
+/* ---------- the Snark container (ZIP): manifest.json + the parts + thumb.webp ----------
+   pack({ manifest, parts: { "2d.json": text }, thumb: Blob|null }) → Promise of base64 (for the site)
+   unpack(base64) → { manifest, parts: { name: text } }   */
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
+const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+export async function pack({ manifest, parts, thumb }) {
+	const files = { "manifest.json": [strToU8(JSON.stringify(manifest, null, 1)), { level: 6 }] };
+	for (const [name, text] of Object.entries(parts)) files[name] = [strToU8(text), { level: 9 }];
+	if (thumb) files["thumb.webp"] = [new Uint8Array(await thumb.arrayBuffer()), { level: 0 }];   /* a picture is already packed */
+	return b64(zipSync(files));
+}
+export function unpack(base64) {
+	const all = unzipSync(unb64(base64)), parts = {};
+	let manifest = null;
+	for (const [name, u8] of Object.entries(all)) {
+		if (name === "manifest.json") { try { manifest = JSON.parse(strFromU8(u8)); } catch (e) {} }
+		else if (/\.json$/i.test(name)) parts[name] = strFromU8(u8);
+	}
+	return { manifest, parts };
+}
+export function bytes(base64) { return unb64(base64); }

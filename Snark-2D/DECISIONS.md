@@ -645,3 +645,10 @@
 - Save: the drawing opened from the cloud (of this editor's own format) is written over in place, without the window (`drawing_update`); the first save and Save As open the window (folder + name; a name that is already in the folder asks to replace). New, or a file opened from disk, makes the next Save ask again.
 - Bend's Open 3D / Save 3D use the same window (Open 3D shows only 3D files as openable).
 - The logic is in `personal-cabinet/cabinet.js` (`openCloud`, `saveCurrent`, `saveCurrentAs`, `saveContent`), shared with the 3D editor (Snark_relis_82).
+
+## Snark2D_86 — the Snark container (ZIP) and the picture
+
+- Saving to the cloud makes a ZIP: `manifest.json` (the passport: format snark v1, kind 2d/3d, editor, title, author, units mm, created, modified, parts, summary of objects), the part (`2d.json` / `3d.json`, the same JSON as before), `thumb.webp`.
+- The picture is drawn unseen from the SVG export (192×192 WebP, ~2 KB): the screen, view and zoom do not change. An empty drawing has none.
+- The site keeps the file as it came, takes the picture out beside it (for the file window's cards) and a short summary of the passport into meta (for the ⚙ panel). Old JSON files still open. Old files get a picture once opened and saved again.
+- Packing/unpacking is in `files/files.js` (fflate), used by `personal-cabinet/cabinet.js` for both editors; Snark_relis_83 saves 3D parts in the same container (no picture yet).
