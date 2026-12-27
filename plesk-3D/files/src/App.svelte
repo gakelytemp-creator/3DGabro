@@ -188,13 +188,17 @@
 	.snk-fm { height: 100%; }
 	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) { height: 100%; }
 	.snk-fm :global(.snk-na) { opacity: .38; }
-	/* the chosen file stands out: a warm colour and a bar on the left, in the list, the cards and the tree */
+	/* the chosen file: its name light violet, the rest of the row grey; the folder one is in — light violet in the tree */
 	.snk-fm :global(.wx-willow-theme), .snk-fm :global(.wx-willow-dark-theme) {
-		--wx-table-select-background: #f6d77a;
+		--wx-table-select-background: #d6d6d6;
 		--wx-table-select-color: #111;
-		--wx-table-select-border: inset 4px 0 0 #d08a00;
-		--wx-fm-select-background: #f6d77a;
+		--wx-table-select-border: none;
+		--wx-fm-select-background: #e2d8f7;
 	}
-	.snk-fm :global(.wx-row.wx-selected) { font-weight: 600; }
-	.snk-fm :global(.wx-card.wx-selected), .snk-fm :global(.wx-item.wx-selected) { outline: 3px solid #d08a00 !important; background: #fbe8b0; }
+	.snk-fm :global(.wx-row.wx-selected .wx-cell:first-child) { background: #e2d8f7; }
+	.snk-fm :global(.wx-item.wx-selected) { outline: 2px solid #9b86d6 !important; background: #d6d6d6; }
+	.snk-fm :global(.wx-item.wx-selected .wx-info) { background: #e2d8f7; }
+	/* no "My files" line in the tree: the folders and the trash stand at the top themselves */
+	.snk-fm :global(li.wx-folder[data-id=":/"]) { display: none; }
+	.snk-fm :global(li.wx-folder:not([data-id=":/"])) { margin-left: -20px; width: calc(100% + 20px); }
 </style>
