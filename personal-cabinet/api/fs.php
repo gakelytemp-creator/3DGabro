@@ -51,20 +51,14 @@ function dw_content(array $r): string {
   return $s;
 }
 // store a new drawing (R2 when configured, else the private disk); returns its id
-function dw_store(string $uid, string $title, string $format, string $content, string $folder = '/'): int {
-  $c = cfg();
-  $meta = json_encode($folder === '/' ? ['format' => $format] : ['format' => $format, 'folder' => $folder], JSON_UNESCAPED_UNICODE);
+// the content goes to R2 (when connected) or to the private folder; returns [storage_kind, key]
+function dw_put(string $uid, string $content): array {
   if (r2_on()) {
     $key = r2_dir($uid) . '/' . bin2hex(random_bytes(20)) . '.snark';
     try { r2_put($key, $content); } catch (Throwable $e) { fail('storage failed', 503); }
-    try {
-      return tx(function () use ($uid, $title, $key, $content, $meta) {
-        q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json) VALUES(?,?,'r2',?,?,?)", [$uid, $title, $key, strlen($content), $meta]);
-        return (int) db()->lastInsertId();
-      });
-    } catch (Throwable $e) { r2_del($key); throw $e; }
+    return ['r2', $key];
   }
-  $dir = $c['drawing_dir'] ?? null;
+  $dir = cfg()['drawing_dir'] ?? null;
   if (!is_string($dir) || !is_dir($dir) || !is_writable($dir)) fail('private drawing directory not configured', 503);
   $key = bin2hex(random_bytes(20)) . '.snark';
   $tmp = tempnam($dir, 'snk_');
@@ -72,28 +66,53 @@ function dw_store(string $uid, string $title, string $format, string $content, s
   if (file_put_contents($tmp, $content, LOCK_EX) !== strlen($content)) { unlink($tmp); fail('storage failed', 503); }
   chmod($tmp, 0600);
   if (!rename($tmp, $dir . DIRECTORY_SEPARATOR . $key)) { unlink($tmp); fail('storage failed', 503); }
+  return ['snark', $key];
+}
+// the content of one stored object goes away (R2 or the private folder)
+function dw_drop(string $kind, string $key): void {
+  if ($kind === 'r2' && preg_match(R2_KEY_RE, $key)) { if (r2_on()) r2_del($key); return; }
+  if ($kind === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $key)) {
+    $dir = cfg()['drawing_dir'] ?? '';
+    if ($dir !== '') @unlink(rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $key);
+  }
+}
+// a new drawing
+function dw_store(string $uid, string $title, string $format, string $content, string $folder = '/'): int {
+  $meta = json_encode($folder === '/' ? ['format' => $format] : ['format' => $format, 'folder' => $folder], JSON_UNESCAPED_UNICODE);
+  [$kind, $key] = dw_put($uid, $content);
   try {
-    return tx(function () use ($uid, $title, $key, $content, $meta) {
-      q("INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json) VALUES(?,?,'snark',?,?,?)", [$uid, $title, $key, strlen($content), $meta]);
+    return tx(function () use ($uid, $title, $kind, $key, $content, $meta) {
+      q('INSERT INTO account_drawings(owner_id,title,storage_kind,storage_ref,size_bytes,meta_json) VALUES(?,?,?,?,?,?)', [$uid, $title, $kind, $key, strlen($content), $meta]);
       return (int) db()->lastInsertId();
     });
-  } catch (Throwable $e) { unlink($dir . DIRECTORY_SEPARATOR . $key); throw $e; }
+  } catch (Throwable $e) { dw_drop($kind, $key); throw $e; }
+}
+// "Save": new content for a drawing that exists; its name and folder stay. The new content is written first, the old one removed after
+function dw_overwrite(string $uid, int $id, string $format, string $content): bool {
+  [$kind, $key] = dw_put($uid, $content);
+  try {
+    $old = tx(function () use ($uid, $id, $format, $kind, $key, $content) {
+      $r = q('SELECT storage_kind,storage_ref,meta_json FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE', [$id, $uid])->fetch();
+      if (!$r) return null;
+      $m = dw_meta($r); $m['format'] = $format;
+      q('UPDATE account_drawings SET storage_kind=?,storage_ref=?,size_bytes=?,meta_json=?,updated_at=CURRENT_TIMESTAMP(6) WHERE id=? AND owner_id=?',
+        [$kind, $key, strlen($content), json_encode($m, JSON_UNESCAPED_UNICODE), $id, $uid]);
+      return $r;
+    });
+  } catch (Throwable $e) { dw_drop($kind, $key); throw $e; }
+  if (!$old) { dw_drop($kind, $key); return false; }
+  dw_drop($old['storage_kind'], $old['storage_ref']);
+  return true;
 }
 // remove one drawing: the record first, then its content
 function dw_remove(string $uid, int $id): void {
-  $c = cfg();
   $r = tx(function () use ($uid, $id) {
     $row = q('SELECT storage_kind,storage_ref FROM account_drawings WHERE id=? AND owner_id=? FOR UPDATE', [$id, $uid])->fetch();
     if (!$row) return null;
     q('DELETE FROM account_drawings WHERE id=? AND owner_id=?', [$id, $uid]);
     return $row;
   });
-  if (!$r) return;
-  if ($r['storage_kind'] === 'r2' && preg_match(R2_KEY_RE, $r['storage_ref'])) { if (r2_on()) r2_del($r['storage_ref']); }
-  if ($r['storage_kind'] === 'snark' && preg_match('/^[a-f0-9]{40}\.snark$/D', $r['storage_ref'])) {
-    $dir = $c['drawing_dir'] ?? '';
-    if ($dir !== '') @unlink(rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $r['storage_ref']);
-  }
+  if ($r) dw_drop($r['storage_kind'], $r['storage_ref']);
 }
 function ids_in(array $in, string $k, int $max = 200): array {
   $v = $in[$k] ?? null;
