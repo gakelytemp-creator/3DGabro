@@ -652,3 +652,11 @@
 - The picture is drawn unseen from the SVG export (192×192 WebP, ~2 KB): the screen, view and zoom do not change. An empty drawing has none.
 - The site keeps the file as it came, takes the picture out beside it (for the file window's cards) and a short summary of the passport into meta (for the ⚙ panel). Old JSON files still open. Old files get a picture once opened and saved again.
 - Packing/unpacking is in `files/files.js` (fflate), used by `personal-cabinet/cabinet.js` for both editors; Snark_relis_83 saves 3D parts in the same container (no picture yet).
+
+## Snark2D_87 — მრუდი და ტეხილი ერთია; მიბმა (2026-12-28)
+
+- **Polyline** (კლავიში P): იგივე მრუდია, ოღონდ ყოველი ახალი წერტილი კუთხეა; Shift+დაწკაპუნება — გლუვი წერტილი (Curve-ში პირიქით). ბრძანება: `POLYLINE(x1,y1,…,C)`; `CURVE`-ში K წერტილის შემდეგ — ის კუთხეა (`CURVE(0,0,K,40,20,80,0,K)`), თაგვიც ასე წერს.
+- წერტილის ნიშნები: კუთხე — ნარინჯისფერი კვადრატი, გლუვი — ცისფერი წრე; მონიშნული — ყვითელი შარავანდი (სახე რჩება).
+- **Corner ⇄ Curve** (ბრძანება `CORNERS`, ON / OFF): მონიშნული წერტილები, ან წერტილი თუ არ არის მონიშნული — მთელი მრუდი.
+- დახურვა: პირველ წერტილთან მიახლოებისას ის იზრდება და მწვანდება — დაწკაპუნება კრავს; ან Close ⇄ Open.
+- **მიბმა** (Display → Snap, ნაგულისხმევად ჩართულია): ბოლოები, ცენტრები, გადაკვეთები, უკანა ფენაც; Snap Mid — შუა წერტილებიც. ყვითელი ნიშანი და წარწერა (ბოლო, ცენტრი, გადაკვეთა, შუა). Alt — დროებით გამორთვა. მუშაობს ხატვისას და წერტილის გადაწევისას; გადაწეული წერტილი საკუთარ მეზობლებზე არ ჯდება (ნულოვანი მონაკვეთი რომ არ გაჩნდეს). მრუდის შიგნითა რკალები მიბმაში არ მონაწილეობს — მხოლოდ მისი წერტილები.
