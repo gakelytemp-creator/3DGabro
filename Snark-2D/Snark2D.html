@@ -548,8 +548,23 @@ function bezArcs(B,t0,t1,seg,out,depth){const a=bzP(B,t0),m=bzP(B,(t0+t1)/2),b=b
     if(ok){out.push({x1:a[0],y1:a[1],x2:b[0],y2:b[1],seg});return}}
   if(depth>=18){out.push({x1:a[0],y1:a[1],x2:b[0],y2:b[1],seg});return}
   const h=(t0+t1)/2;bezArcs(B,t0,h,seg,out,depth+1);bezArcs(B,h,t1,seg,out,depth+1)}
+/* a corner point with r (p[3], Snark2D_88): its two straight pieces are shortened and an exact arc of radius r joins them (R on the drawing, G2/G3 for the machine).
+   Only between straight pieces; if r does not fit, the largest that fits (half a piece when its other end is rounded too) */
+function curveFillets(o,S){const P=o.pts,n=P.length,cl=!!o.closed&&n>=3,F=new Map(),LS=new Set(S.filter(x=>x.line).map(x=>x.seg));
+  for(let i=0;i<n;i++){const p=P[i];if(!p[2]||!(p[3]>0))continue;if(!cl&&(i===0||i===n-1))continue;
+    const ia=(i-1+n)%n,ib=(i+1)%n;if(!LS.has(cl?ia:i-1)||!LS.has(i))continue;
+    const A=P[ia],B=P[ib],L1=Math.hypot(A[0]-p[0],A[1]-p[1]),L2=Math.hypot(B[0]-p[0],B[1]-p[1]);if(L1<1e-9||L2<1e-9)continue;
+    const u1=[(A[0]-p[0])/L1,(A[1]-p[1])/L1],u2=[(B[0]-p[0])/L2,(B[1]-p[1])/L2],phi=Math.acos(Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])));
+    if(phi<1e-6||phi>Math.PI-1e-6)continue;
+    let r=p[3],t=r/Math.tan(phi/2);const tm=Math.min(A[2]&&A[3]>0?L1/2:L1,B[2]&&B[3]>0?L2/2:L2);if(t>tm){t=tm;r=t*Math.tan(phi/2)}
+    const T1=[p[0]+u1[0]*t,p[1]+u1[1]*t],T2=[p[0]+u2[0]*t,p[1]+u2[1]*t],bx=u1[0]+u2[0],by=u1[1]+u2[1],bl=Math.hypot(bx,by),dc=r/Math.sin(phi/2),c=[p[0]+bx/bl*dc,p[1]+by/bl*dc];
+    const a0=Math.atan2(T1[1]-c[1],T1[0]-c[0]);let d=Math.atan2(T2[1]-c[1],T2[0]-c[0])-a0;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
+    F.set(i,{T1,T2,r,arc:{a:1,cx:c[0],cy:c[1],r,t0:a0,t1:a0+d}})}
+  return F}
 function curveEdges(o){const k=JSON.stringify([o.pts,!!o.closed]);let E=CCACHE.get(k);
-  if(!E){E=[];for(const S of curveBez(o)){if(S.line){const [p,q]=S.line;if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-12)E.push({x1:p[0],y1:p[1],x2:q[0],y2:q[1],seg:S.seg})}else bezArcs(S.bez,0,1,S.seg,E,0)}
+  if(!E){E=[];const SS=curveBez(o),F=curveFillets(o,SS),n=o.pts.length;
+    for(const S of SS){const f0=F.get(S.seg);if(f0)E.push({...f0.arc,seg:S.seg,fil:S.seg});
+      if(S.line){let [p,q]=S.line;if(f0)p=f0.T2;const f1=F.get((S.seg+1)%n);if(f1)q=f1.T1;if(Math.hypot(q[0]-p[0],q[1]-p[1])>1e-12)E.push({x1:p[0],y1:p[1],x2:q[0],y2:q[1],seg:S.seg})}else bezArcs(S.bez,0,1,S.seg,E,0)}
     if(CCACHE.size>600)CCACHE.clear();CCACHE.set(k,E)}
   return E.map(e=>({...e}))}
 const isCurve=o=>o&&o.kind==='CURVE',isOpenC=o=>isCurve(o)&&!o.closed;
@@ -759,7 +774,33 @@ function ptMark(sx,sy,corner,picked){g.save();
   g.fillStyle=corner?'#f2994a':'#4ea3e6';g.fill();g.lineWidth=1.3;g.strokeStyle='#14181c';g.stroke();g.restore()}   /* a corner — an orange square, smooth — a blue circle (by shape too, for black and white) */
 /* ---------- object snap (Snark2D_87): ends, centres, crossings (middles on request); Alt — not now ---------- */
 let SNAPH=null;
-function snapEdges(o){if(isCurve(o))return curveEdges(o).map(e=>Object.assign(e,{cv:1}));if(o.kind==='PART')return [].concat(...(o.loops||[]));return outerOf(o)||[]}
+/* ---------- the picked point's fields in the scene (Snark2D_88): L and ∠ by each piece, the angle and R by the point; Enter writes the command ---------- */
+let PF=null;
+function ptFields(){let at=null;if(!CM&&!TE&&!drag&&SEL.size===1){const o=selObjs()[0];if(isCurve(o)&&shown(o)){const i=ptAct(o);if(i!=null)at={o,i}}}
+  if(!PF){PF=document.createElement('div');PF.style.cssText='position:fixed;left:0;top:0;width:0;height:0;z-index:30';document.body.append(PF);
+    const st=document.createElement('style');st.textContent='.pf{position:fixed;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;padding:1px 4px;background:rgba(28,32,38,.88);border:1px solid #6a7078;color:#d8dde3;font:12px Arial,sans-serif;white-space:nowrap}'+
+      '.pf span{min-width:9px;text-align:center}.pf input{width:58px;font:12px Arial,sans-serif;color:#ffe14d;background:#101317;border:1px solid #3a4048;padding:1px 3px;outline:none}.pf input:focus{border-color:#ffe14d}';document.head.append(st)}
+  if(!at){if(!PF.contains(document.activeElement)){PF.textContent='';PF.dataset.k=''}return}
+  PF.style.display='';const {o,i}=at,n=o.pts.length,cl=!!o.closed,p=o.pts[i],A=cl||i>0?o.pts[(i-1+n)%n]:null,B=cl||i<n-1?o.pts[(i+1)%n]:null,corner=!!p[2]&&A&&B,key=o.name+'#'+i+'#'+n+'#'+(corner?1:0);
+  if(PF.dataset.k!==key){PF.textContent='';PF.dataset.k=key;
+    const mk=(id,lab,cmd,tip)=>{const w=document.createElement('label');w.className='pf';w.title=tip;const sp=document.createElement('span');sp.textContent=lab;const inp=document.createElement('input');inp.dataset.id=id;inp.autocomplete='off';inp.spellcheck=false;
+      const go=()=>{const v=inp.value.trim().replace(',','.');inp.dataset.dirty='';if(v!=='')exec(cmd(v))};
+      inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();go();inp.blur()}else if(ev.key==='Escape'){inp.dataset.dirty='';inp.blur();draw()}else if(ev.key.length===1||ev.key==='Backspace'||ev.key==='Delete')inp.dataset.dirty='1'});
+      inp.addEventListener('blur',()=>{if(inp.dataset.dirty)go();setTimeout(draw,0)});inp.addEventListener('focus',()=>inp.select());w.append(sp,inp);PF.append(w)};
+    if(A){mk('lp','L',v=>'POINT LEN(PREV,'+v+')','სიგრძე წინა წერტილამდე, მმ');mk('dp','∠',v=>'POINT DIR(PREV,'+v+')','წინა მონაკვეთის დახრა X ღერძიდან, °')}
+    if(B){mk('ln','L',v=>'POINT LEN(NEXT,'+v+')','სიგრძე შემდეგ წერტილამდე, მმ');mk('dn','∠',v=>'POINT DIR(NEXT,'+v+')','შემდეგი მონაკვეთის დახრა X ღერძიდან, °')}
+    if(corner){mk('an','∡',v=>'POINT ANGLE('+v+')','კუთხე წერტილზე, ° (შემდეგი მონაკვეთი ბრუნავს)');mk('r','R',v=>'POINT RADIUS('+v+')','მომრგვალება, მმ (0 — არა)')}}
+  const fL=v=>String(rnd(v)),fA=v=>{let d=v/D2R;while(d>180)d-=360;while(d<=-180)d+=360;return String(+d.toFixed(2))},S=W2S(p[0],p[1]),[cx,cy]=W2S(o.x,o.y);
+  const put=(id,val,x,y)=>{const inp=PF.querySelector('input[data-id="'+id+'"]');if(!inp)return;const w=inp.parentNode;w.style.left=Math.round(x)+'px';w.style.top=Math.round(y)+'px';if(document.activeElement!==inp&&!inp.dataset.dirty)inp.value=val};
+  const piece=(N,idL,idD,into)=>{const M=W2S((p[0]+N[0])/2,(p[1]+N[1])/2),Q=W2S(N[0],N[1]),sx=S[0]-Q[0],sy=S[1]-Q[1],sl=Math.hypot(sx,sy)||1;let nx=-sy/sl,ny=sx/sl;
+    if(Math.hypot(M[0]+nx-cx,M[1]+ny-cy)<Math.hypot(M[0]-nx-cx,M[1]-ny-cy)){nx=-nx;ny=-ny}   /* on the outer side of the piece */
+    const d=Math.hypot(p[0]-N[0],p[1]-N[1]),dir=into?Math.atan2(p[1]-N[1],p[0]-N[0]):Math.atan2(N[1]-p[1],N[0]-p[0]);
+    put(idL,fL(d),M[0]+nx*26,M[1]+ny*26-9);put(idD,fA(dir),M[0]+nx*26,M[1]+ny*26+11)};
+  if(A)piece(A,'lp','dp',true);if(B)piece(B,'ln','dn',false);
+  if(corner){const u=[A[0]-p[0],A[1]-p[1]],v=[B[0]-p[0],B[1]-p[1]],lu=Math.hypot(u[0],u[1])||1,lv=Math.hypot(v[0],v[1])||1,ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(lu*lv))));
+    let bx=-(u[0]/lu+v[0]/lv),by=(u[1]/lu+v[1]/lv),bl=Math.hypot(bx,by);if(bl<1e-6){bx=0;by=-1;bl=1}   /* outside the corner, on the screen */
+    const ox=S[0]+bx/bl*44,oy=S[1]+by/bl*44;put('an',String(+(ang/D2R).toFixed(2)),ox,oy-9);put('r',fL(p[3]||0),ox,oy+11)}}
+function snapEdges(o){if(isCurve(o))return curveEdges(o).map(e=>e.fil!=null?e:Object.assign(e,{cv:1}));if(o.kind==='PART')return [].concat(...(o.loops||[]));return outerOf(o)||[]}
 function eCross(a,b){if(a.a&&!b.a)return eCross(b,a);const R=[],onA=(e,p)=>arcU(e,Math.atan2(p[1]-e.cy,p[0]-e.cx))!=null;
   if(!a.a&&!b.a){const r=[a.x2-a.x1,a.y2-a.y1],q=[b.x2-b.x1,b.y2-b.y1],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-12)return R;
     const t=((b.x1-a.x1)*q[1]-(b.y1-a.y1)*q[0])/den,u=((b.x1-a.x1)*r[1]-(b.y1-a.y1)*r[0])/den;if(t>=-1e-9&&t<=1+1e-9&&u>=-1e-9&&u<=1+1e-9)R.push([a.x1+r[0]*t,a.y1+r[1]*t]);return R}
@@ -873,12 +914,12 @@ function drawGizmo(){if(!GZ.show||LAS.pts)return;const L=selObjs().filter(q=>q.k
   g.strokeStyle='#1c7ed6';g.lineWidth=2;g.beginPath();g.arc(sx,sy,42,-Math.PI*0.05,-Math.PI*0.45,true);g.stroke();
   const te=-Math.PI*0.45;g.fillStyle='#1c7ed6';g.beginPath();g.moveTo(sx+42*Math.cos(te),sy+42*Math.sin(te));g.lineTo(sx+50*Math.cos(te+0.25),sy+50*Math.sin(te+0.25));g.lineTo(sx+34*Math.cos(te+0.25),sy+34*Math.sin(te+0.25));g.closePath();g.fill();
   g.fillStyle='#f5fbff';g.beginPath();g.arc(sx,sy,6,0,2*Math.PI);g.fill();g.strokeStyle='#223';g.lineWidth=1;g.stroke()}
-function draw(){RES=null;const dpr=devicePixelRatio||1;SW=innerWidth;SH=innerHeight;
+function draw(){RES=null;if(PF)PF.style.display='none';const dpr=devicePixelRatio||1;SW=innerWidth;SH=innerHeight;
   if(cv.width!==Math.round(SW*dpr)||cv.height!==Math.round(SH*dpr)){cv.width=Math.round(SW*dpr);cv.height=Math.round(SH*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,SW,SH);
   settleParts();
   const [vx,vy,vw,vh]=VR();g.save();g.beginPath();g.rect(vx,vy,vw,vh);g.clip();
-  grid();drawBg();drawObjs();if(GS.dims)drawDims();drawGizmo();drawCurvePts();drawSnap();drawCurveMode();bendDraw2D();
+  grid();drawBg();drawObjs();if(GS.dims)drawDims();drawGizmo();drawCurvePts();drawSnap();ptFields();drawCurveMode();bendDraw2D();
   if(LAS.pts){const Q=LAS.pts;g.strokeStyle='#1e50c8';g.setLineDash([7,5]);g.lineWidth=1.5;g.beginPath();Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);if(Q.length>=3)closeDots(Q[Q.length-1],Q[0])}   /* the hand outline blue, its closing line red dots */
   if(mq&&mq.moved){g.strokeStyle='#1e50c8';g.setLineDash([5,4]);g.lineWidth=1;g.strokeRect(Math.min(mq.x0,mq.x1),Math.min(mq.y0,mq.y1),Math.abs(mq.x1-mq.x0),Math.abs(mq.y1-mq.y0));g.setLineDash([])}
   g.restore();bendDraw3D();drawUI()}
@@ -1670,14 +1711,15 @@ def('WASHER','D,d','შაიბა = წრე ⌀D + მის ცენტრ
 /* ---------- the free curve: commands (the mouse writes the same ones) ---------- */
 function curveOne(){const o=one();if(!isCurve(o))no('მონიშნე ერთი მრუდი');return o}
 function curveFinish(close){const P=CM?CM.pts:[];CM=null;if(P.length<2||(close&&P.length<3)){note2(close?'დახურვას 3 წერტილი უნდა':'მრუდს 2 წერტილი მაინც უნდა','er');draw();return}
-  SNAPH=null;exec('CURVE('+P.map(p=>rnd(p[0])+','+rnd(p[1])+(p[2]?',K':'')).join(',')+(close?',C':'')+')')}   /* the mouse writes the command: the terminal shows it */
-def('CURVE','x1,y1,x2,y2,…,C','თავისუფალი მრუდი — გადის ზუსტად ამ წერტილებზე (მმ); K წერტილის შემდეგ — ის წერტილი კუთხეა (მაგ. CURVE(0,0,K,50,0,50,30,K)); ბოლოს C — დახურული (ნაწილი ან ინსტრუმენტი), მის გარეშე — ღია ხაზი (გრავირება). არგუმენტის გარეშე — ხატვა თაგვით (კლავიში C): დაწკაპუნება — წერტილი, პირველ წერტილზე — დახურვა, Enter ან ორმაგი დაწკაპუნება — ღიად, Backspace — ბოლო წერტილის მოხსნა, Esc — გაუქმება',A=>{
+  SNAPH=null;exec('CURVE('+P.map(p=>rnd(p[0])+','+rnd(p[1])+(p[3]>0?',R'+rnd(p[3]):p[2]?',K':'')).join(',')+(close?',C':'')+')')}   /* the mouse writes the command: the terminal shows it */
+def('CURVE','x1,y1,x2,y2,…,C','თავისუფალი მრუდი — გადის ზუსტად ამ წერტილებზე (მმ); K წერტილის შემდეგ — ის წერტილი კუთხეა (მაგ. CURVE(0,0,K,50,0,50,30,K)); R10 — კუთხე მომრგვალებული r 10-ით; ბოლოს C — დახურული (ნაწილი ან ინსტრუმენტი), მის გარეშე — ღია ხაზი (გრავირება). არგუმენტის გარეშე — ხატვა თაგვით (კლავიში C): დაწკაპუნება — წერტილი, პირველ წერტილზე — დახურვა, Enter ან ორმაგი დაწკაპუნება — ღიად, Backspace — ბოლო წერტილის მოხსნა, Esc — გაუქმება',A=>{
   if(!A.length){CM={pts:[],mx:null,my:null,corner:false};SEL.clear();PT=null;tabOn='Objects';return 'მრუდი: დააწკაპუნე წერტილები (პირველ წერტილზე — დახურვა, Enter ან ორმაგი — ღიად); ან მარჯვენა ღილაკით შემოხაზე — მრუდი; ან მარცხენათი გაწიე — მართკუთხედი; Esc — გაუქმება'}
   return curveMake(A,false)});
 /* the curve and the polyline are one thing (Snark2D_87): each point is a corner or smooth; two corners side by side — a straight line */
 function curveMake(A,allK){
   let cl=false;if(A.length&&/^C(LOSE|LOSED)?$/i.test(A[A.length-1])){cl=true;A=A.slice(0,-1)}
-  const pts=[];for(let i=0;i<A.length;){if(/^K$/i.test(String(A[i]).trim())){if(pts.length)pts[pts.length-1][2]=1;i++;continue}
+  const pts=[];for(let i=0;i<A.length;){const tk=String(A[i]).trim();if(/^K$/i.test(tk)){if(pts.length)pts[pts.length-1][2]=1;i++;continue}
+    const rm=/^R(\d*\.?\d+)$/i.exec(tk);if(rm){if(pts.length){const q=pts[pts.length-1];q[2]=1;q[3]=+rm[1]}i++;continue}   /* R10: that corner rounded, r 10 */
     if(i+1>=A.length)no('წყვილები x,y — მინიმუმ ორი წერტილი');const x=num(A[i],'x'),y=num(A[i+1],'y');if(x==null||y==null)no('x,y?');i+=2;
     const l=pts[pts.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>1e-9)pts.push([x,y,allK?1:0])}
   if(cl&&pts.length>1){const f=pts[0],l=pts[pts.length-1];if(Math.hypot(f[0]-l[0],f[1]-l[1])<1e-9){if(l[2])f[2]=1;pts.pop()}}   /* the last = the first: already closed */
@@ -1691,6 +1733,24 @@ def('SNAP ON','','მიბმა: დაწკაპუნება ჯდე�
 def('SNAP OFF','','მიბმის გამორთვა (ბადე რჩება)',()=>{GS.osnap=false;SNAPH=null;return 'მიბმა გამორთულია'});
 def('SNAP MID ON','','მიბმა მონაკვეთების შუა წერტილებზეც',()=>{GS.snapMid=true;return 'მიბმა შუა წერტილებზეც'});
 def('SNAP MID OFF','','შუა წერტილებზე მიბმის გამორთვა',()=>{GS.snapMid=false;return 'შუა წერტილებზე — არა'});
+/* the picked point's numbers (Snark2D_88): lengths to the neighbours, the pieces' slopes, the angle at the point, its r.
+   Length or slope: only this point moves (the same piece's other number stays); the angle: the piece before stays, the next turns with its length */
+function ptCtx(){const o=curveOne(),i=ptAct(o);if(i==null)no('მონიშნე წერტილი (დაწკაპუნება წერტილზე)');const n=o.pts.length,cl=!!o.closed;
+  const ia=cl||i>0?(i-1+n)%n:null,ib=cl||i<n-1?(i+1)%n:null;return {o,i,p:o.pts[i],A:ia==null?null:o.pts[ia],B:ib==null?null:o.pts[ib]}}
+const D2R=Math.PI/180,sideOf=v=>{const s=String(v||'').trim().toUpperCase();if(s!=='PREV'&&s!=='NEXT')no('PREV (წინა) ან NEXT (შემდეგი)');return s};
+const ptDone=(c,t)=>{curveSync(c.o);settle();return c.o.name+' №'+(c.i+1)+': '+t};
+def('POINT LEN','side,mm','მონიშნული წერტილიდან მეზობლამდე: PREV — წინამდე, NEXT — შემდეგამდე. მოძრაობს მხოლოდ ეს წერტილი, მონაკვეთის მიმართულება რჩება',A=>{const c=ptCtx(),sd=sideOf(A[0]),L=num(A[1],'მმ');if(!(L>0))no('0-ზე მეტი');
+  const N=sd==='PREV'?c.A:c.B;if(!N)no('ამ მხარეს მეზობელი არ არის');const dx=c.p[0]-N[0],dy=c.p[1]-N[1],l=Math.hypot(dx,dy);if(l<1e-9)no('მონაკვეთი ნულოვანია');
+  remember();c.p[0]=rnd(N[0]+dx/l*L);c.p[1]=rnd(N[1]+dy/l*L);return ptDone(c,(sd==='PREV'?'წინამდე ':'შემდეგამდე ')+rnd(L)+' მმ')});
+def('POINT DIR','side,°','მონაკვეთის დახრა X ღერძიდან, გავლის მიმართულებით (PREV — წინა წერტილიდან ამ წერტილამდე, NEXT — ამ წერტილიდან შემდეგამდე). მოძრაობს მხოლოდ ეს წერტილი, სიგრძე რჩება',A=>{const c=ptCtx(),sd=sideOf(A[0]),a=num(A[1],'°');if(a==null)no('კუთხე?');
+  const N=sd==='PREV'?c.A:c.B;if(!N)no('ამ მხარეს მეზობელი არ არის');const L=Math.hypot(c.p[0]-N[0],c.p[1]-N[1]),k=sd==='PREV'?1:-1;
+  remember();c.p[0]=rnd(N[0]+k*L*Math.cos(a*D2R));c.p[1]=rnd(N[1]+k*L*Math.sin(a*D2R));return ptDone(c,(sd==='PREV'?'წინა':'შემდეგი')+' მონაკვეთი '+rnd(a)+'°')});
+def('POINT ANGLE','°','კუთხე წერტილზე ორ მონაკვეთს შორის (0–180): წინა მონაკვეთი რჩება, შემდეგი ბრუნავს თავისი სიგრძით — შემდეგი წერტილი გადაიწევს',A=>{const c=ptCtx(),a=num(A[0],'°');if(!(a>0&&a<180))no('0-დან 180-მდე');if(!c.A||!c.B)no('კუთხეს ორივე მეზობელი უნდა');
+  const u=[c.A[0]-c.p[0],c.A[1]-c.p[1]],v=[c.B[0]-c.p[0],c.B[1]-c.p[1]],L2=Math.hypot(v[0],v[1]);if(Math.hypot(u[0],u[1])<1e-9||L2<1e-9)no('მონაკვეთი ნულოვანია');
+  const sg=u[0]*v[1]-u[1]*v[0]<0?-1:1,b=Math.atan2(u[1],u[0])+sg*a*D2R;remember();c.B[0]=rnd(c.p[0]+L2*Math.cos(b));c.B[1]=rnd(c.p[1]+L2*Math.sin(b));return ptDone(c,'კუთხე '+rnd(a)+'°')});
+def('POINT RADIUS','mm','კუთხის მომრგვალება ზუსტი რკალით (ნახაზზე R, დაზგაზე G2/G3); 0 — მოხსნა. ორივე მხარეს სწორი მონაკვეთი უნდა იყოს; თუ არ ეტევა — ეტევა რაც შეიძლება დიდი',A=>{const c=ptCtx(),r=num(A[0],'მმ');if(!(r>=0))no('0 ან მეტი');
+  remember();if(r>0){c.p[2]=1;c.p[3]=r}else c.p.length=3;curveSync(c.o);settle();if(!(r>0))return c.o.name+' №'+(c.i+1)+': მომრგვალება მოიხსნა';
+  const F=curveFillets(c.o,curveBez(c.o)).get(c.i);return c.o.name+' №'+(c.i+1)+': '+(F?'R '+rnd(F.r)+(Math.abs(F.r-r)>1e-6?' (მეტი არ ეტევა)':''):'R '+rnd(r)+' ჩაიწერა, მაგრამ აქ ვერ ჯდება — ორივე მხარეს სწორი მონაკვეთი უნდა')});
 def('CORNERS','on','კუთხე ⇄ გლუვი: მონიშნული წერტილები, ან (წერტილი თუ არ არის მონიშნული) მთელი მრუდი. ON — ყველა კუთხე (ტეხილი), OFF — ყველა გლუვი, გარეშე — იცვლება',A=>{const o=curveOne(),PS=ptSetOf(o),act=ptAct(o);
   let idx=[...PS];if(act!=null&&!idx.includes(act))idx.push(act);if(!idx.length)idx=o.pts.map((_,i)=>i);
   const v=String(A[0]||'').toUpperCase(),to=v==='ON'?1:v==='OFF'?0:(idx.every(i=>o.pts[i][2])?0:1);remember();for(const i of idx)o.pts[i][2]=to;curveSync(o);settle();
@@ -2295,7 +2355,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_87'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_88'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
