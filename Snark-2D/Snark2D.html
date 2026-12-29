@@ -1231,7 +1231,9 @@ addEventListener('pointerup',e=>{if(bendUp(e))return;
     const a=S2W(Math.min(m.x0,m.x1),Math.max(m.y0,m.y1)),b=S2W(Math.max(m.x0,m.x1),Math.min(m.y0,m.y1));
     for(const o of OBJ){if(!shown(o)||o.kind==='DIM')continue;const [l,lo,r,hi]=bboxOf(o);if(l>=a[0]&&lo>=a[1]&&r<=b[0]&&hi<=b[1]){if(m.add)SEL.add(o.name);else SEL.delete(o.name)}}draw()}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('dblclick',e=>{if(CM&&inView(e.clientX,e.clientY))return;   /* drawing (Snark2D_89): the right click ends it, not a double click */
+cv.addEventListener('dblclick',e=>{if(CM&&inView(e.clientX,e.clientY)){   /* drawing (Snark2D_93): a left double click closes the contour — its point is the last one; right click still ends it open */
+    if(CM.pts&&!LAS.pts){const P=CM.pts;while(P.length>=2){const a=W2S(P[P.length-1][0],P[P.length-1][1]),b=W2S(P[P.length-2][0],P[P.length-2][1]);if(Math.hypot(a[0]-b[0],a[1]-b[1])<5)P.pop();else break}   /* the double click's two clicks: one point */
+      if(P.length>=3)curveFinish(true);else{note2('დახურვას 3 წერტილი უნდა','er');draw()}}return}
   if(inView(e.clientX,e.clientY)){const [x,y]=S2W(e.clientX,e.clientY),t=[...OBJ].reverse().find(o=>isText(o)&&shown(o)&&inside(o,x,y));if(t){teStart(t);return}
     const at=textSel().length===1?textSel()[0]:null;if(arcOf(at)&&Math.abs(Math.hypot(x-at.x,y-at.y)-at.txt.arc.r)*V.px<=6){exec('TEXT SIDE(FLIP)');return}}   /* the dashed circle: outside ⇄ inside */   /* a double click on a text: type in it */   /* drawing: a double click ends it open */
   if(SEL.size===1&&inView(e.clientX,e.clientY)){const o=selObjs()[0];if(isCurve(o)){const k=o.pts.findIndex(p=>{const [px,py]=W2S(p[0],p[1]);return Math.hypot(e.clientX-px,e.clientY-py)<8});if(k>=0){exec('CORNER('+(k+1)+')');return}
@@ -2431,7 +2433,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_92'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_93'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
