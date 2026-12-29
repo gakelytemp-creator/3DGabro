@@ -807,8 +807,10 @@ function ptFields(){let at=null;if(!CM&&!TE&&!drag&&SEL.size===1){const o=selObj
     put(idL,fL(d),M[0]+nx*26,M[1]+ny*26-9);put(idD,fA(dir),M[0]+nx*26,M[1]+ny*26+11)};
   if(A)piece(A,'lp','dp',true);if(B)piece(B,'ln','dn',false);
   if(corner){const u=[A[0]-p[0],A[1]-p[1]],v=[B[0]-p[0],B[1]-p[1]],lu=Math.hypot(u[0],u[1])||1,lv=Math.hypot(v[0],v[1])||1,ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(lu*lv))));
-    let bx=-(u[0]/lu+v[0]/lv),by=(u[1]/lu+v[1]/lv),bl=Math.hypot(bx,by);if(bl<1e-6){bx=0;by=-1;bl=1}   /* outside the corner, on the screen */
-    const ox=S[0]+bx/bl*44,oy=S[1]+by/bl*44;put('an',String(+(ang/D2R).toFixed(2)),ox,oy-9);put('r',fL(p[3]||0),ox,oy+11);put('c',p[4]>0?fL(p[4])+(p[5]>0?'x'+fL(p[5]):''):'0',ox,oy+31)}}
+    let bx=(u[0]/lu+v[0]/lv),by=-(u[1]/lu+v[1]/lv),bl=Math.hypot(bx,by);if(bl<1e-6){bx=-(v[1]/lv);by=-(v[0]/lv);bl=Math.hypot(bx,by)||1}   /* inside the corner, on the screen (Snark2D_94) */
+    bx/=bl;by/=bl;const W0=PF.querySelector('input[data-id="an"]'),hw=(W0?W0.parentNode.offsetWidth:110)/2,hh=34,   /* the three fields: one block, kept clear of the point */
+      t=Math.min(Math.abs(bx)>1e-6?hw/Math.abs(bx):1e9,Math.abs(by)>1e-6?hh/Math.abs(by):1e9)+16,ox=S[0]+bx*t,oy=S[1]+by*t-11;
+    put('an',String(+(ang/D2R).toFixed(2)),ox,oy-9);put('r',fL(p[3]||0),ox,oy+11);put('c',p[4]>0?fL(p[4])+(p[5]>0?'x'+fL(p[5]):''):'0',ox,oy+31)}}
 function snapEdges(o){if(isCurve(o))return curveEdges(o).map(e=>e.fil!=null?e:Object.assign(e,{cv:1}));if(o.kind==='PART')return [].concat(...(o.loops||[]));return outerOf(o)||[]}
 function eCross(a,b){if(a.a&&!b.a)return eCross(b,a);const R=[],onA=(e,p)=>arcU(e,Math.atan2(p[1]-e.cy,p[0]-e.cx))!=null;
   if(!a.a&&!b.a){const r=[a.x2-a.x1,a.y2-a.y1],q=[b.x2-b.x1,b.y2-b.y1],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-12)return R;
@@ -1231,6 +1233,7 @@ addEventListener('pointerup',e=>{if(bendUp(e))return;
     const a=S2W(Math.min(m.x0,m.x1),Math.max(m.y0,m.y1)),b=S2W(Math.max(m.x0,m.x1),Math.min(m.y0,m.y1));
     for(const o of OBJ){if(!shown(o)||o.kind==='DIM')continue;const [l,lo,r,hi]=bboxOf(o);if(l>=a[0]&&lo>=a[1]&&r<=b[0]&&hi<=b[1]){if(m.add)SEL.add(o.name);else SEL.delete(o.name)}}draw()}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());   /* no browser menu anywhere in the editor (Snark2D_94) */
 cv.addEventListener('dblclick',e=>{if(CM&&inView(e.clientX,e.clientY)){   /* drawing (Snark2D_93): a left double click closes the contour — its point is the last one; right click still ends it open */
     if(CM.pts&&!LAS.pts){const P=CM.pts;while(P.length>=2){const a=W2S(P[P.length-1][0],P[P.length-1][1]),b=W2S(P[P.length-2][0],P[P.length-2][1]);if(Math.hypot(a[0]-b[0],a[1]-b[1])<5)P.pop();else break}   /* the double click's two clicks: one point */
       if(P.length>=3)curveFinish(true);else{note2('დახურვას 3 წერტილი უნდა','er');draw()}}return}
@@ -2421,7 +2424,7 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{offsetRegion:(R,d)=>offsetRegion(R,d),boolRegion:(A,B,op)=>boolRegion(A,B,op),normRegion:R=>normRegion(R),thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{W2S:(x,y)=>W2S(x,y),offsetRegion:(R,d)=>offsetRegion(R,d),boolRegion:(A,B,op)=>boolRegion(A,B,op),normRegion:R=>normRegion(R),thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
@@ -2433,7 +2436,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_93'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_94'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
