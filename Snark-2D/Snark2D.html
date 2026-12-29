@@ -449,7 +449,7 @@ const GZ={show:true};
 let tabOn='Objects',DIMPICK=null,POP=null;
 const COUNT={},CREATED=[];
 const LAY={fg:new Set([1]),bg:new Set()};let CLIP=[];
-const TR={ax:'X',md:10,mn:1,rd:90,rn:1};let SZ={key:null,w:1};   /* Modify's numbers and the % reference: the screen's, not the file's */
+const TR={ax:'X',md:10,mn:1,rd:90,rn:1,fr:2,cd:1,od:2};   /* fr, cd, od (Snark2D_92): Fillet's r, Chamfer's size, Offset's distance */let SZ={key:null,w:1};   /* Modify's numbers and the % reference: the screen's, not the file's */
 const layOf=o=>o.layer||1,firstFg=()=>Math.min(...LAY.fg);
 const laySt=o=>{if(!o)return null;const k=layOf(o);return LAY.fg.has(k)?'fg':LAY.bg.has(k)?'bg':null};   /* foreground: worked on; background: seen, not touched; others: away */
 const rnd=v=>+(+v).toFixed(3);
@@ -551,12 +551,15 @@ function bezArcs(B,t0,t1,seg,out,depth){const a=bzP(B,t0),m=bzP(B,(t0+t1)/2),b=b
 /* a corner point with r (p[3], Snark2D_88): its two straight pieces are shortened and an exact arc of radius r joins them (R on the drawing, G2/G3 for the machine).
    Only between straight pieces; if r does not fit, the largest that fits (half a piece when its other end is rounded too) */
 function curveFillets(o,S){const P=o.pts,n=P.length,cl=!!o.closed&&n>=3,F=new Map(),LS=new Set(S.filter(x=>x.line).map(x=>x.seg));
-  for(let i=0;i<n;i++){const p=P[i];if(!p[2]||!(p[3]>0))continue;if(!cl&&(i===0||i===n-1))continue;
+  for(let i=0;i<n;i++){const p=P[i],ch=p[4]>0;if(!p[2]||!(p[3]>0||ch))continue;if(!cl&&(i===0||i===n-1))continue;   /* p[4], p[5]: a chamfer instead (Snark2D_92) */
     const ia=(i-1+n)%n,ib=(i+1)%n;if(!LS.has(cl?ia:i-1)||!LS.has(i))continue;
     const A=P[ia],B=P[ib],L1=Math.hypot(A[0]-p[0],A[1]-p[1]),L2=Math.hypot(B[0]-p[0],B[1]-p[1]);if(L1<1e-9||L2<1e-9)continue;
     const u1=[(A[0]-p[0])/L1,(A[1]-p[1])/L1],u2=[(B[0]-p[0])/L2,(B[1]-p[1])/L2],phi=Math.acos(Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])));
     if(phi<1e-6||phi>Math.PI-1e-6)continue;
-    let r=p[3],t=r/Math.tan(phi/2);const tm=Math.min(A[2]&&A[3]>0?L1/2:L1,B[2]&&B[3]>0?L2/2:L2);if(t>tm){t=tm;r=t*Math.tan(phi/2)}
+    const rnd2=q=>q[2]&&(q[3]>0||q[4]>0),m1=rnd2(A)?L1/2:L1,m2=rnd2(B)?L2/2:L2;
+    if(ch){const c1=Math.min(p[4],m1),c2=Math.min(p[5]>0?p[5]:p[4],m2),T1=[p[0]+u1[0]*c1,p[1]+u1[1]*c1],T2=[p[0]+u2[0]*c2,p[1]+u2[1]*c2];
+      F.set(i,{T1,T2,r:0,ch:[c1,c2],arc:{x1:T1[0],y1:T1[1],x2:T2[0],y2:T2[1]}});continue}
+    let r=p[3],t=r/Math.tan(phi/2);const tm=Math.min(m1,m2);if(t>tm){t=tm;r=t*Math.tan(phi/2)}
     const T1=[p[0]+u1[0]*t,p[1]+u1[1]*t],T2=[p[0]+u2[0]*t,p[1]+u2[1]*t],bx=u1[0]+u2[0],by=u1[1]+u2[1],bl=Math.hypot(bx,by),dc=r/Math.sin(phi/2),c=[p[0]+bx/bl*dc,p[1]+by/bl*dc];
     const a0=Math.atan2(T1[1]-c[1],T1[0]-c[0]);let d=Math.atan2(T2[1]-c[1],T2[0]-c[0])-a0;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
     F.set(i,{T1,T2,r,arc:{a:1,cx:c[0],cy:c[1],r,t0:a0,t1:a0+d}})}
@@ -792,10 +795,10 @@ function ptFields(){let at=null;if(!CM&&!TE&&!drag&&SEL.size===1){const o=selObj
     const mk=(id,lab,cmd,tip)=>{const w=document.createElement('label');w.className='pf';w.title=tip;const sp=document.createElement('span');sp.textContent=lab;const inp=document.createElement('input');inp.dataset.id=id;inp.autocomplete='off';inp.spellcheck=false;
       const go=()=>{const v=inp.value.trim().replace(',','.');inp.dataset.dirty='';if(v!=='')exec(cmd(v))};
       inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();go();inp.blur()}else if(ev.key==='Escape'){inp.dataset.dirty='';inp.blur();draw()}else if(ev.key.length===1||ev.key==='Backspace'||ev.key==='Delete')inp.dataset.dirty='1'});
-      inp.addEventListener('blur',()=>{if(inp.dataset.dirty)go();setTimeout(draw,0)});inp.addEventListener('focus',()=>inp.select());const un=document.createElement('b');un.textContent=/^[ld]|^r/.test(id)&&id[0]!=='d'?'mm':'°';w.append(sp,inp,un);PF.append(w)};
+      inp.addEventListener('blur',()=>{if(inp.dataset.dirty)go();setTimeout(draw,0)});inp.addEventListener('focus',()=>inp.select());const un=document.createElement('b');un.textContent=/^[lrc]/.test(id)?'mm':'°';w.append(sp,inp,un);PF.append(w)};
     if(A){mk('lp','L',v=>'POINT LEN(PREV,'+v+')','სიგრძე წინა წერტილამდე, მმ');mk('dp','∠',v=>'POINT DIR(PREV,'+v+')','წინა მონაკვეთის დახრა X ღერძიდან, °')}
     if(B){mk('ln','L',v=>'POINT LEN(NEXT,'+v+')','სიგრძე შემდეგ წერტილამდე, მმ');mk('dn','∠',v=>'POINT DIR(NEXT,'+v+')','შემდეგი მონაკვეთის დახრა X ღერძიდან, °')}
-    if(corner){mk('an','∡',v=>'POINT ANGLE('+v+')','კუთხე წერტილზე, ° (შემდეგი მონაკვეთი ბრუნავს)');mk('r','R',v=>'POINT RADIUS('+v+')','მომრგვალება, მმ (0 — არა)')}}
+    if(corner){mk('an','∡',v=>'POINT ANGLE('+v+')','კუთხე წერტილზე, ° (შემდეგი მონაკვეთი ბრუნავს)');mk('r','R',v=>'POINT RADIUS('+v+')','მომრგვალება, მმ (0 — არა)');mk('c','C',v=>'POINT CHAMFER('+v.replace(/[x×*]/i,',')+')','ფასკა, მმ: 2 — 45°, 2x3 — ასიმეტრიული (0 — არა)')}}
   const fL=v=>String(rnd(v)),fA=v=>{let d=v/D2R;while(d>180)d-=360;while(d<=-180)d+=360;return String(+d.toFixed(2))},S=W2S(p[0],p[1]),[cx,cy]=W2S(o.x,o.y);
   const put=(id,val,x,y)=>{const inp=PF.querySelector('input[data-id="'+id+'"]');if(!inp)return;const w=inp.parentNode;w.style.left=Math.round(x)+'px';w.style.top=Math.round(y)+'px';if(document.activeElement!==inp&&!inp.dataset.dirty)inp.value=val};
   const piece=(N,idL,idD,into)=>{const M=W2S((p[0]+N[0])/2,(p[1]+N[1])/2),Q=W2S(N[0],N[1]),sx=S[0]-Q[0],sy=S[1]-Q[1],sl=Math.hypot(sx,sy)||1;let nx=-sy/sl,ny=sx/sl;
@@ -805,7 +808,7 @@ function ptFields(){let at=null;if(!CM&&!TE&&!drag&&SEL.size===1){const o=selObj
   if(A)piece(A,'lp','dp',true);if(B)piece(B,'ln','dn',false);
   if(corner){const u=[A[0]-p[0],A[1]-p[1]],v=[B[0]-p[0],B[1]-p[1]],lu=Math.hypot(u[0],u[1])||1,lv=Math.hypot(v[0],v[1])||1,ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(lu*lv))));
     let bx=-(u[0]/lu+v[0]/lv),by=(u[1]/lu+v[1]/lv),bl=Math.hypot(bx,by);if(bl<1e-6){bx=0;by=-1;bl=1}   /* outside the corner, on the screen */
-    const ox=S[0]+bx/bl*44,oy=S[1]+by/bl*44;put('an',String(+(ang/D2R).toFixed(2)),ox,oy-9);put('r',fL(p[3]||0),ox,oy+11)}}
+    const ox=S[0]+bx/bl*44,oy=S[1]+by/bl*44;put('an',String(+(ang/D2R).toFixed(2)),ox,oy-9);put('r',fL(p[3]||0),ox,oy+11);put('c',p[4]>0?fL(p[4])+(p[5]>0?'x'+fL(p[5]):''):'0',ox,oy+31)}}
 function snapEdges(o){if(isCurve(o))return curveEdges(o).map(e=>e.fil!=null?e:Object.assign(e,{cv:1}));if(o.kind==='PART')return [].concat(...(o.loops||[]));return outerOf(o)||[]}
 function eCross(a,b){if(a.a&&!b.a)return eCross(b,a);const R=[],onA=(e,p)=>arcU(e,Math.atan2(p[1]-e.cy,p[0]-e.cx))!=null;
   if(!a.a&&!b.a){const r=[a.x2-a.x1,a.y2-a.y1],q=[b.x2-b.x1,b.y2-b.y1],den=r[0]*q[1]-r[1]*q[0];if(Math.abs(den)<1e-12)return R;
@@ -988,7 +991,7 @@ const fmtF=(f,v)=>v==null?'':f==='bfold'?(+(+v).toFixed(1))+' %':f==='bang'?(+(+
 const EDIT={on:false,field:null,text:'',sel:true,cur:0};
 function editStart(f){const v=fieldValue(f);if(v==null)return;EDIT.on=true;EDIT.field=f;EDIT.text=Number.isNaN(v)?'':String(+(+v).toFixed(4));EDIT.sel=true;EDIT.cur=EDIT.text.length;window.SNARK_EDITING=true;draw()}
 function editEnd(apply){if(!EDIT.on)return;const f=EDIT.field,t=EDIT.text.replace(',','.').trim();EDIT.on=false;EDIT.field=null;window.SNARK_EDITING=false;
-  if(f in TR){const v=parseFloat(t);if(apply&&Number.isFinite(v)){if(f==='mn'||f==='rn')TR[f]=Math.max(1,Math.round(v));else TR[f]=v}draw();return}   /* Move/Rotate numbers wait for their button */
+  if(f in TR){const v=parseFloat(t);if(apply&&Number.isFinite(v)){if(f==='mn'||f==='rn')TR[f]=Math.max(1,Math.round(v));else if(f==='od')TR[f]=v||TR[f];else TR[f]=Math.abs(v)||TR[f]}draw();return}   /* Move/Rotate numbers wait for their button */
   if(f==='sm'){const v=parseFloat(t);if(apply&&v>0){const L=selObjs().filter(o=>o.kind!=='DIM'),B=groupBox(L),w=Math.max(B[2]-B[0],B[3]-B[1]);exec('SCALE('+kfmt(v/w)+')')}else draw();return}
   if(f==='sp'){const v=parseFloat(t);if(apply&&v>0){const L=selObjs().filter(o=>o.kind!=='DIM'),B=groupBox(L),w=Math.max(B[2]-B[0],B[3]-B[1]);exec('SCALE('+kfmt(SZ.w*v/100/w)+')')}else draw();return}
   if(apply&&t!==''&&Number.isFinite(parseFloat(t))&&String(parseFloat(t))!==String(+(+fieldValue(f)).toFixed(4)))exec(FIELDCMD[f](parseFloat(t)));else draw()}
@@ -1008,6 +1011,7 @@ function colOf0(tab){const SL=selObjs().filter(q=>q.kind!=='DIM'),isTl=SL.length
   if(tab==='Modify')return [['h','Transform Array'],['Move',C.beige,{cmd:'ARRAY MOVE('+TR.ax+','+TR.md+','+TR.mn+')',off:!any}],['axes'],['tnum','mm','md'],['tnum','×','mn'],
     ['Rotate',C.beige,{cmd:'ARRAY ROTATE('+TR.rd+','+TR.rn+')',off:!any}],['tnum','°','rd'],['tnum','×','rn'],['h','Size'],['spin','sp'],['spin','sm'],0,
     ['h','Mirror'],['Mirror X',C.beige,{cmd:'MIRROR(X)',off:!any,key:'4 6'}],['Mirror Y',C.beige,{cmd:'MIRROR(Y)',off:!any,key:'8 2'}],0,
+    ['h','Corners'],['Fillet',C.beige,{cmd:'FILLET('+TR.fr+')',off:!any}],['tnum','R','fr'],['Chamfer',C.beige,{cmd:'CHAMFER('+TR.cd+')',off:!any}],['tnum','mm','cd'],['Offset',C.beige,{cmd:'OFFSET('+TR.od+')',off:!any}],['tnum','±','od'],0,
     ['h','Edit'],['Merge',C.beige,{key:'M',cmd:'MERGE',off:!SL.some(q=>!q.tool),on:SL.some(q=>!q.tool)&&SL.filter(q=>!q.tool).every(q=>!q.nomerge)}],['Object ⇄ Tool',C.beige,{key:'I',cmd:'TOOL',off:!any,on:isTl}],['Delete',C.beige,{key:'Del',cmd:'DELETE',off:!any}],0];
   if(tab==='Bend')return bendCol();
   if(tab==='Print')return [['h','Dimensions'],['Show dims',C.beige,{cmd:GS.dims?'DIMS OFF':'DIMS ON',on:GS.dims}],['Dim',C.beige,{cmd:'DIMMODE',off:!any}],['num','1st','dsf'],['num','Step','dss'],0,
@@ -1128,7 +1132,7 @@ const BTNMAP=[[/^DEFAULTS/,'Defaults','Display'],[/^SOLID OPEN/,'Open 3D','Bend'
   [/^SIZE/,{f:'w'},'Objects'],[/^SIDES/,{f:'n'},'Objects'],[/^ROUND/,{f:'r'},'Objects'],[/^POSITION\(\*/,{f:'y'},'Objects'],[/^(POSITION|MOVE)/,{f:'x'},'Objects'],[/^CENTER/,'Center','Objects'],[/^ANGLE/,{f:'rot'},'Objects'],[/^MANIPULATOR/,'Manipulator','Objects'],
   [/^UNION/,'Union','Tools'],[/^SUBTRACT/,'Subtract','Tools'],[/^INTERSECT/,'Intersect','Tools'],[/^SKELETON ALL/,'Skeleton all','Tools'],[/^SKELETON/,'Skeleton','Objects'],[/^ARRAY MOVE\(Y/,'Move Y','Modify'],[/^ARRAY MOVE/,'Move','Modify'],[/^ARRAY ROTATE/,'Rotate','Modify'],[/^SCALE/,{f:'sm'},'Modify'],[/^ROTATE/,'Rotate','Modify'],[/^TOOL/,'Object ⇄ Tool','Modify'],[/^MERGE/,'Merge','Modify'],[/^DELETE/,'Delete','Modify'],
   [/^(DIMMODE|DIM AUTO|DIM\b|DIMG)/,'Dim','Print'],[/^DIMS /,'Show dims','Print'],[/^DIMSTEP/,{f:'dsf'},'Print'],[/^EXPORT(?: AS)?\(SVG/,'File',null],[/^EXPORT(?: AS)?\(DXF/,'File',null],[/^(OPEN|SAVE)/,'File',null],
-  [/^FIT/,'Fit','Display'],[/^GRID SIZE/,{f:'gs'},null],[/^RULER/,'Ruler',null],[/^GRID/,'Grid','Display'],[/^NAMES/,'Names','Display'],[/^UNDO/,'Undo',null],[/^REDO/,'Redo',null],[/^QUANTIZE/,{f:'q'},null],[/^MIRROR\(Y/,'Mirror Y','Modify'],[/^MIRROR/,'Mirror X','Modify'],[/^DUPLICATE/,'Copy',null],[/^NEW/,'File',null],[/^COPY/,'Copy',null],[/^CUT/,'Cut',null],[/^PASTE/,'Paste',null],[/^LAYER BG/,null,null],[/^LAYER/,null,null]];
+  [/^FIT/,'Fit','Display'],[/^GRID SIZE/,{f:'gs'},null],[/^RULER/,'Ruler',null],[/^GRID/,'Grid','Display'],[/^NAMES/,'Names','Display'],[/^UNDO/,'Undo',null],[/^REDO/,'Redo',null],[/^QUANTIZE/,{f:'q'},null],[/^MIRROR\(Y/,'Mirror Y','Modify'],[/^FILLET/,'Fillet','Modify'],[/^(POINT )?CHAMFER/,'Chamfer','Modify'],[/^OFFSET/,'Offset','Modify'],[/^MIRROR/,'Mirror X','Modify'],[/^DUPLICATE/,'Copy',null],[/^NEW/,'File',null],[/^COPY/,'Copy',null],[/^CUT/,'Cut',null],[/^PASTE/,'Paste',null],[/^LAYER BG/,null,null],[/^LAYER/,null,null]];
 function flashCmd(c){const u=String(c).toUpperCase().replace(/\./g,' ').trim(),t=/^TAB\s*\(?\s*([\w ]+?)\s*\)?\s*$/.exec(u),ly=/^LAYER(?: BG)?\s*\(?\s*(\d+)/.exec(u);if(ly){flashOn('Layer '+ly[1]);return}
   if(t){const T=TABS.map(x=>x[0]).find(x=>x.toUpperCase()===t[1]);if(T)flashOn(T);else flashOff();return}
   const h=BTNMAP.find(([re])=>re.test(u));if(!h){flashOff();return}const [,l,tab]=h;if(tab&&tabOn!==tab){tabOn=tab;POP=null}
@@ -1724,7 +1728,7 @@ def('WASHER','D,d','შაიბა = წრე ⌀D + მის ცენტრ
 /* ---------- the free curve: commands (the mouse writes the same ones) ---------- */
 function curveOne(){const o=one();if(!isCurve(o))no('მონიშნე ერთი მრუდი');return o}
 function curveFinish(close){const P=CM?CM.pts:[];CM=null;if(P.length<2||(close&&P.length<3)){note2(close?'დახურვას 3 წერტილი უნდა':'მრუდს 2 წერტილი მაინც უნდა','er');draw();return}
-  SNAPH=null;exec('CURVE('+P.map(p=>rnd(p[0])+','+rnd(p[1])+(p[3]>0?',R'+rnd(p[3]):p[2]?',K':'')).join(',')+(close?',C':'')+')')}   /* the mouse writes the command: the terminal shows it */
+  SNAPH=null;exec('CURVE('+P.map(p=>rnd(p[0])+','+rnd(p[1])+(p[4]>0?',CH'+rnd(p[4])+(p[5]>0?':'+rnd(p[5]):''):p[3]>0?',R'+rnd(p[3]):p[2]?',K':'')).join(',')+(close?',C':'')+')')}   /* the mouse writes the command: the terminal shows it */
 def('CURVE','x1,y1,x2,y2,…,C','თავისუფალი მრუდი — გადის ზუსტად ამ წერტილებზე (მმ); K წერტილის შემდეგ — ის წერტილი კუთხეა (მაგ. CURVE(0,0,K,50,0,50,30,K)); R10 — კუთხე მომრგვალებული r 10-ით; ბოლოს C — დახურული (ნაწილი ან ინსტრუმენტი), მის გარეშე — ღია ხაზი (გრავირება). არგუმენტის გარეშე — ხატვა თაგვით (კლავიში C): დაწკაპუნება — წერტილი, პირველ წერტილზე — დახურვა, მარჯვენა დაწკაპუნება ან Enter — ღიად, Backspace — ბოლო წერტილის მოხსნა, Esc — გაუქმება',A=>{
   if(!A.length){CM={pts:[],mx:null,my:null,corner:false};SEL.clear();PT=null;tabOn='Objects';return 'მრუდი: დააწკაპუნე წერტილები (პირველ წერტილზე — დახურვა, მარჯვენა დაწკაპუნება ან Enter — ღიად); ან მარჯვენა ღილაკით შემოხაზე — მრუდი; ან მარცხენათი გაწიე — მართკუთხედი; Esc — გაუქმება'}
   return curveMake(A,false)});
@@ -1732,7 +1736,8 @@ def('CURVE','x1,y1,x2,y2,…,C','თავისუფალი მრუდი 
 function curveMake(A,allK){
   let cl=false;if(A.length&&/^C(LOSE|LOSED)?$/i.test(A[A.length-1])){cl=true;A=A.slice(0,-1)}
   const pts=[];for(let i=0;i<A.length;){const tk=String(A[i]).trim();if(/^K$/i.test(tk)){if(pts.length)pts[pts.length-1][2]=1;i++;continue}
-    const rm=/^R(\d*\.?\d+)$/i.exec(tk);if(rm){if(pts.length){const q=pts[pts.length-1];q[2]=1;q[3]=+rm[1]}i++;continue}   /* R10: that corner rounded, r 10 */
+    const rm=/^R(\d*\.?\d+)$/i.exec(tk);if(rm){if(pts.length){const q=pts[pts.length-1];q[2]=1;q[3]=+rm[1]}i++;continue}
+    const cm=/^CH(\d*\.?\d+)(?::(\d*\.?\d+))?$/i.exec(tk);if(cm){if(pts.length){const q=pts[pts.length-1];q.length=3;q[2]=1;q[3]=0;q[4]=+cm[1];if(cm[2])q[5]=+cm[2]}i++;continue}   /* CH2 or CH2:3: that corner chamfered */   /* R10: that corner rounded, r 10 */
     if(i+1>=A.length)no('წყვილები x,y — მინიმუმ ორი წერტილი');const x=num(A[i],'x'),y=num(A[i+1],'y');if(x==null||y==null)no('x,y?');i+=2;
     const l=pts[pts.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>1e-9)pts.push([x,y,allK?1:0])}
   if(cl&&pts.length>1){const f=pts[0],l=pts[pts.length-1];if(Math.hypot(f[0]-l[0],f[1]-l[1])<1e-9){if(l[2])f[2]=1;pts.pop()}}   /* the last = the first: already closed */
@@ -1762,8 +1767,65 @@ def('POINT ANGLE','°','კუთხე წერტილზე ორ მო�
   const u=[c.A[0]-c.p[0],c.A[1]-c.p[1]],v=[c.B[0]-c.p[0],c.B[1]-c.p[1]],L2=Math.hypot(v[0],v[1]);if(Math.hypot(u[0],u[1])<1e-9||L2<1e-9)no('მონაკვეთი ნულოვანია');
   const sg=u[0]*v[1]-u[1]*v[0]<0?-1:1,b=Math.atan2(u[1],u[0])+sg*a*D2R;remember();c.B[0]=rnd(c.p[0]+L2*Math.cos(b));c.B[1]=rnd(c.p[1]+L2*Math.sin(b));return ptDone(c,'კუთხე '+rnd(a)+'°')});
 def('POINT RADIUS','mm','კუთხის მომრგვალება ზუსტი რკალით (ნახაზზე R, დაზგაზე G2/G3); 0 — მოხსნა. ორივე მხარეს სწორი მონაკვეთი უნდა იყოს; თუ არ ეტევა — ეტევა რაც შეიძლება დიდი',A=>{const c=ptCtx(),r=num(A[0],'მმ');if(!(r>=0))no('0 ან მეტი');
-  remember();if(r>0){c.p[2]=1;c.p[3]=r}else c.p.length=3;curveSync(c.o);settle();if(!(r>0))return c.o.name+' №'+(c.i+1)+': მომრგვალება მოიხსნა';
+  remember();c.p.length=3;if(r>0){c.p[2]=1;c.p[3]=r}curveSync(c.o);   /* a radius takes the chamfer's place */settle();if(!(r>0))return c.o.name+' №'+(c.i+1)+': მომრგვალება მოიხსნა';
   const F=curveFillets(c.o,curveBez(c.o)).get(c.i);return c.o.name+' №'+(c.i+1)+': '+(F?'R '+rnd(F.r)+(Math.abs(F.r-r)>1e-6?' (მეტი არ ეტევა)':''):'R '+rnd(r)+' ჩაიწერა, მაგრამ აქ ვერ ჯდება — ორივე მხარეს სწორი მონაკვეთი უნდა')});
+/* ---------- Fillet, Chamfer, Offset (Snark2D_92): any closed shape ----------
+   A curve or polyline keeps its points: the corner gets r (or a chamfer) — the picked points, or all corners. A rectangle or polygon keeps
+   its own corner r. Anything else (a union, a cut part…) becomes a fixed part with the new outline: corners between two straight pieces
+   are rounded or cut; a corner next to an arc stays as it is (said in the answer). Offset makes a new shape beside the old one. */
+function cornersOf(R,mode,a,b){let n=0,skip=0;const out=R.map(L=>{const m=L.length;if(m<2)return L.map(e=>({...e}));const F=new Array(m).fill(null);
+    for(let i=0;i<m;i++){const e=L[(i-1+m)%m],f=L[i];
+      if(e.a||f.a){const t1=eTan(e,1),t2=eTan(f,0);if(Math.abs(t1[0]*t2[1]-t1[1]*t2[0])>1e-6)skip++;continue}   /* next to an arc: not yet (a smooth joint is no corner) */
+      const p=[f.x1,f.y1],L1=Math.hypot(e.x1-p[0],e.y1-p[1]),L2=Math.hypot(f.x2-p[0],f.y2-p[1]);if(L1<1e-9||L2<1e-9)continue;
+      const u1=[(e.x1-p[0])/L1,(e.y1-p[1])/L1],u2=[(f.x2-p[0])/L2,(f.y2-p[1])/L2],phi=Math.acos(Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])));
+      if(phi<1e-6||phi>Math.PI-1e-6)continue;
+      if(mode==='ch'){const c1=Math.min(a,L1/2),c2=Math.min(b>0?b:a,L2/2),T1=[p[0]+u1[0]*c1,p[1]+u1[1]*c1],T2=[p[0]+u2[0]*c2,p[1]+u2[1]*c2];F[i]={T1,T2,j:{x1:T1[0],y1:T1[1],x2:T2[0],y2:T2[1]}};n++;continue}
+      let r=a,t=r/Math.tan(phi/2);const tm=Math.min(L1/2,L2/2);if(t>tm){t=tm;r=t*Math.tan(phi/2)}
+      const T1=[p[0]+u1[0]*t,p[1]+u1[1]*t],T2=[p[0]+u2[0]*t,p[1]+u2[1]*t],bx=u1[0]+u2[0],by=u1[1]+u2[1],bl=Math.hypot(bx,by),dc=r/Math.sin(phi/2),c=[p[0]+bx/bl*dc,p[1]+by/bl*dc];
+      const a0=Math.atan2(T1[1]-c[1],T1[0]-c[0]);let d=Math.atan2(T2[1]-c[1],T2[0]-c[0])-a0;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;
+      F[i]={T1,T2,j:{a:1,cx:c[0],cy:c[1],r,t0:a0,t1:a0+d}};n++}
+    const N=[];for(let i=0;i<m;i++){if(F[i])N.push(F[i].j);const f={...L[i]};
+      if(!f.a){if(F[i]){f.x1=F[i].T2[0];f.y1=F[i].T2[1]}const g=F[(i+1)%m];if(g){f.x2=g.T1[0];f.y2=g.T1[1]}if(Math.hypot(f.x2-f.x1,f.y2-f.y1)>1e-9)N.push(f)}else N.push(f)}
+    return N});
+  return {R:out,n,skip}}
+const ownRegion=o=>o.kind==='PART'&&o.op?o.loops.map(L=>L.map(e=>({...e}))):[outerOf(o).map(e=>({...e}))];   /* the shape itself: its tools stay tools */
+function fixedPart(o,R,name){const p={kind:'PART',name:name||o.name,op:'union',live:false,members:[],contacts:[],entries:[],loops:R,x:0,y:0,rot:0,tool:!!o.tool,host:o.host||null,sk:false,layer:layOf(o)};
+  const b=bboxOf(p);p.x=(b[0]+b[2])/2;p.y=(b[1]+b[3])/2;return p}
+function cornerCmd(mode,A,all){const a=num(A[0],'მმ'),b=mode==='ch'&&A[1]!=null&&String(A[1]).trim()!==''?num(A[1],'მმ'):0;if(!(a>0))no('ზომა 0-ზე მეტი');
+  const L=selObjs().filter(o=>o.kind!=='DIM'&&!isText(o));if(!L.length)no('მონიშნე ფორმა');remember();const said=[];
+  for(const o of L){
+    if(isCurve(o)){const P=o.pts,n=P.length,ends=k=>!o.closed&&(k===0||k===n-1);let idx=all?[]:ptList(o);if(!idx.length)idx=P.map((p,k)=>k).filter(k=>P[k][2]&&!ends(k));else idx=idx.filter(k=>!ends(k));
+      for(const k of idx){const p=P[k];p.length=3;p[2]=1;if(mode==='ch'){p[3]=0;p[4]=a;if(b>0)p[5]=b}else p[3]=a}curveSync(o);said.push(o.name+': '+idx.length+' კუთხე');continue}
+    if(isCirc(o)){said.push(o.name+': წრეს კუთხე არ აქვს');continue}
+    if(o.kind==='SHAPE'&&mode==='fil'){o.r=a;said.push(o.name+': კუთხეები r '+rnd(a));continue}   /* a rectangle or polygon keeps its own corner r */
+    const own=ownRegion(o);if(!own[0]||!own[0].length){said.push(o.name+': შეკრული კონტური არ არის');continue}
+    const q=cornersOf(own,mode,a,b);if(!q.n){said.push(o.name+': კუთხე ვერ ვიპოვე'+(q.skip?' ('+q.skip+' კუთხე რკალთან — ჯერ არა)':''));continue}
+    const i=OBJ.indexOf(o);OBJ[i]=fixedPart(o,q.R);for(const p of OBJ)if(p.kind==='PART'&&p.live)rebuildPart(p);
+    said.push(o.name+': '+q.n+' კუთხე'+(q.skip?', '+q.skip+' კუთხე რკალთან დარჩა (ჯერ არა)':'')+' — ახლა ფიქსირებული ნაწილია')}
+  rel();settle();return (mode==='ch'?'Chamfer ':'Fillet r ')+rnd(a)+(b>0?'×'+rnd(b):'')+' — '+said.join('; ')}
+def('FILLET','r','კუთხეების მომრგვალება r-ით: მრუდზე/ტეხილზე — მონიშნული წერტილები ან ყველა კუთხე; მართკუთხედსა და მრავალკუთხედს — საკუთარი r; სხვა ფორმას (გაერთიანება, ამოჭრილი) — ყველა კუთხე ორ სწორ მონაკვეთს შორის',A=>cornerCmd('fil',A,false));
+def('FILLET ALL','r','ყველა კუთხის მომრგვალება (მრუდზე მონიშნული წერტილების მიუხედავად)',A=>cornerCmd('fil',A,true));
+def('CHAMFER','d,d2','ფასკა: ერთი რიცხვი — 45° (d×d), ორი — d×d2; მრუდზე/ტეხილზე — მონიშნული წერტილები ან ყველა კუთხე; სხვა ფორმას — ყველა კუთხე ორ სწორ მონაკვეთს შორის',A=>cornerCmd('ch',A,false));
+def('CHAMFER ALL','d,d2','ყველა კუთხის ფასკა',A=>cornerCmd('ch',A,true));
+def('POINT CHAMFER','d,d2','მონიშნული წერტილის ფასკა (0 — მოხსნა)',A=>{const c=ptCtx(),a=num(A[0],'მმ'),b=A[1]!=null&&String(A[1]).trim()!==''?num(A[1],'მმ'):0;if(!(a>=0))no('0 ან მეტი');
+  remember();c.p.length=3;if(a>0){c.p[2]=1;c.p[3]=0;c.p[4]=a;if(b>0)c.p[5]=b}return ptDone(c,a>0?'ფასკა '+rnd(a)+(b>0?'×'+rnd(b):''):'ფასკა მოიხსნა')});
+/* Offset: the shape grown (+) or shrunk (−) by d — the union of the shape with a band of width 2d along its outline; outer corners come out round, as a cut does */
+function offsetRegion(R,d){const D=Math.abs(d),P=[],disk=(x,y)=>[{a:1,cx:x,cy:y,r:D,t0:0,t1:2*Math.PI}];
+  for(const L of R)for(const e of L){const p0=eS(e);P.push(disk(p0[0],p0[1]));
+    if(!e.a){const dx=e.x2-e.x1,dy=e.y2-e.y1,l=Math.hypot(dx,dy);if(l<1e-9)continue;const nx=-dy/l*D,ny=dx/l*D,q=[[e.x1+nx,e.y1+ny],[e.x2+nx,e.y2+ny],[e.x2-nx,e.y2-ny],[e.x1-nx,e.y1-ny]];
+      P.push(q.map((a,i)=>{const b=q[(i+1)%4];return {x1:a[0],y1:a[1],x2:b[0],y2:b[1]}}))}
+    else{const p1=eE(e);P.push(disk(p1[0],p1[1]));const ro=e.r+D,ri=e.r-D,c=Math.cos,s=Math.sin;
+      const O={a:1,cx:e.cx,cy:e.cy,r:ro,t0:e.t0,t1:e.t1};
+      if(ri>1e-9){const I={a:1,cx:e.cx,cy:e.cy,r:ri,t0:e.t1,t1:e.t0};P.push([O,{x1:e.cx+ro*c(e.t1),y1:e.cy+ro*s(e.t1),x2:e.cx+ri*c(e.t1),y2:e.cy+ri*s(e.t1)},I,{x1:e.cx+ri*c(e.t0),y1:e.cy+ri*s(e.t0),x2:e.cx+ro*c(e.t0),y2:e.cy+ro*s(e.t0)}])}
+      else P.push([O,{x1:e.cx+ro*c(e.t1),y1:e.cy+ro*s(e.t1),x2:e.cx,y2:e.cy},{x1:e.cx,y1:e.cy,x2:e.cx+ro*c(e.t0),y2:e.cy+ro*s(e.t0)}])}}
+  let U=null;for(const p of P){const n=normRegion([p]);U=U?boolRegion(U,n,'union'):n;if(!U.length)return null}   /* each piece is one loop */
+  const out=boolRegion(normRegion(R),U,d>0?'union':'sub');return out.length?out.map(mergeEdges):null}
+def('OFFSET','d','კონტურის გადაწევა d მმ-ით: + გარეთ (გარე კუთხეები მრგვალდება, როგორც ჭრისას), − შიგნით; ახალი ფორმა ჩნდება, ძველი რჩება',A=>{const d=num(A[0],'მმ');if(!d)no('d არ უნდა იყოს 0 (+ გარეთ, − შიგნით)');
+  const L=selObjs().filter(o=>o.kind!=='DIM'&&!isText(o));if(!L.length)no('მონიშნე შეკრული ფორმა');remember();const made=[],bad=[];
+  for(const o of L){const own=ownRegion(o);if(!own[0]||!own[0].length){bad.push(o.name);continue}const R2=offsetRegion(own,d);if(!R2){bad.push(o.name);continue}
+    R2.sort((a,b)=>Math.abs(loopArea(b))-Math.abs(loopArea(a)));const p=fixedPart(o,R2,nameNew('OFFSET'));p.tool=false;p.host=null;OBJ.push(p);CREATED.push(p.name);made.push(p.name)}
+  if(!made.length){forget();no('ვერ გადაიწია'+(d<0?' — შიგნით ამხელა არ ეტევა':''))}SEL.clear();for(const n of made)SEL.add(n);PT=null;rel();settle();
+  return 'OK · '+made.join(', ')+' — '+(d>0?'გარეთ ':'შიგნით ')+rnd(Math.abs(d))+' მმ'+(bad.length?' ('+bad.join(', ')+' — ვერ)':'')});
 def('CORNERS','on','კუთხე ⇄ გლუვი: მონიშნული წერტილები, ან (წერტილი თუ არ არის მონიშნული) მთელი მრუდი. ON — ყველა კუთხე (ტეხილი), OFF — ყველა გლუვი, გარეშე — იცვლება',A=>{const o=curveOne(),PS=ptSetOf(o),act=ptAct(o);
   let idx=[...PS];if(act!=null&&!idx.includes(act))idx.push(act);if(!idx.length)idx=o.pts.map((_,i)=>i);
   const v=String(A[0]||'').toUpperCase(),to=v==='ON'?1:v==='OFF'?0:(idx.every(i=>o.pts[i][2])?0:1);remember();for(const i of idx)o.pts[i][2]=to;curveSync(o);settle();
@@ -2357,7 +2419,7 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>[...SEL].join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{offsetRegion:(R,d)=>offsetRegion(R,d),boolRegion:(A,B,op)=>boolRegion(A,B,op),normRegion:R=>normRegion(R),thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,W2S,S2W,bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
@@ -2369,7 +2431,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_91'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_92'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
