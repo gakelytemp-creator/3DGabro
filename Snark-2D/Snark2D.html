@@ -2786,17 +2786,26 @@ function midInside(R,b){for(const t of [.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.
 function halfPlane(m,u,n,side,BIG){const p0=vadd(m,u,-BIG),p1=vadd(m,u,BIG),p2=vadd(p1,n,side*BIG),p3=vadd(p0,n,side*BIG),P=[p0,p1,p2,p3];return P.map((p,i)=>{const q=P[(i+1)%4];return {x1:p[0],y1:p[1],x2:q[0],y2:q[1]}})}
 function bendsOfGroup(gp){const B=[];for(const o of gp.members)if(o.bends)o.bends.forEach((b,i)=>B.push({o,i,b}));return B}
 const BCACHE=new Map();
+/* every place where a bend line goes through the metal (Snark2D_119): one line may bend several tongues at once. [middle, from, to] along the line */
+function bendNecks(R0,b){const {u,n,len}=bfr(b),T=[0,len],at=t=>vadd(b.a,u,t),on=p=>{const d=[p[0]-b.a[0],p[1]-b.a[1]];return [d[0]*n[0]+d[1]*n[1],d[0]*u[0]+d[1]*u[1]]},q={x1:b.a[0],y1:b.a[1],x2:b.b[0],y2:b.b[1]};
+  for(const L of R0)for(const e of L){for(const [t] of xEdges(q,e))T.push(t*len);for(const p of [eS(e),eE(e)]){const [d,t]=on(p);if(Math.abs(d)<1e-6)T.push(t)}}
+  const S=T.filter(t=>t>-1e-9&&t<len+1e-9).sort((x,y)=>x-y),out=[];for(let i=1;i<S.length;i++){const a=S[i-1],z=S[i];if(z-a<1e-4)continue;const m=at((a+z)/2);if(insideRegion(R0,vadd(m,n,1e-4))&&insideRegion(R0,vadd(m,n,-1e-4)))out.push([m,a,z])}
+  const c=m=>Math.abs((m[1]+m[2])/2-len/2);return out.sort((x,y)=>c(x)-c(y))}
 function bendSolve(gp){const B=bendsOfGroup(gp);if(!B.length)return null;const key=JSON.stringify([gp.loops,B.map(x=>[x.b.a,x.b.b])]);if(BCACHE.has(key)){const S=BCACHE.get(key);if(S.E)for(const ed of S.E)ed.b=B[ed.k].b;S.host=B[0].o;return S}
   const S=bendSolve0(gp,B);if(BCACHE.size>60)BCACHE.clear();BCACHE.set(key,S);return S}
 function bendSolve0(gp,B){const R0=normRegion(gp.loops);const host=B[0].o;if(!R0.length)return {err:'დეტალი ცარიელია',host};
   let lo=[1e18,1e18],hi=[-1e18,-1e18];for(const L of R0)for(const e of L)for(const u of [0,.5,1]){const p=eP(e,u);lo=[Math.min(lo[0],p[0]),Math.min(lo[1],p[1])];hi=[Math.max(hi[0],p[0]),Math.max(hi[1],p[1])]}
   const BIG=(Math.hypot(hi[0]-lo[0],hi[1]-lo[1])+10)*4,ep=1e-4,P=[R0],E=[];
-  for(let k=0;k<B.length;k++){const b=B[k].b,{u,n,len}=bfr(b);if(len<1e-6)return {err:'ხაზი '+(k+1)+' ძალიან მოკლეა',host};const m=midInside(R0,b);if(!m)return {err:'ხაზი '+(k+1)+' დეტალს არ კვეთს',host};
-    const pi=P.findIndex(R=>insideRegion(R,vadd(m,n,ep))&&insideRegion(R,vadd(m,n,-ep)));if(pi<0)return {err:'ხაზი '+(k+1)+' სხვა ხაზს ან კიდეს ემთხვევა',host};
-    const Rp=P[pi],cp=comps(boolRegion(Rp,[halfPlane(m,u,n,1,BIG)],'int')).find(c=>insideRegion(c,vadd(m,n,ep))),cm=comps(boolRegion(Rp,[halfPlane(m,u,n,-1,BIG)],'int')).find(c=>insideRegion(c,vadd(m,n,-ep)));
-    if(!cp||!cm)return {err:'ხაზი '+(k+1)+' დეტალს ბოლომდე ვერ ყოფს',host};
-    const flap=regArea(cp)<=regArea(cm)?cp:cm,rest=boolRegion(Rp,flap,'sub');if(!rest.length)return {err:'ხაზი '+(k+1)+' დეტალს ვერ ყოფს',host};
-    P[pi]=normRegion(rest);P.push(normRegion(flap));E.push({k,b,m,u,n})}
+  for(let k=0;k<B.length;k++){const b=B[k].b,{u,n,len}=bfr(b);if(len<1e-6)return {err:'ხაზი '+(k+1)+' ძალიან მოკლეა',host};const NK=bendNecks(R0,b),lb='ხაზი '+(k+1);if(!NK.length)return {err:midInside(R0,b)?lb+' სხვა ხაზს ან კიდეს ემთხვევა':lb+' დეტალს არ კვეთს',host};
+    const by=new Map();for(const z of NK){const pi=P.findIndex(R=>insideRegion(R,vadd(z[0],n,ep))&&insideRegion(R,vadd(z[0],n,-ep)));if(pi<0)continue;if(!by.has(pi))by.set(pi,[]);by.get(pi).push(z)}
+    if(!by.size)return {err:lb+' სხვა ხაზს ან კიდეს ემთხვევა',host};const took=[];
+    for(const [pi,Z] of by){if(took.length&&Z.some(z=>took.some(t=>z[1]<t[2]+1e-6&&t[1]<z[2]+1e-6)))continue;   /* next to a piece that is bent already: it would tear */
+      const Rp=P[pi],side=[1,-1].map(d=>comps(boolRegion(Rp,[halfPlane(Z[0][0],u,n,d,BIG)],'int'))),J=[];
+      for(const z of Z){const c=side.map((C,i)=>C.findIndex(c=>insideRegion(c,vadd(z[0],n,i?-ep:ep))));if(c[0]<0||c[1]<0){if(took.length||J.length)continue;return {err:lb+' დეტალს ბოლომდე ვერ ყოფს',host}}if(!J.some(q=>q.c[0]===c[0]&&q.c[1]===c[1]))J.push({m:z[0],c})}
+      const U=[0,1].map(i=>[...new Set(J.map(q=>q.c[i]))]),A=[0,1].map(i=>U[i].reduce((t,c)=>t+regArea(side[i][c]),0)),w=U[0].length!==U[1].length?(U[0].length>U[1].length?0:1):A[0]<=A[1]?0:1;   /* the tongues are cut off, what joins them stays */
+      if(U[w].length!==J.length)return {err:lb+': ნაწილები ერთმანეთს ორ ადგილას კრავს — ასე ვერ მოიღუნება',host};
+      let rest=Rp;const F=J.map(q=>side[w][q.c[w]]);for(const f of F){rest=boolRegion(rest,f,'sub');if(!rest.length)return {err:lb+' დეტალს ვერ ყოფს',host}}
+      P[pi]=normRegion(rest);J.forEach((q,i)=>{P.push(normRegion(F[i]));E.push({k,b,m:q.m,u,n})});took.push(...Z)}}
   for(const ed of E){ed.pc=P.findIndex(R=>insideRegion(R,vadd(ed.m,ed.n,ep)));ed.pm=P.findIndex(R=>insideRegion(R,vadd(ed.m,ed.n,-ep)));if(ed.pc<0||ed.pm<0||ed.pc===ed.pm)return {err:'ხაზი '+(ed.k+1)+' ორ ნაწილს შორის არ დევს',host}}
   const deg=i=>E.filter(e=>e.pc===i||e.pm===i).length;let root=0;P.forEach((R,i)=>{const d=deg(i)-deg(root);if(d>0||!d&&regArea(R)>regArea(P[root])+1e-6)root=i});   /* the piece that holds most bends stands (the bottom of a box, the web of a channel); of equal ones — the largest */
   const par=new Array(P.length).fill(-2),order=[];par[root]=-1;const Q=[root],used=new Set();
@@ -3352,7 +3361,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_118'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_119'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
