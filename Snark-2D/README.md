@@ -6,7 +6,8 @@
 
 - [`DECISIONS.md`](DECISIONS.md) — როგორ მუშაობს და რა წესებზე დგას.
 - [`ROADMAP.md`](ROADMAP.md) — რა არის გასაკეთებელი.
-- `Snark2D_NN.html` — ვერსიები; ახალი ნომერი ახალი ფაილია. `reference/Snark2D_10.html` — საწყისი ფაილი.
+- `Snark2D_NN.html` — ვერსიები; ახალი ნომერი ახალი ფაილია. `reference/Snark2D_10.html` — საწყისი ფაილი. ძველი ვერსიები არ იშლება: ეს კეთების ისტორიაა.
+- [`reference/HISTORY.md`](reference/HISTORY.md) — რა ვცადეთ, რა შევცვალეთ და რატომ (არქივი).
 
 ## რა შეუძლია
 
