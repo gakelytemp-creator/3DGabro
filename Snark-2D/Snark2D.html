@@ -842,7 +842,7 @@ function osnapAt(sx,sy,e,skip,skipIds){if(!GS.osnap||(e&&e.altKey))return null;c
   const near=E.filter(ed=>eDist(ed,[wx,wy]).d<=R*1.5).slice(0,80);
   for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)for(const p of eCross(near[i],near[j]))add(p[0],p[1],'int');
   if(!C.length)return null;const W={end:1,int:1,cen:1.15,mid:1.25};C.sort((a,b)=>a.d*W[a.k]-b.d*W[b.k]);return C[0]}
-function drawSnap(){if(!SNAPH||!(CM||DOT||(drag&&(drag.pt!=null||drag.pp||drag.sm))))return;const [sx,sy]=W2S(SNAPH.x,SNAPH.y),k=SNAPH.k;g.save();g.lineWidth=2;g.strokeStyle='#ffd400';g.beginPath();
+function drawSnap(){if(!SNAPH||!(CM||DOT||BD.draw&&tabOn==='Bend'||(drag&&(drag.pt!=null||drag.pp||drag.sm))))return;const [sx,sy]=W2S(SNAPH.x,SNAPH.y),k=SNAPH.k;g.save();g.lineWidth=2;g.strokeStyle='#ffd400';g.beginPath();
   if(k==='end')g.rect(sx-7,sy-7,14,14);else if(k==='cen'){g.arc(sx,sy,7,0,2*Math.PI);g.moveTo(sx-10,sy);g.lineTo(sx+10,sy);g.moveTo(sx,sy-10);g.lineTo(sx,sy+10)}
   else if(k==='int'){g.moveTo(sx-7,sy-7);g.lineTo(sx+7,sy+7);g.moveTo(sx+7,sy-7);g.lineTo(sx-7,sy+7)}else{g.moveTo(sx,sy-8);g.lineTo(sx+8,sy+6);g.lineTo(sx-8,sy+6);g.closePath()}
   g.stroke();g.font='12px Arial';g.fillStyle='#ffd400';g.fillText({end:'ბოლო',cen:'ცენტრი',int:'გადაკვეთა',mid:'შუა'}[k]||'',sx+11,sy-9);g.restore()}
@@ -2804,6 +2804,18 @@ function bendSolve0(gp,B){const R0=normRegion(gp.loops);const host=B[0].o;if(!R0
       if(par[c]!==-2)return {err:'მოღუნვის ხაზები ნაწილს ორივე მხრიდან კრავს — ასე ვერ მოიღუნება',host};par[c]=p;order.push({c,p,ed,s});Q.push(c)}}
   if(par.some(v=>v===-2))return {err:'ერთი ნაწილი არცერთ ხაზზე არ ჰკიდია',host};
   return {P,E,root,order,host,R0}}
+/* ---- where a bend really holds (Snark2D_113): only between the points where its two pieces meet on the line ----
+   ends: an open end — the edge of the part, the zone runs out freely; a closed one — next to it the sheet stays flat (a side wing), so it is cut free there: a relief notch, outside the bent width. */
+function bendJoint(S,ed,p,c){const on=R=>{const I=[];for(const L of R)for(const e of L){if(e.a)continue;const d=q=>(q[0]-ed.m[0])*ed.n[0]+(q[1]-ed.m[1])*ed.n[1],t=q=>(q[0]-ed.m[0])*ed.u[0]+(q[1]-ed.m[1])*ed.u[1],a=eS(e),b=eE(e);if(Math.abs(d(a))<1e-6&&Math.abs(d(b))<1e-6)I.push([Math.min(t(a),t(b)),Math.max(t(a),t(b))])}
+    I.sort((a,b)=>a[0]-b[0]);const J=[];for(const i of I){const l=J[J.length-1];if(l&&i[0]<=l[1]+1e-6)l[1]=Math.max(l[1],i[1]);else J.push(i.slice())}return J};
+  const Ip=on(S.P[p]),Ic=on(S.P[c]),J=[];for(const a of Ip)for(const b of Ic){const x=Math.max(a[0],b[0]),y=Math.min(a[1],b[1]);if(y-x>1e-5)J.push([x,y])}if(!J.length)return null;J.sort((a,b)=>a[0]-b[0]);
+  const busy=(x,y)=>[...Ip,...Ic].some(i=>Math.min(i[1],y)-Math.max(i[0],x)>1e-5)||[1,-1].some(k=>{const q=vadd(vadd(ed.m,ed.u,(x+y)/2),ed.n,k*1e-4);return insideRegion(S.P[p],q)||insideRegion(S.P[c],q)});
+  const W=[J[0].slice()];for(const j of J.slice(1)){const l=W[W.length-1];if(busy(l[1],j[0]))W.push(j.slice());else l[1]=j[1]}   /* a hole on the line does not break the zone; a wing between two necks does */
+  return {J,W:W.map(w=>({a:w[0],b:w[1],ca:busy(w[0]-.01,w[0]),cb:busy(w[1],w[1]+.01)}))}}
+const reliefW=s=>Math.max(1,s.t/2);   /* the notch: half of the thickness, at least 1 mm */
+/* a line of the bend from point to point: corners and crossings of the contour first, then the ordinary snap */
+function bendSnap(sx,sy,e){if(e&&e.altKey)return null;results();let b=null,bd=11;for(const o of [...OBJ.filter(canPart),...seamsShown()]){if(o.lost)continue;for(const [k,x,y] of ptsOf(o)){if(!k||swallowed(o,x,y,k))continue;const q=W2S(x,y),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<bd){bd=d;b={x,y,k:'end'}}}}return b||osnapAt(sx,sy,e)}
+const bendPair=()=>{if(modeOn!=='Points'||PSEL.size!==2)return null;const P=[...PSEL].map(k=>ptPos(...kOn(k)));return P[0]&&P[1]&&Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1])>=1?P:null};
 /* the flat pattern: each piece comes nearer its parent by BD; the zone of each bend between two thin lines */
 function bendFlat(S){const s=smOf(S.host),sh=S.P.map(()=>[0,0]),zones=[];
   for(const {c,p,ed,s:sd} of S.order){const G=bendGeo(ed.b,s);sh[c]=vadd(sh[p],ed.n,-sd*G.BD);
@@ -2814,14 +2826,24 @@ function bendFlat(S){const s=smOf(S.host),sh=S.P.map(()=>[0,0]),zones=[];
   /* the pieces: each panel is cut back from its zones; each zone is the band between its two thin lines, but only up to where a neighbouring zone begins.
      What no piece takes — a corner where two zones meet, which cannot bend both ways — is cut away: an automatic relief, in the flat pattern too. */
   let BIG=10;for(const R of S.P){const b=boxOfLoops(R);BIG=Math.max(BIG,Math.hypot(b[2]-b[0],b[3]-b[1])*4+Math.hypot(b[0],b[1])*2)}
-  const HK=(o,N,side)=>halfPlane(o,[-N[1],N[0]],N,side,BIG),cuts=S.P.map(()=>[]);
-  const ED=S.order.map(({c,p,ed,s:sd},e)=>{const G=bendGeo(ed.b,s),N=[ed.n[0]*sd,ed.n[1]*sd],O=vadd(vadd(ed.m,sh[p],1),N,-G.SB);cuts[p].push({o:O,N,k:-1,e});cuts[c].push({o:vadd(O,N,G.BA),N,k:1,e});return {c,p,ed,G,N,O}});
-  const panelR=S.P.map((R,i)=>{let A=mv(R,sh[i]);for(const q of cuts[i])A=boolRegion(A,[HK(q.o,q.N,q.k)],'int');return normRegion(A)});
-  const zoneR=ED.map((Z,e)=>{let A=boolRegion(mv(S.P[Z.p],sh[Z.p]),mv(S.P[Z.c],sh[Z.c]),'union');A=boolRegion(A,[HK(Z.O,Z.N,1)],'int');A=boolRegion(A,[HK(vadd(Z.O,Z.N,Z.G.BA),Z.N,-1)],'int');
-    for(const q of [...cuts[Z.p],...cuts[Z.c]])if(q.e!==e)A=boolRegion(A,[HK(q.o,q.N,-q.k)],'sub');return normRegion(A)});
+  const HK=(o,N,side)=>halfPlane(o,[-N[1],N[0]],N,side,BIG),cut=(A,H)=>A.length?boolRegion(A,[H],'int'):A,cuts=S.P.map(()=>[]),notch=[];
+  const ED=S.order.map(({c,p,ed,s:sd},e)=>{const G=bendGeo(ed.b,s),N=[ed.n[0]*sd,ed.n[1]*sd],M=vadd(ed.m,sh[p],1),O=vadd(M,N,-G.SB),u=ed.u,Jn=bendJoint(S,ed,p,c)||{J:[[-.01,.01]],W:[{a:-.01,b:.01,ca:false,cb:false}]},at=(t,d)=>vadd(vadd(O,u,t),N,d);
+    /* of region A on side k of the cut at distance d from O: what hangs on the joint, within its closed ends */
+    const part=(A,lim,off)=>{const out=[];for(const w of Jn.W){let H=A;for(const [d,k] of lim)H=cut(H,HK(at(0,d),N,k));if(w.ca)H=cut(H,HK(at(w.a,0),u,1));if(w.cb)H=cut(H,HK(at(w.b,0),u,-1));if(!H.length)continue;
+        const T=Jn.J.filter(j=>j[0]>=w.a-1e-6&&j[1]<=w.b+1e-6).flatMap(j=>[.5,.04,.96,.25,.75].flatMap(f=>off.map(d=>at(j[0]+(j[1]-j[0])*f,d))));for(const C of comps(H))if(T.some(q=>insideRegion(C,q)))out.push(C)}return out},
+      Rp=mv(S.P[p],sh[p]),Rc=mv(S.P[c],sh[c]),Z={c,p,ed,G,N,O,Jn,inW:q=>{const t=(q[0]-O[0])*u[0]+(q[1]-O[1])*u[1];return Jn.W.some(w=>(!w.ca||t>=w.a-1e-6)&&(!w.cb||t<=w.b+1e-6))}};
+    const halves=(d,k)=>Jn.W.map(w=>{let H=[HK(at(0,d),N,k)];if(w.ca)H=cut(H,HK(at(w.a,0),u,1));if(w.cb)H=cut(H,HK(at(w.b,0),u,-1));return H});   /* where another bend's zone may not go */
+    cuts[p].push({e,H:halves(0,1),A:part(Rp,[[0,1]],[G.SB-1e-3])});cuts[c].push({e,H:halves(G.BA,-1),A:part(Rc,[[G.BA,-1]],[G.SB-G.BD+1e-3])});Z.band=part(boolRegion(Rp,Rc,'union'),[[0,1],[G.BA,-1]],[.1,.3,.5,.7,.9].map(f=>f*G.BA));
+    const rw=reliefW(s),d0=Math.min(0,G.BA-G.SB),d1=Math.max(G.SB,G.BA);for(const w of Jn.W)for(const [t,k] of [[w.a,w.ca?-1:0],[w.b,w.cb?1:0]])if(k){const P=k>0?[at(t,d0),at(t+rw,d0),at(t+rw,d1),at(t,d1)]:[at(t-rw,d0),at(t,d0),at(t,d1),at(t-rw,d1)];let L=P.map((q,i)=>{const z=P[(i+1)%4];return {x1:q[0],y1:q[1],x2:z[0],y2:z[1]}});if(loopArea(L)<0)L=loopRev(L);notch.push([L])}
+    return Z});
+  const minus=(A,L)=>{for(const X of L)if(A.length&&X.length)A=boolRegion(A,X,'sub');return A};
+  const own=ED.map(Z=>Z.band);   /* a notch never eats a bent zone */
+  const NT=notch.map(X=>own.reduce((A,B)=>minus(A,B),X)).map(X=>X.length?boolRegion(F,X,'int'):X).filter(X=>X.length&&Math.abs(regArea(X))>1e-3);for(const X of NT){const N=normRegion(boolRegion(F,X,'sub'));if(N.length)F=N}
+  const panelR=S.P.map((R,i)=>normRegion(minus(minus(mv(R,sh[i]),cuts[i].flatMap(q=>q.A)),NT)));
+  const zoneR=ED.map((Z,e)=>normRegion(Z.band.reduce((A,C)=>A.length?boolRegion(A,C,'union'):C,[])).length?normRegion(minus(Z.band.reduce((A,C)=>A.length?boolRegion(A,C,'union'):C,[]),[...cuts[Z.p],...cuts[Z.c]].filter(q=>q.e!==e).flatMap(q=>q.H))):[]);
   let rest=F;for(const R of [...panelR,...zoneR])if(R.length)rest=boolRegion(rest,R,'sub');
   const relief=comps(rest).filter(c=>Math.abs(regArea(c))>1e-3);for(const X of relief){const N=normRegion(boolRegion(F,X,'sub'));if(N.length)F=N}
-  return {loops:F,zones,sh,relief,panelR,zoneR,ED}}
+  relief.push(...NT);return {loops:F,zones,sh,relief,panelR,zoneR,ED,notch:NT.length}}
 function loopPts(L){const P=[];for(const e of L){if(e.a){const sw=e.t1-e.t0,k=Math.max(2,Math.ceil(Math.abs(sw)/(Math.PI/18)));for(let i=0;i<k;i++)P.push(eP(e,i/k))}else P.push([e.x1,e.y1])}return P}
 function boxOfLoops(R){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const L of R)for(const p of loopPts(L)){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}return [a,b,c,d]}
 /* what the laser cuts: a bent part — its flat pattern */
@@ -2889,17 +2911,18 @@ function bendDraw3Dold(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y
 function bendDown(e,sx,sy){if(tabOn!=='Bend'||e.button!==0)return false;
   if(bend3DOn()&&in3(sx,sy)){BD.rot={sx,sy,yaw:BD.yaw,pitch:BD.pitch};cv.setPointerCapture(e.pointerId);return true}
   if(!inView(sx,sy))return false;const [x,y]=S2W(sx,sy);
-  if(BD.draw){BD.down=[rnd(snap(x)),rnd(snap(y))];BD.mv=BD.down.slice();cv.setPointerCapture(e.pointerId);draw();return true}
+  if(BD.draw){const sp=bendSnap(sx,sy,e);BD.down=sp?[sp.x,sp.y]:[rnd(snap(x)),rnd(snap(y))];BD.mv=BD.down.slice();cv.setPointerCapture(e.pointerId);draw();return true}
   const h=bendNear(sx,sy);if(h){BD.pick={o:h.o.name,i:h.i};SEL.clear();SEL.add(h.o.name);draw();return true}
   BD.pick=null;return false}
 function bendMove(e){if(BD.rot){BD.yaw=BD.rot.yaw+(e.clientX-BD.rot.sx)*.4;BD.pitch=Math.max(-89,Math.min(89,BD.rot.pitch+(e.clientY-BD.rot.sy)*.4));draw();return true}
-  if(BD.down){const [x,y]=S2W(e.clientX,e.clientY);let p=[rnd(snap(x)),rnd(snap(y))];const dx=p[0]-BD.down[0],dy=p[1]-BD.down[1];
-    if(Math.abs(dy)<Math.abs(dx)*.05)p[1]=BD.down[1];else if(Math.abs(dx)<Math.abs(dy)*.05)p[0]=BD.down[0];BD.mv=p;draw();return true}   /* nearly level or upright: it becomes so */
+  if(BD.draw&&!BD.down&&tabOn==='Bend'){const sp=inView(e.clientX,e.clientY)?bendSnap(e.clientX,e.clientY,e):null;if(sp||SNAPH){SNAPH=sp;draw()}}
+  if(BD.down){const [x,y]=S2W(e.clientX,e.clientY),sp=bendSnap(e.clientX,e.clientY,e);SNAPH=sp;let p=sp?[sp.x,sp.y]:[rnd(snap(x)),rnd(snap(y))];const dx=p[0]-BD.down[0],dy=p[1]-BD.down[1];
+    if(sp);else if(Math.abs(dy)<Math.abs(dx)*.05)p[1]=BD.down[1];else if(Math.abs(dx)<Math.abs(dy)*.05)p[0]=BD.down[0];BD.mv=p;draw();return true}   /* nearly level or upright: it becomes so */
   return false}
-function bendUp(e){if(BD.rot){BD.rot=null;return true}if(BD.down){const a=BD.down,b=BD.mv||a;BD.down=BD.mv=null;if(Math.hypot(b[0]-a[0],b[1]-a[1])>=1)exec('BEND ADD('+a[0]+','+a[1]+','+b[0]+','+b[1]+')');else draw();return true}return false}
+function bendUp(e){if(BD.rot){BD.rot=null;return true}if(BD.down){const a=BD.down,b=BD.mv||a;BD.down=BD.mv=null;SNAPH=null;if(Math.hypot(b[0]-a[0],b[1]-a[1])>=1)exec('BEND ADD('+[...a,...b].map(v=>+v.toFixed(7)).join(',')+')');else draw();return true}return false}
 function bendWheel(e){if(!bend3DOn()||!in3(e.clientX,e.clientY))return false;BD.zoom=Math.max(.2,Math.min(20,BD.zoom*Math.exp(-e.deltaY*0.0012)));draw();return true}
 /* the commands: buttons, fields, the terminal and the voice all come here */
-def('BEND LINE','','მოღუნვის ხაზის ხაზვა (ჩანართი Bend): დააჭირე, გაავლე დეტალზე, აუშვი; ხელახლა — გამორთვა',()=>{tabOn='Bend';BD.draw=!BD.draw;BD.down=null;return BD.draw?'გაავლე ხაზი დეტალზე: დააჭირე, გაწიე, აუშვი':'ხაზვა გამორთულია'});
+def('BEND LINE','','მოღუნვის ხაზის ხაზვა (ჩანართი Bend): დააჭირე, გაავლე დეტალზე, აუშვი (კუთხეებს ეკვრის); ხელახლა — გამორთვა. Points-ში ორი წერტილი თუ მონიშნულია — ხაზი მათ შორის მაშინვე',()=>{const P=bendPair();if(P&&!BD.draw)return SC['BEND ADD'](P.flat().map(v=>String(+v.toFixed(7))));tabOn='Bend';BD.draw=!BD.draw;BD.down=null;SNAPH=null;return BD.draw?'გაავლე ხაზი დეტალზე: დააჭირე, გაწიე, აუშვი':'ხაზვა გამორთულია'});
 def('BEND ADD','x1,y1,x2,y2,angle,UP|DOWN','მოღუნვის ხაზი წერტილიდან წერტილამდე, დეტალზე; კუთხე (ნაგულისხმევი 90°) და მიმართულება (UP — ზემოთ, DOWN — ქვემოთ)',A=>{
   const a=[num(A[0]),num(A[1])],b=[num(A[2]),num(A[3])];if([...a,...b].some(v=>v==null))no('BEND ADD(x1,y1,x2,y2)');if(Math.hypot(b[0]-a[0],b[1]-a[1])<1)no('ხაზი ძალიან მოკლეა');
   const ang=num(A[4])??BD.ang,dr=A[5]!=null&&A[5]!==''?(/^D/i.test(String(A[5]).trim())?-1:1):BD.dir;if(!(ang>0&&ang<180))no('კუთხე 0-დან 180°-მდე');
@@ -2950,7 +2973,7 @@ function bendPieces(S,fold){const s=smOf(S.host),t=s.t,K=kOf(s),F=bendFlat(S),sh
   const ED=[];for(const {c,p,ed,s:sd} of S.order){const G=bendGeo(ed.b,s),N=[ed.n[0]*sd,ed.n[1]*sd],O=vadd(vadd(ed.m,sh[p],1),N,-G.SB),up=ed.b.dir>0;
     const thF=Math.min(179,Math.abs(ed.b.ang))*Math.PI/180,th=thF*fold/100,rho=th>1e-4?G.BA/th:0,Rin=rho-K*t,zA=up?Rin:-t-Rin,ax=up?[N[1],-N[0],0]:[-N[1],N[0],0];
     const Tp=TM[p];TM[c]=th>1e-4?mmul(mmul(Tp,mrot([O[0],O[1],zA],ax,th)),mtr(-N[0]*G.BA,-N[1]*G.BA)):mmul(Tp,mtr(0,0));
-    cut[p].push({o:O,N});cut[c].push({o:vadd(O,N,G.BA),N});ED.push({c,p,ed,G,N,O,up,thF,th,zA,ax,Tp})}
+    {const W=F.ED[ED.length].inW;cut[p].push({o:O,N,W});cut[c].push({o:vadd(O,N,G.BA),N,W})}ED.push({c,p,ed,G,N,O,up,thF,th,zA,ax,Tp})}
   /* panels and zones as bendFlat cut them; a zone is cut in strips that wrap round the cylinder */
   F.panelR.forEach((A,i)=>{if(!A.length){warn.push('ნაწილი '+(i+1)+': თარო მოღუნვის ზონაზე მოკლეა');return}const M=TM[i];out.push({R:A,map:q=>({M,q}),cuts:cut[i]})});
   ED.forEach((Z,e)=>{const mat=F.zoneR[e];if(!mat.length)return;const k=Math.max(2,Math.ceil(Z.thF*180/Math.PI/4));
@@ -2959,7 +2982,7 @@ function bendPieces(S,fold){const s=smOf(S.host),t=s.t,K=kOf(s),F=bendFlat(S),sh
       const map=q=>{const w=Math.max(0,Math.min(Z.G.BA,(q[0]-Z.O[0])*Z.N[0]+(q[1]-Z.O[1])*Z.N[1])),q2=vadd(q,Z.N,-w);
         if(Z.th<=1e-4)return {M:mmul(Z.Tp,mtr(0,0)),q};return {M:mmul(Z.Tp,mrot([Z.O[0],Z.O[1],Z.zA],Z.ax,Z.th*w/Z.G.BA)),q:q2}};
       out.push({R:A,map,cuts:[{o:p0,N:Z.N},{o:p1,N:Z.N}]})}});
-  if(F.relief.length)warn.push('კუთხეში '+F.relief.length+' ავტომატური განტვირთვა (relief): ორი მოღუნვის ზონა ხვდება');
+  if(F.relief.length>F.notch)warn.push('კუთხეში '+(F.relief.length-F.notch)+' ავტომატური განტვირთვა (relief): ორი მოღუნვის ზონა ხვდება');if(F.notch)warn.push('მოღუნვის ბოლოს '+F.notch+' ამოჭრა (relief), '+rnd(reliefW(s))+' მმ: გვერდითა ფრთა ბრტყელი რჩება');
   return {pieces:out,t,TM,ED,warn,sh}}
 /* triangles with their own normals (top +z, bottom −z, sides outward), mapped piece by piece */
 function b3Geo(pieces,t){const T=B3.T,pos=[],nrm=[];
@@ -2968,7 +2991,7 @@ function b3Geo(pieces,t){const T=B3.T,pos=[],nrm=[];
       if(LP[0].length<3)continue;const V=LP.flat(),tri=T.ShapeUtils.triangulateShape(LP[0].map(p=>new T.Vector2(p[0],p[1])),LP.slice(1).filter(L=>L.length>2).map(L=>L.map(p=>new T.Vector2(p[0],p[1]))));
       const MP=V.map(pc.map);for(const f of tri){for(const z of [0,-t]){const nl=[0,0,z?-1:1];for(const i of z?[f[0],f[2],f[1]]:f)put(MP[i],z,nl)}}
       for(const L of LP)for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length];
-        if(pc.cuts.some(c=>Math.abs((a[0]-c.o[0])*c.N[0]+(a[1]-c.o[1])*c.N[1])<1e-6&&Math.abs((b[0]-c.o[0])*c.N[0]+(b[1]-c.o[1])*c.N[1])<1e-6))continue;   /* an inner cut: no wall */
+        if(pc.cuts.some(c=>(!c.W||c.W([(a[0]+b[0])/2,(a[1]+b[1])/2]))&&Math.abs((a[0]-c.o[0])*c.N[0]+(a[1]-c.o[1])*c.N[1])<1e-6&&Math.abs((b[0]-c.o[0])*c.N[0]+(b[1]-c.o[1])*c.N[1])<1e-6))continue;   /* an inner cut: no wall */
         const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nl=[dy/l,-dx/l,0],ma=pc.map(a),mb=pc.map(b);put(ma,0,nl);put(mb,0,nl);put(mb,-t,nl);put(ma,0,nl);put(mb,-t,nl);put(ma,-t,nl)}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));return g}
 /* the self-check: the outer sizes of the bent part, measured in 3D from the meeting line of the outer faces, against the drawing */
@@ -3174,7 +3197,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_112'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_113'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
