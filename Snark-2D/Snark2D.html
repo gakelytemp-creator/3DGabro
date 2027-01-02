@@ -1325,7 +1325,7 @@ function curCss(n){if(CURC.has(n))return CURC.get(n);const [k,a]=n.split(':'),
 const curDir=(dx,dy)=>{const a=Math.atan2(-dy,dx)/D2R;return 'size:'+((Math.round(a/5)*5%180+180)%180)};   /* a direction of the drawing, to 5° on the screen */
 /* the same order as a press goes */
 function curAt(sx,sy,ev){const sh=!!(ev&&ev.shiftKey),alt=!!(ev&&ev.altKey);
-  if(tabOn==='Bend'&&bend3DOn()&&in3(sx,sy))return 'view';if(!inView(sx,sy))return '';const [x,y]=S2W(sx,sy);
+  if(tabOn==='Bend'&&bend3DOn()&&in3(sx,sy))return B3.hov?'':'view';if(!inView(sx,sy))return '';const [x,y]=S2W(sx,sy);
   if(tabOn==='Bend'){if(BD.draw)return 'cross';if(bendNear(sx,sy))return ''}
   if(TE)return '';if(TM)return 'text';if(BGM)return 'cross';
   if(smShow()){const h=smHit(sx,sy);if(h){if(typeof h.j==='number')return 'move';if(h.t==='S')return curDir(...(h.j==='a'?h.f.u1:h.f.u2));const q=smHandles().filter(z=>z.t==='B'&&z.o===h.o&&z.k===h.k),l=q.find(z=>z.j==='l'),r=q.find(z=>z.j==='r');return curDir(r.x-l.x,r.y-l.y)}}
@@ -2913,6 +2913,7 @@ function bendDraw2D(){const hosts=OBJ.filter(o=>o.bends&&o.bends.length&&shown(o
           if(d<lim){pathLoops([L]);g.lineWidth=3;g.strokeStyle='#e01414';g.stroke();const q=W2S(...Pp[0]);g.font='bold 12px Arial';g.fillStyle='#e01414';g.textBaseline='middle';g.fillText(cr?'ხაზზეა — დაიმანჭება':'ახლოსაა: '+rnd(d)+' < '+rnd(lim),q[0]+8,q[1]);g.textBaseline='alphabetic'}}}
       for(const X of F.relief){pathLoops(X);g.lineWidth=2;g.strokeStyle='#ff8a00';g.stroke();const b=boxOfLoops(X),q=W2S(b[2],b[3]);g.font='bold 12px Arial';g.fillStyle='#c96a00';g.textBaseline='middle';g.fillText('relief',q[0]+4,q[1]);g.textBaseline='alphabetic'}
       const bx=boxOfLoops(F.loops),[tx,ty]=W2S(bx[0],bx[1]);g.font='bold 13px Arial';g.fillStyle='#0a6f2e';g.textBaseline='top';g.fillText('Flat '+rnd(bx[2]-bx[0])+' × '+rnd(bx[3]-bx[1])+' mm · t '+rnd(s.t)+' · R '+rnd(s.r)+' · K '+(+kOf(s).toFixed(3)),tx,ty+8);g.textBaseline='alphabetic'}}
+  if(B3.hov&&tabOn==='Bend'){pathOpen([B3.hov.e]);g.lineWidth=4;g.strokeStyle='rgba(255,243,168,.8)';g.stroke()}   /* the edge the cursor shows in 3D */
   if(BD.down&&BD.mv){const A=W2S(...BD.down),B2=W2S(...BD.mv);g.setLineDash([10,4,3,4]);g.lineWidth=2.4;g.strokeStyle='#ffe14d';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B2[0],B2[1]);g.stroke();g.setLineDash([])}}
 /* 3D without three.js (it did not load): the folded part, isometric, sharp; drag — turn, wheel — nearer */
 const MI=[1,0,0,0,0,1,0,0,0,0,1,0];
@@ -2943,17 +2944,17 @@ function bendDraw3Dold(){const [x,y,w,h]=VR3();g.save();g.beginPath();g.rect(x,y
   g.restore()}
 /* the mouse in Bend: drawing a bend line, picking one, turning the 3D view */
 function bendDown(e,sx,sy){if(tabOn!=='Bend'||e.button!==0)return false;
-  if(bend3DOn()&&in3(sx,sy)){BD.rot={sx,sy,yaw:BD.yaw,pitch:BD.pitch};cv.setPointerCapture(e.pointerId);return true}
+  if(bend3DOn()&&in3(sx,sy)){BD.rot={sx,sy,yaw:BD.yaw,pitch:BD.pitch,shift:e.shiftKey};cv.setPointerCapture(e.pointerId);return true}
   if(!inView(sx,sy))return false;const [x,y]=S2W(sx,sy);
   if(BD.draw){const sp=bendSnap(sx,sy,e);BD.down=sp?[sp.x,sp.y]:[rnd(snap(x)),rnd(snap(y))];BD.mv=BD.down.slice();cv.setPointerCapture(e.pointerId);draw();return true}
   const h=bendNear(sx,sy);if(h){BD.pick={o:h.o.name,i:h.i};SEL.clear();SEL.add(h.o.name);draw();return true}
   BD.pick=null;return false}
-function bendMove(e){if(BD.rot){BD.yaw=BD.rot.yaw+(e.clientX-BD.rot.sx)*.4;BD.pitch=Math.max(-89,Math.min(89,BD.rot.pitch+(e.clientY-BD.rot.sy)*.4));draw();return true}
+function bendMove(e){if(!BD.rot&&bend3DOn()&&B3.T&&e.pointerType!=='touch'&&!drag&&!BD.down){b3Hover(e.clientX,e.clientY)}if(BD.rot){if(!BD.rot.mv&&Math.hypot(e.clientX-BD.rot.sx,e.clientY-BD.rot.sy)<4)return true;BD.rot.mv=true;BD.yaw=BD.rot.yaw+(e.clientX-BD.rot.sx)*.4;BD.pitch=Math.max(-89,Math.min(89,BD.rot.pitch+(e.clientY-BD.rot.sy)*.4));draw();return true}
   if(BD.draw&&!BD.down&&tabOn==='Bend'){const sp=inView(e.clientX,e.clientY)?bendSnap(e.clientX,e.clientY,e):null;if(sp||SNAPH){SNAPH=sp;draw()}}
   if(BD.down){const [x,y]=S2W(e.clientX,e.clientY),sp=bendSnap(e.clientX,e.clientY,e);SNAPH=sp;let p=sp?[sp.x,sp.y]:[rnd(snap(x)),rnd(snap(y))];const dx=p[0]-BD.down[0],dy=p[1]-BD.down[1];
     if(sp);else if(Math.abs(dy)<Math.abs(dx)*.05)p[1]=BD.down[1];else if(Math.abs(dx)<Math.abs(dy)*.05)p[0]=BD.down[0];BD.mv=p;draw();return true}   /* nearly level or upright: it becomes so */
   return false}
-function bendUp(e){if(BD.rot){BD.rot=null;return true}if(BD.down){const a=BD.down,b=BD.mv||a;BD.down=BD.mv=null;SNAPH=null;if(Math.hypot(b[0]-a[0],b[1]-a[1])>=1)exec('BEND ADD('+[...a,...b].map(v=>+v.toFixed(7)).join(',')+')');else draw();return true}return false}
+function bendUp(e){if(BD.rot){const r=BD.rot;BD.rot=null;if(!r.mv)b3Click(r.sx,r.sy,r.shift);return true}if(BD.down){const a=BD.down,b=BD.mv||a;BD.down=BD.mv=null;SNAPH=null;if(Math.hypot(b[0]-a[0],b[1]-a[1])>=1)exec('BEND ADD('+[...a,...b].map(v=>+v.toFixed(7)).join(',')+')');else draw();return true}return false}
 function bendWheel(e){if(!bend3DOn()||!in3(e.clientX,e.clientY))return false;BD.zoom=Math.max(.2,Math.min(20,BD.zoom*Math.exp(-e.deltaY*0.0012)));draw();return true}
 /* the commands: buttons, fields, the terminal and the voice all come here */
 def('BEND LINE','','მოღუნვის ხაზის ხაზვა (ჩანართი Bend): დააჭირე, გაავლე დეტალზე, აუშვი (კუთხეებს ეკვრის); ხელახლა — გამორთვა. Points-ში ორი წერტილი თუ მონიშნულია — ხაზი მათ შორის მაშინვე',()=>{const P=bendPair();if(P&&!BD.draw)return SC['BEND ADD'](P.flat().map(v=>String(+v.toFixed(7))));tabOn='Bend';BD.draw=!BD.draw;BD.down=null;SNAPH=null;return BD.draw?'გაავლე ხაზი დეტალზე: დააჭირე, გაწიე, აუშვი':'ხაზვა გამორთულია'});
@@ -3011,25 +3012,25 @@ function bendPieces(S,fold){const s=smOf(S.host),t=s.t,K=kOf(s),F=bendFlat(S),sh
     const Tp=TM[p];TM[c]=th>1e-4?mmul(mmul(Tp,mrot([O[0],O[1],zA],ax,th)),mtr(-N[0]*G.BA,-N[1]*G.BA)):mmul(Tp,mtr(0,0));
     {const W=F.ED[ED.length].inW;cut[p].push({o:O,N,W});cut[c].push({o:vadd(O,N,G.BA),N,W})}ED.push({c,p,ed,G,N,O,up,thF,th,zA,ax,Tp})}
   /* panels and zones as bendFlat cut them; a zone is cut in strips that wrap round the cylinder */
-  F.panelR.forEach((A,i)=>{if(!A.length){warn.push('ნაწილი '+(i+1)+': თარო მოღუნვის ზონაზე მოკლეა');return}const M=TM[i];out.push({R:A,map:q=>({M,q}),cuts:cut[i]})});
+  F.panelR.forEach((A,i)=>{if(!A.length){warn.push('ნაწილი '+(i+1)+': თარო მოღუნვის ზონაზე მოკლეა');return}const M=TM[i];out.push({R:A,map:q=>({M,q}),cuts:cut[i],pid:i})});
   ED.forEach((Z,e)=>{const mat=F.zoneR[e];if(!mat.length)return;const k=Math.max(2,Math.ceil(Z.thF*180/Math.PI/4));
     for(let j=0;j<k;j++){const w0=Z.G.BA*j/k,w1=Z.G.BA*(j+1)/k,p0=vadd(Z.O,Z.N,w0),p1=vadd(Z.O,Z.N,w1);
       let A=boolRegion(mat,[halfKeep(p0,Z.N,1,BIG)],'int');A=normRegion(boolRegion(A,[halfKeep(p1,Z.N,-1,BIG)],'int'));if(!A.length)continue;
       const map=q=>{const w=Math.max(0,Math.min(Z.G.BA,(q[0]-Z.O[0])*Z.N[0]+(q[1]-Z.O[1])*Z.N[1])),q2=vadd(q,Z.N,-w);
         if(Z.th<=1e-4)return {M:mmul(Z.Tp,mtr(0,0)),q};return {M:mmul(Z.Tp,mrot([Z.O[0],Z.O[1],Z.zA],Z.ax,Z.th*w/Z.G.BA)),q:q2}};
-      out.push({R:A,map,cuts:[{o:p0,N:Z.N},{o:p1,N:Z.N}]})}});
+      out.push({R:A,map,cuts:[{o:p0,N:Z.N},{o:p1,N:Z.N}],pid:Z.c})}});
   if(F.clash.length)warn.push('კედლები ერთმანეთში შედიოდა: '+F.clash.length+' ადგილას ერთ-ერთი დამოკლდა, ღრეჩო '+rnd(clashGap(s))+' მმ');if(F.corner.length)warn.push('კუთხეში '+F.corner.length+' ავტომატური განტვირთვა (relief): ორი მოღუნვის ზონა ხვდება');if(F.notch)warn.push('მოღუნვის ბოლოს '+F.notch+' ამოჭრა (relief), '+rnd(reliefW(s))+' მმ: გვერდითა ფრთა ბრტყელი რჩება');
   return {pieces:out,t,TM,ED,warn,sh}}
 /* triangles with their own normals (top +z, bottom −z, sides outward), mapped piece by piece */
-function b3Geo(pieces,t){const T=B3.T,pos=[],nrm=[];
+function b3Geo(pieces,t){const T=B3.T,pos=[],nrm=[],who=[];let pid=0;
   const put=(m,z,nl)=>{const p=mapp(m.M,[m.q[0],m.q[1],z]),n=rot3(m.M,nl);pos.push(p[0],p[1],p[2]);nrm.push(n[0],n[1],n[2])};
-  for(const pc of pieces){for(const comp of comps(pc.R)){const LP=comp.map(L=>{const A=loopPts(L),o=[];for(const p of A){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1e-7)o.push(p)}if(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<1e-7)o.pop();return o});
+  for(const pc of pieces){pid=pc.pid??0;for(const comp of comps(pc.R)){const LP=comp.map(L=>{const A=loopPts(L),o=[];for(const p of A){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1e-7)o.push(p)}if(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<1e-7)o.pop();return o});
       if(LP[0].length<3)continue;const V=LP.flat(),tri=T.ShapeUtils.triangulateShape(LP[0].map(p=>new T.Vector2(p[0],p[1])),LP.slice(1).filter(L=>L.length>2).map(L=>L.map(p=>new T.Vector2(p[0],p[1]))));
-      const MP=V.map(pc.map);for(const f of tri){for(const z of [0,-t]){const nl=[0,0,z?-1:1];for(const i of z?[f[0],f[2],f[1]]:f)put(MP[i],z,nl)}}
+      const MP=V.map(pc.map);for(const f of tri){for(const z of [0,-t]){const nl=[0,0,z?-1:1];for(const i of z?[f[0],f[2],f[1]]:f){put(MP[i],z,nl);who.push({pid,q:V[i]})}}}
       for(const L of LP)for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length];
         if(pc.cuts.some(c=>(!c.W||c.W([(a[0]+b[0])/2,(a[1]+b[1])/2]))&&Math.abs((a[0]-c.o[0])*c.N[0]+(a[1]-c.o[1])*c.N[1])<1e-6&&Math.abs((b[0]-c.o[0])*c.N[0]+(b[1]-c.o[1])*c.N[1])<1e-6))continue;   /* an inner cut: no wall */
-        const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nl=[dy/l,-dx/l,0],ma=pc.map(a),mb=pc.map(b);put(ma,0,nl);put(mb,0,nl);put(mb,-t,nl);put(ma,0,nl);put(mb,-t,nl);put(ma,-t,nl)}}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));return g}
+        const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nl=[dy/l,-dx/l,0],ma=pc.map(a),mb=pc.map(b);put(ma,0,nl);put(mb,0,nl);put(mb,-t,nl);put(ma,0,nl);put(mb,-t,nl);put(ma,-t,nl);for(const q of [a,b,b,a,b,a])who.push({pid,q,wall:true})}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));g.userData={who};return g}
 /* the self-check: the outer sizes of the bent part, measured in 3D from the meeting line of the outer faces, against the drawing */
 function b3Check(S,B){const s=smOf(S.host),t=s.t,out=[];const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   for(const Z of B.ED){const zo=Z.up?-t:0,Tc=B.TM[Z.c],n1=rot3(Z.Tp,[0,0,1]),n2=rot3(Tc,[0,0,1]),h1=dt(n1,mapp(Z.Tp,[Z.O[0],Z.O[1],zo])),h2=dt(n2,mapp(Tc,[B.sh[Z.c][0],B.sh[Z.c][1],zo])),u=cr(n1,n2),uu=dt(u,u);if(uu<1e-12)continue;
@@ -3041,23 +3042,48 @@ function b3Check(S,B){const s=smOf(S.host),t=s.t,out=[];const cr=(a,b)=>[a[1]*b[
 function b3Key(){return JSON.stringify(results().groups.map(gp=>[gp.loops,gp.members.some(o=>shown(o)),bendsOfGroup(gp).map(x=>x.b),gp.members.map(o=>o.sm||0)]))+'|'+BD.fold+'|'+BD.t+'|'+JSON.stringify(SOL3&&[SOL3.cubes,SOL3.mode,SOL3.t,OBJ.filter(o=>o.unf).map(o=>o.name)])}
 function b3Build(){const T=B3.T;for(const ch of [...B3.root.children]){B3.root.remove(ch);ch.geometry.dispose()}B3.check=[];B3.warn=[];
   const mat=new T.MeshPhysicalMaterial({color:0xb4bec6,roughness:.55,metalness:.05,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),lm=new T.LineBasicMaterial({color:0x2a3038});
-  for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length||gp.members.every(o=>o.unf))continue;const S=bendSolve(gp);let pieces,t;
-    if(S&&!S.err){const B=bendPieces(S,BD.fold);pieces=B.pieces;t=B.t;B3.warn.push(...B.warn);if(BD.fold>=100)B3.check.push(...b3Check(S,B).map(c=>({...c,name:S.host.name})))}
-    else{if(S&&S.err)B3.warn.push(S.host.name+': '+S.err);t=smOf(gp.members.find(o=>o.sm)).t;pieces=[{R:normRegion(gp.loops),map:q=>({M:MI,q}),cuts:[]}]}
-    const g=b3Geo(pieces,t);if(!g.attributes.position.count)continue;B3.root.add(new T.Mesh(g,mat));const e=new T.EdgesGeometry(g,25);B3.root.add(new T.LineSegments(e,lm))}
+  for(const gp of results().groups){if(!gp.members.length||!gp.members.some(o=>shown(o))||!gp.loops.length||gp.members.every(o=>o.unf))continue;const S=bendSolve(gp);let pieces,t,bd=null;
+    if(S&&!S.err){const B=bendPieces(S,BD.fold);pieces=B.pieces;t=B.t;bd={S,B,sh:B.sh,t,host:S.host.name};B3.warn.push(...B.warn);if(BD.fold>=100)B3.check.push(...b3Check(S,B).map(c=>({...c,name:S.host.name})))}
+    else{if(S&&S.err)B3.warn.push(S.host.name+': '+S.err);t=smOf(gp.members.find(o=>o.sm)).t;pieces=[{R:normRegion(gp.loops),map:q=>({M:MI,q}),cuts:[]}];bd={S:null,R:pieces[0].R,B:{pieces},sh:[[0,0]],t,host:gp.members[0].name}}
+    const g=b3Geo(pieces,t);if(!g.attributes.position.count)continue;{const M=new T.Mesh(g,mat);M.userData.bend=bd;B3.root.add(M)}const e=new T.EdgesGeometry(g,25);B3.root.add(new T.LineSegments(e,lm))}
   const tint=[0xb4bec6,0xcdbb9c,0xa9c7b2].map(c=>new T.MeshPhysicalMaterial({color:c,roughness:.55,metalness:.05,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
   for(const S3 of sol3Pieces()){const g=b3Geo(S3.pieces,S3.t);if(!g.attributes.position.count)continue;B3.root.add(new T.Mesh(g,S3.col!=null?tint[S3.col]:mat));B3.root.add(new T.LineSegments(new T.EdgesGeometry(g,25),lm))}   /* the 3D part: whole, or its panels put together */
   const bb=new T.Box3().setFromObject(B3.root);if(bb.isEmpty()){B3.ctr=[0,0,0];B3.rad=50}else{const c=bb.getCenter(new T.Vector3());B3.ctr=[c.x,c.y,c.z];B3.rad=Math.max(1,bb.getSize(new T.Vector3()).length()/2)}}
+/* ===== a wall picked in 3D — its edge in 2D (Snark2D_116) =====
+   A click (not a drag) in the 3D view: on the thickness — that very edge; on the face of a wall — near an edge that edge, otherwise the free one, farthest from its bend. Only edges of the sheet: not the bend lines, not the reliefs.
+   The edge is picked in Edges, ready to be pulled; picked edges are yellow in 3D too. */
+function b3Hit(sx,sy){const T=B3.T;if(!T||!B3.cv||!in3(sx,sy))return null;const [x,y0,w,h0]=VR3(),y=y0+B3H,h=Math.max(10,h0-B3H),rc=new T.Raycaster();B3.cam.updateMatrixWorld();rc.setFromCamera(new T.Vector2((sx-x)/w*2-1,1-(sy-y)/h*2),B3.cam);
+  const H=rc.intersectObjects(B3.root.children.filter(m=>m.isMesh),false)[0];if(!H)return null;const D=H.object.userData.bend;if(!D)return {other:true};
+  const f=H.faceIndex*3,W=H.object.geometry.userData.who,P=H.object.geometry.attributes.position,a=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(P,f+k)),b=new T.Vector3();T.Triangle.getBarycoord(H.point,a[0],a[1],a[2],b);const c=[b.x,b.y,b.z],q=[0,1].map(i=>c.reduce((t,v,k)=>t+v*W[f+k].q[i],0)),{pid,wall}=W[f];
+  return {...D,pid,wall,p:[q[0]-D.sh[pid][0],q[1]-D.sh[pid][1]],mm:H.distance*2*Math.tan(20*D2R)/h}}
+function b3Edge(H){if(!H||H.other)return null;const {S,pid,p}=H,R=S?S.P[pid]:H.R,Z=S&&S.order.find(o=>o.c===pid),E=R.flat().filter(e=>{if(!(elen(e)>1e-6))return false;if(S){const m=eP(e,.5);if(!S.R0.some(L=>L.some(z=>eDist(z,m).d<1e-5)))return false}const o=e.src&&byName(srcObj(e.src));return !(o&&o.rl)});
+  if(!E.length)return null;const near=E.reduce((a,e)=>{const d=eDist(e,p).d;return !a||d<a.d?{e,d}:a},null);let e=null;if(H.wall&&near.d<Math.max(3*H.mm,.05)||near.d<7*H.mm||!S)e=near.e;
+  else if(Z){const far=q=>((q[0]-Z.ed.m[0])*Z.ed.n[0]+(q[1]-Z.ed.m[1])*Z.ed.n[1])*Z.s,top=E.reduce((a,z)=>{const d=far(eP(z,.5));return !a||d>a.d+1e-6||Math.abs(d-a.d)<1e-6&&elen(z)>elen(a.e)?{e:z,d}:a},null);e=S.order.some(o=>o.p===pid)?near.e:top.e}
+  else if(H.wall)e=near.e;return e&&{e,S,pid,host:H.host,bend:Z?Z.ed.k:null}}
+/* the key of the picked edge: a piece of the contour, or a primitive's own side */
+function edgeKeyAt(M){RES=null;results();let b=null,bd=1e18;const put=(k,E)=>{for(const e of E){const d=eDist(e,M).d;if(d<bd-1e-7){bd=d;b=k}}};if(!GS.sk)for(const s of SIDES)if(s.piece&&canPart(s))put(s.name+'|1',s.g);for(const o of ptObjs())for(let k=1;k<=edgeN(o);k++){const E=edgeOf(o,k);if(E&&!sideHid(o,k))put(o.name+'|'+k,E)}return b}
+function b3Click(sx,sy,shift){const H=b3Hit(sx,sy),X=b3Edge(H);if(!X){if(H&&!H.other)note2('ამ ნაწილს თავისი გარე წიბო არ აქვს — ირგვლივ მოღუნვებია');if(modeOn&&!shift){PSEL.clear();ESEL.clear();mSync()}draw();return}
+  const M=eP(X.e,.5);if(modeOn!=='Edges')mSetMode('Edges');const k=edgeKeyAt(M);if(!k){draw();return}DSEL='';if(shift&&ESEL.has(k))ESEL.delete(k);else{if(!shift)ESEL.clear();ESEL.add(k)}mSync();
+  if(X.bend!=null){const gp=results().groups.find(g=>g.members.some(o=>o.name===X.host)),B=gp&&bendsOfGroup(gp)[X.bend];if(B)BD.pick={o:B.o.name,i:B.i}}else BD.pick=null;
+  const [o,n]=kOn(k);note2('წიბო: '+(isSide(o)?o.own+' — კონტურის გვერდი':o.name+' · '+n)+' — 2D-ში გასწიე');draw()}
+function b3Hover(sx,sy){const X=in3(sx,sy)?b3Edge(b3Hit(sx,sy)):null,k=X?X.host+eP(X.e,.5).map(v=>v.toFixed(4)):'';if(k===(B3.hovK||''))return false;B3.hovK=k;B3.hov=X;draw();return true}
+/* the rim of the sheet along an edge, in its bent place */
+function b3Rim(D,E,pos){const {S,B,t,sh}=D,n=32;for(const e of E){let prev=null;for(let i=0;i<=n;i++){const u=i/n,p=eP(e,Math.min(.9995,Math.max(.0005,u))),d=eTan(e,u);let at=null;for(const pc of B.pieces){const s=pc.pid==null?[0,0]:sh[pc.pid],q=[p[0]+s[0],p[1]+s[1]];if([1,-1].some(k=>insideRegion(pc.R,[q[0]-d[1]*k*2e-3,q[1]+d[0]*k*2e-3]))){const m=pc.map(q);at=[mapp(m.M,[m.q[0],m.q[1],0]),mapp(m.M,[m.q[0],m.q[1],-t])];break}}
+      if(at&&prev)pos.push(...prev[0],...at[0],...at[1],...prev[0],...at[1],...prev[1]);prev=at}}}
+function b3Marks(key){const T=B3.T;if(!B3.hi){B3.hi=new T.Group();B3.scene.add(B3.hi);B3.hiM=[0xffe14d,0xfff3a8].map((c,i)=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide,transparent:!!i,opacity:i?.75:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))}
+  const sel=modeOn==='Edges'?[...ESEL].map(k=>{const [o,n]=kOn(k);return o&&edgeOf(o,n)}).filter(Boolean):[],k=key+JSON.stringify(sel)+(B3.hovK||'');if(k===B3.hiK)return;B3.hiK=k;for(const c of [...B3.hi.children]){B3.hi.remove(c);c.geometry.dispose()}
+  const put=(L,i)=>{const pos=[];for(const m of B3.root.children)if(m.isMesh&&m.userData.bend&&(!i||m.userData.bend.host===B3.hov.host))for(const E of L)b3Rim(m.userData.bend,E,pos);if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));const M=new T.Mesh(g,B3.hiM[i]);M.renderOrder=2-i;B3.hi.add(M)};
+  if(B3.hov)put([[B3.hov.e]],1);if(sel.length)put(sel,0)}
 function bendDraw3D(){if(!bend3DOn()){if(B3.cv){B3.cv.style.display='none';B3.lab.style.display='none'}return}
   if(!B3.T){b3Load();bendDraw3Dold();const [x,y]=VR3();g.font='bold 13px Arial';g.fillStyle=B3.err?'#c01010':'#1c1c1c';g.fillText(B3.err?'three.js ვერ ჩაიტვირთა (ინტერნეტი?) — მარტივი ხატვაა':'three.js იტვირთება…',x+8,y+40);return}
   const [x0,y0,w,h0]=VR3(),x=x0,y=y0+B3H,h=Math.max(10,h0-B3H),r=cv.getBoundingClientRect();g.fillStyle='#a9a9a9';g.fillRect(x0,y0,w,B3H);g.font='15px Arial';g.fillStyle='#1c1c1c';g.textBaseline='middle';g.fillText('Unfold',x0+12,y0+B3H/2+1);g.textBaseline='alphabetic';Object.assign(B3.cv.style,{display:'block',left:(r.left+x)+'px',top:(r.top+y)+'px',width:w+'px',height:h+'px'});B3.ren.setSize(w,h,false);
-  const key=b3Key();if(key!==B3.key){B3.key=key;b3Build()}
+  const key=b3Key();if(key!==B3.key){B3.key=key;b3Build();B3.hov=null;B3.hovK=''}b3Marks(key);
   const yw=BD.yaw*Math.PI/180,pt=BD.pitch*Math.PI/180,cp=Math.cos(pt),v=[-cp*Math.sin(yw),-cp*Math.cos(yw),Math.sin(pt)],c=B3.ctr,a=w/h;
   /* perspective (fov 40°, as in the 3D SNARK editor): the distance that fits the part's sphere, nearer with the wheel */
   const cam=B3.cam,f=Math.tan(20*Math.PI/180),D=B3.rad*1.12/(f*Math.min(1,a))/BD.zoom;cam.aspect=a;cam.near=Math.max(0.1,D/200);cam.far=D*20+B3.rad*4;
   cam.position.set(c[0]+v[0]*D,c[1]+v[1]*D,c[2]+v[2]*D);cam.lookAt(c[0],c[1],c[2]);cam.updateProjectionMatrix();B3.sun.position.copy(cam.position);
   B3.ren.render(B3.scene,cam);
-  let txt='3D · Fold '+rnd(BD.fold)+' % · drag — turn · wheel — zoom';
+  let txt='3D · Fold '+rnd(BD.fold)+' % · drag — turn · wheel — zoom · click — edge';
   if(B3.check.length){const e=Math.max(...B3.check.map(q=>Math.max(Math.abs(q.mc-q.dc),Math.abs(q.mp-q.dp))));txt+='\nშემოწმება — გარე ზომები 3D-ში / ნახაზზე'+(e<0.01?' ✓':' ✗ სხვაობა '+rnd(e)+' მმ');
     for(const q of B3.check)txt+='\n'+q.name+', ხაზი '+q.k+': '+(+q.mp.toFixed(3))+' | '+(+q.mc.toFixed(3))+'  —  '+rnd(q.dp)+' | '+rnd(q.dc)}
   for(const wv of B3.warn)txt+='\n'+wv;
@@ -3221,7 +3247,7 @@ window.SNARK_SCENE={cmd:sceneCmd,views:[],GZ,setBell:n=>{if(n>BELLN)ding();BELLN
   selShort:()=>(modeOn?[...mSet()].map(partSay):[...SEL]).join(', ')||'არაფერი',
   flashCmd,flashOff,ensureVisible,
   batch:{begin(){BATCH.on++},end(){if(BATCH.on>0&&!--BATCH.on)BATCH.pushed=false;draw()}},
-  _debug:{W2S:(x,y)=>W2S(x,y),offsetRegion:(R,d)=>offsetRegion(R,d),boolRegion:(A,B,op)=>boolRegion(A,B,op),normRegion:R=>normRegion(R),thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,S2W,PSEL,ESEL,get modeOn(){return modeOn},get DOT(){return DOT},ptPos,ptsOf,dimVal,smHandles,SMS,bgAdd,BGPIX,isImg,imgs,get DSEL(){return DSEL},get CURN(){return CURN},get SIDES(){results();return SIDES},dimWant,curCss,dimDrives,dimEnds,get DED(){return DED},get SEAMS(){results();return SEAMS},get BGM(){return BGM},bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
+  _debug:{W2S:(x,y)=>W2S(x,y),offsetRegion:(R,d)=>offsetRegion(R,d),boolRegion:(A,B,op)=>boolRegion(A,B,op),normRegion:R=>normRegion(R),thumb:()=>thumbPic(),fileName:()=>String(FILENAME||'').replace(/\.(s2d\.)?json$/i,''),get SOL3(){return SOL3},BD,draw,bendSolve,bendFlat,bendPieces,boxOfLoops,regArea,arcHandles,get TE(){return TE},get TM(){return TM},tePos,FONTS,GT,textBuild,textRegen,fontLoad,faceList,isText,curveBez,curveEdges,bzP,curveNear,sceneText,loadScene,FL,LAY,loopArea,boolRegion,insideRegion,results:()=>{RES=null;return results()},get CLIP(){return CLIP},get OBJ(){return OBJ},SEL,GS,V,outerOf,loopsOf,loopsAll,expDXF,expSVG,beltMake,S2W,PSEL,ESEL,get modeOn(){return modeOn},get DOT(){return DOT},ptPos,ptsOf,dimVal,smHandles,SMS,bgAdd,BGPIX,isImg,imgs,get DSEL(){return DSEL},B3,b3Hit,b3Edge,mapp,kOn,sideEd:edgeOf,get CURN(){return CURN},get SIDES(){results();return SIDES},dimWant,curCss,dimDrives,dimEnds,get DED(){return DED},get SEAMS(){results();return SEAMS},get BGM(){return BGM},bboxOf,rEff,isRound,cornerCircles,UI:()=>UI,REL:()=>REL,shown,byName}};
 addEventListener('resize',draw);addEventListener('snark-day',draw);srvList().then(()=>draw(),()=>{});
 addEventListener('snark-term',e=>{RAIL=e.detail&&e.detail.hidden?0:46;draw()});   /* the screen takes the terminal's place while it is away */
 V.px=4;draw();
@@ -3233,7 +3259,7 @@ V.px=4;draw();
 SNARKCabinet.mount('#snark-cabinet-block');
 (()=>{const h=document.querySelector('#snark-cabinet-block'),tb=h&&h.shadowRoot&&h.shadowRoot.getElementById('toolbar');if(tb)tb.style.display='none';   /* the save, the room, the phone: in File; the bell: by the layers */
   if(location.protocol.startsWith('http')){const poll=()=>SNARKCabinet.refresh().then(m=>{const n=m&&+m.unread||0;const S=window.SNARK_SCENE;if(S&&S.setBell)S.setBell(n)}).catch(()=>{});poll();setInterval(poll,60000)}})();   /* the bell looks once a minute */
-SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_115'});
+SNARKCabinet.registerEditor({format:'snark2d',accepts:['snark3d-state'],serialize:()=>SNARK_SCENE._debug.sceneText(),deserialize:(raw,name)=>SNARK_SCENE._debug.loadScene(raw,name),title:()=>SNARK_SCENE._debug.fileName(),thumb:()=>SNARK_SCENE._debug.thumb(),name:'Snark2D_116'});
 </script>
 <script>
 /* the year's minutes and the sending: a minute counts when the page is seen and you clicked or pressed a key in the last two minutes */
